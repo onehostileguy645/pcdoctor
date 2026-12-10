@@ -25,8 +25,12 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--version", action="version", version=f"pcdoctor {__version__}")
     parser.add_argument("--config", type=Path, help="путь к config.toml")
     sub = parser.add_subparsers(dest="command", metavar="команда")
-    for name, help_text in COMMANDS.items():
-        sub.add_parser(name, help=help_text)
+    subparsers = {
+        name: sub.add_parser(name, help=help_text) for name, help_text in COMMANDS.items()
+    }
+    events = subparsers["events"]
+    events.add_argument("--days", type=int, default=7, help="за сколько дней (по умолчанию 7)")
+    events.add_argument("--json", action="store_true", help="вывести в формате JSON")
     return parser
 
 
@@ -49,6 +53,21 @@ def main(argv: list[str] | None = None) -> int:
 
         print(render(collect()))
         return 0
+
+    if args.command == "events":
+        import json
+
+        from pcdoctor.events import collect_events
+        from pcdoctor.events_text import render as render_events
+        from pcdoctor.events_text import to_json_dict
+
+        days = max(1, min(args.days, 90))
+        report = collect_events(days)
+        if args.json:
+            print(json.dumps(to_json_dict(report), ensure_ascii=False, indent=2))
+        else:
+            print(render_events(report))
+        return 1 if report.error else 0
 
     print(f"Команда «{args.command}» ещё не реализована.")
     return 0
