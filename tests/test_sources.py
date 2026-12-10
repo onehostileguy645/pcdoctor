@@ -111,6 +111,28 @@ def test_lhm_prefers_package_and_reads_comma():
     assert r.gpu_temps_c == {"NVIDIA GeForce RTX 3050 Laptop GPU": 52.0}
 
 
+def test_lhm_tjmax_from_distance():
+    temps = {
+        "Text": "Temperatures",
+        "Children": [
+            {"Text": "Core #1", "Value": "60,0 °C", "SensorId": "/intelcpu/0/temperature/0"},
+            {
+                "Text": "Core #1 Distance to TjMax",
+                "Value": "40,0 °C",
+                "SensorId": "/intelcpu/0/temperature/1",
+            },
+            {"Text": "Core #2", "Value": "55 °C", "SensorId": "/intelcpu/0/temperature/2"},
+            {
+                "Text": "Core #2 Distance to TjMax",
+                "Value": "45 °C",
+                "SensorId": "/intelcpu/0/temperature/3",
+            },
+        ],
+    }
+    assert parse_lhm({"Text": "CPU", "Children": [temps]}).tjmax_c == 100.0
+    assert parse_lhm(LHM_SAMPLE).tjmax_c is None
+
+
 def test_lhm_empty_tree():
     r = parse_lhm({"Text": "Sensor", "Children": []})
     assert r.cpu_temp_c is None and r.gpu_temps_c == {}

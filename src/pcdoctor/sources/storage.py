@@ -13,7 +13,8 @@ $out = foreach ($d in Get-PhysicalDisk) {
   [pscustomobject]@{
     Name = $d.FriendlyName; MediaType = "$($d.MediaType)"; BusType = "$($d.BusType)"
     HealthStatus = "$($d.HealthStatus)"
-    Temperature = $r.Temperature; Wear = $r.Wear; PowerOnHours = $r.PowerOnHours
+    Temperature = $r.Temperature; TemperatureMax = $r.TemperatureMax
+    Wear = $r.Wear; PowerOnHours = $r.PowerOnHours
     ReadErrorsUncorrected = $r.ReadErrorsUncorrected; ReliabilityDenied = $denied
   }
 }
@@ -47,6 +48,7 @@ def parse_disk_health(items: object) -> list[DiskHealth]:
                 power_on_hours=int(hours) if hours is not None else None,
                 read_errors=int(errors) if errors is not None else None,
                 note=note,
+                temperature_max_c=_num(item.get("TemperatureMax")) or None,
             )
         )
     return result

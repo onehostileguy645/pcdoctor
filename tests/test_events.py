@@ -30,7 +30,7 @@ from pcdoctor.events import (
 )
 from pcdoctor.events_text import render, times, to_json_dict
 from pcdoctor.powershell import PowerShellError
-from pcdoctor.sanitize import HIDDEN, clean
+from pcdoctor.sanitize import PC, USER_DIR, PrivateValues, clean
 
 SAMPLE = Path(__file__).parent / "data" / "events_sample.json"
 
@@ -98,7 +98,7 @@ def test_examples_are_cleaned(raw, monkeypatch):
     monkeypatch.setenv("USERNAME", "Ivan Petrov")
     g = next(g for g in group_events(raw) if g.subject.startswith("game.exe"))
     assert "Ivan" not in g.example and "DESKTOP-IVAN" not in g.example
-    assert HIDDEN in g.example
+    assert "<" in g.example  # на месте личных данных метки
 
 
 # ---------- очистка ----------
@@ -109,8 +109,8 @@ def test_clean_removes_personal_data():
         r"C:\Users\Ivan\Documents\a.txt S-1-5-21-1-2-3-1001 mail ivan@mail.ru "
         "on PC-IVAN"
     )
-    out = clean(text, extra_words=["PC-IVAN"])
-    assert out == rf"C:\Users\{HIDDEN}\Documents\a.txt {HIDDEN} mail {HIDDEN} on {HIDDEN}"
+    out = clean(text, PrivateValues(computers=["PC-IVAN"]))
+    assert out == f"{USER_DIR} <SID> mail <E-MAIL> on {PC}"
 
 
 def test_clean_keeps_generic_names_and_words(monkeypatch):
@@ -120,7 +120,7 @@ def test_clean_keeps_generic_names_and_words(monkeypatch):
 
 
 def test_clean_truncates_and_strips_invisible():
-    out = clean("а\u200e" + "б" * 500, extra_words=[])
+    out = clean("а\u200e" + "б" * 500, PrivateValues())
     assert len(out) == 200 and out.endswith("…") and "\u200e" not in out
 
 

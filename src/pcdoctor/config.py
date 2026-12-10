@@ -28,6 +28,7 @@ class Config:
     log_level: str = "INFO"
     log_max_bytes: int = 1_000_000
     log_backup_count: int = 3
+    ai_enabled: bool = False  # прямой вызов ИИ; пока только заглушка
 
 
 def load_config(path: Path | None = None) -> tuple[Config, str | None]:
@@ -45,11 +46,13 @@ def load_config(path: Path | None = None) -> tuple[Config, str | None]:
     try:
         general = data.get("general", {})
         logging_ = data.get("logging", {})
+        ai = data.get("ai", {})
         loaded = Config(
             language=str(general.get("language", cfg.language)),
             log_level=str(logging_.get("level", cfg.log_level)).upper(),
             log_max_bytes=int(logging_.get("max_bytes", cfg.log_max_bytes)),
             log_backup_count=int(logging_.get("backup_count", cfg.log_backup_count)),
+            ai_enabled=ai.get("enabled", cfg.ai_enabled) is True,
         )
     except (AttributeError, TypeError, ValueError) as e:
         return cfg, f"Ошибка в настройках {path}: {e}"

@@ -62,12 +62,15 @@ class NvidiaReading:
     load_percent: float | None
     vram_used_mb: float | None
     vram_total_mb: float | None
+    max_operating_c: float | None = None  # пороги, которые сообщает сама видеокарта
+    slowdown_c: float | None = None
 
 
 @dataclass
 class LhmReading:
     cpu_temp_c: float | None
     gpu_temps_c: dict[str, float]
+    tjmax_c: float | None = None  # температура + «Distance to TjMax»
 
 
 @dataclass
@@ -80,6 +83,7 @@ class DiskHealth:
     power_on_hours: int | None = None
     read_errors: int | None = None
     note: str | None = None
+    temperature_max_c: float | None = None  # предельная рабочая температура по данным диска
 
 
 class SystemSource(Protocol):

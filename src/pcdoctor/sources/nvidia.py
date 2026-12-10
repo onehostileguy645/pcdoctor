@@ -40,11 +40,22 @@ class NvmlNvidia:
                         vram_total_mb=_safe(
                             lambda h=h: pynvml.nvmlDeviceGetMemoryInfo(h).total / MB
                         ),
+                        max_operating_c=_threshold(pynvml, h, "NVML_TEMPERATURE_THRESHOLD_GPU_MAX"),
+                        slowdown_c=_threshold(pynvml, h, "NVML_TEMPERATURE_THRESHOLD_SLOWDOWN"),
                     )
                 )
             return result
         finally:
             pynvml.nvmlShutdown()
+
+
+def _threshold(pynvml, handle, name: str) -> float | None:
+    """Температурный порог, который видеокарта сообщает о себе сама (как в nvidia-smi -q)."""
+    kind = getattr(pynvml, name, None)
+    if kind is None:
+        return None
+    value = _safe(lambda: float(pynvml.nvmlDeviceGetTemperatureThreshold(handle, kind)))
+    return value or None
 
 
 def _safe(fn):

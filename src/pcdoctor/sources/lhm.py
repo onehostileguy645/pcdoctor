@@ -9,11 +9,15 @@ from __future__ import annotations
 import json
 import re
 import urllib.error
+import urllib.parse
 import urllib.request
 
 from pcdoctor.sources.base import LhmReading, Unavailable
 
 DEFAULT_URL = "http://127.0.0.1:8085/data.json"
+
+# Без прокси: иначе Windows может отправить даже запрос к 127.0.0.1 на прокси-сервер.
+_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 # Предпочтительные датчики CPU по порядку.
 _CPU_SENSORS = ("CPU Package", "Core (Tctl/Tdie)", "Core Max", "Core Average")
@@ -48,17 +52,33 @@ def parse_lhm(data: dict) -> LhmReading:
         elif sensor_id.startswith("/gpu-") and text in ("GPU Core", "GPU Hot Spot"):
             gpus.setdefault(hardware, value)
     cpu_temp = next((cpu[s] for s in _CPU_SENSORS if s in cpu), None)
-    return LhmReading(cpu_temp_c=cpu_temp, gpu_temps_c=gpus)
+    return LhmReading(cpu_temp_c=cpu_temp, gpu_temps_c=gpus, tjmax_c=_tjmax(cpu))
+
+
+_DISTANCE = " Distance to TjMax"
+
+
+def _tjmax(cpu: dict[str, float]) -> float | None:
+    """Tjmax = температура ядра + «Distance to TjMax» того же ядра (так его считает сам LHM)."""
+    values = [
+        round(cpu[name[: -len(_DISTANCE)]] + distance)
+        for name, distance in cpu.items()
+        if name.endswith(_DISTANCE) and name[: -len(_DISTANCE)] in cpu
+    ]
+    return float(max(set(values), key=values.count)) if values else None
 
 
 class HttpLhm:
     def __init__(self, url: str = DEFAULT_URL, timeout: float = 1.0) -> None:
+        host = urllib.parse.urlsplit(url).hostname
+        if host not in ("127.0.0.1", "localhost", "::1"):
+            raise ValueError("LibreHardwareMonitor читается только с этого компьютера")
         self.url = url
         self.timeout = timeout
 
     def read(self) -> LhmReading:
         try:
-            with urllib.request.urlopen(self.url, timeout=self.timeout) as resp:
+            with _OPENER.open(self.url, timeout=self.timeout) as resp:
                 data = json.load(resp)
         except (urllib.error.URLError, OSError, ValueError) as e:
             raise Unavailable("программа LibreHardwareMonitor не запущена") from e

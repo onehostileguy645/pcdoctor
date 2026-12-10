@@ -30,40 +30,52 @@ class _CounterValueItem(ctypes.Structure):
     _fields_ = [("szName", wintypes.LPWSTR), ("FmtValue", _CounterValue)]
 
 
+class PdhQuery:
+    """Постоянный запрос к счётчикам. Для счётчиков-скоростей (загрузка) значение —
+    среднее между двумя последними вызовами collect(): при опросе раз в минуту это
+    средняя загрузка за минуту."""
+
+    def __init__(self, paths: list[str]) -> None:
+        try:
+            self._pdh = ctypes.WinDLL("pdh")
+        except OSError as e:
+            raise Unavailable("счётчики Windows недоступны") from e
+        self._query = wintypes.HANDLE()
+        if self._pdh.PdhOpenQueryW(None, None, ctypes.byref(self._query)) != 0:
+            raise Unavailable("счётчики Windows недоступны")
+        self._counters = {}
+        for path in paths:
+            handle = wintypes.HANDLE()
+            status = self._pdh.PdhAddEnglishCounterW(self._query, path, None, ctypes.byref(handle))
+            if status == 0:
+                self._counters[path] = handle
+        if not self._counters:
+            self.close()
+            raise Unavailable("в этой Windows нет таких счётчиков")
+        self._pdh.PdhCollectQueryData(self._query)
+
+    def collect(self) -> dict[str, dict[str, float]]:
+        self._pdh.PdhCollectQueryData(self._query)
+        return {path: _read_array(self._pdh, h) for path, h in self._counters.items()}
+
+    def close(self) -> None:
+        if self._query:
+            self._pdh.PdhCloseQuery(self._query)
+            self._query = wintypes.HANDLE()
+
+
 def sample_counters(paths: list[str], interval: float) -> dict[str, dict[str, float]]:
-    """Снять значения счётчиков с подстановкой (*). Возвращает {путь: {экземпляр: значение}}.
+    """Разовый замер счётчиков с подстановкой (*). Возвращает {путь: {экземпляр: значение}}.
 
     interval > 0 нужен для счётчиков-скоростей (загрузка): два замера с паузой.
     """
+    query = PdhQuery(paths)
     try:
-        pdh = ctypes.WinDLL("pdh")
-    except OSError as e:
-        raise Unavailable("счётчики Windows недоступны") from e
-
-    query = wintypes.HANDLE()
-    if pdh.PdhOpenQueryW(None, None, ctypes.byref(query)) != 0:
-        raise Unavailable("счётчики Windows недоступны")
-    try:
-        counters = {}
-        for path in paths:
-            handle = wintypes.HANDLE()
-            status = pdh.PdhAddEnglishCounterW(query, path, None, ctypes.byref(handle))
-            if status == 0:
-                counters[path] = handle
-        if not counters:
-            raise Unavailable("в этой Windows нет таких счётчиков")
-
-        pdh.PdhCollectQueryData(query)
         if interval > 0:
             time.sleep(interval)
-            pdh.PdhCollectQueryData(query)
-
-        result: dict[str, dict[str, float]] = {}
-        for path, handle in counters.items():
-            result[path] = _read_array(pdh, handle)
-        return result
+        return query.collect()
     finally:
-        pdh.PdhCloseQuery(query)
+        query.close()
 
 
 def _read_array(pdh, handle) -> dict[str, float]:
