@@ -43,5 +43,12 @@ def main(argv: list[str] | None = None) -> int:
         log.warning(error)
     log.info("Команда %s, версия %s", args.command, __version__)
 
+    if args.command == "snapshot":
+        from pcdoctor.snapshot import collect
+        from pcdoctor.snapshot_table import render
+
+        print(render(collect()))
+        return 0
+
     print(f"Команда «{args.command}» ещё не реализована.")
     return 0
