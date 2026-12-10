@@ -12,21 +12,29 @@ Windows и составляет отчёт, понятный человеку, �
 
 ```powershell
 python -m venv .venv
-.venv\Scripts\Activate.ps1
-pip install -e .[dev]
+.venv\Scripts\python.exe -m pip install -e ".[dev]"
 ```
+
+Все команды запускаются через `.venv\Scripts\python.exe -m ...`, окружение активировать не нужно.
+Причины две: Windows по умолчанию не даёт запускать `Activate.ps1`, а Smart App Control
+блокирует неподписанные `pip.exe`, `pytest.exe` и подобные файлы. Подписанный `python.exe` запускается без проблем.
 
 ## Запуск
 
 ```powershell
-python -m pcdoctor --version
-python -m pcdoctor snapshot   # снимок состояния ПК
-python -m pcdoctor events     # события из журналов Windows
-python -m pcdoctor report     # понятный отчёт
-python -m pcdoctor run        # всё сразу
+.venv\Scripts\python.exe -m pcdoctor --version
+.venv\Scripts\python.exe -m pcdoctor snapshot   # снимок состояния ПК
+.venv\Scripts\python.exe -m pcdoctor events     # события из журналов Windows
+.venv\Scripts\python.exe -m pcdoctor report     # понятный отчёт
+.venv\Scripts\python.exe -m pcdoctor run        # всё сразу
 ```
 
-Проверки: `pytest` и `ruff check .`
+Проверки:
+
+```powershell
+.venv\Scripts\python.exe -m pytest
+.venv\Scripts\python.exe -m ruff check .
+```
 
 ## Настройки и логи
 
