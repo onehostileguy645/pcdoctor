@@ -24,7 +24,7 @@ version = { attr = "pcdoctor.__version__" }
 where = ["src"]
 
 [tool.setuptools.package-data]
-pcdoctor = ["rules.toml", "web/*.html", "web/*.js", "web/*.css", "web/i18n/*.json"]
+pcdoctor = ["rules.toml", "web/*.html", "web/*.js", "web/*.css", "web/i18n/*.json", "assets/*.ico"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

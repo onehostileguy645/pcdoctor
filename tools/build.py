@@ -23,9 +23,13 @@ BUILD = ROOT / "build"
 SRC = ROOT / "src" / "pcdoctor"
 
 # Части стандартной библиотеки, которые программе не нужны.
-SKIP_LIB = {"site-packages", "test", "idlelib", "tkinter", "turtledemo", "ensurepip",
+SKIP_LIB = {"site-packages", "test", "idlelib", "turtledemo", "ensurepip",
             "lib2to3", "pydoc_data", "venv", "__pycache__", "unittest", "distutils"}  # fmt: skip
-SKIP_DLLS = {"_tkinter.pyd", "tcl86t.dll", "tk86t.dll", "_test", "_ctypes_test.pyd"}
+SKIP_DLLS = {"_test", "_ctypes_test.pyd"}
+# Tcl/Tk нужен окну приложения. Из него не нужны: демо, часовые пояса (Tcl clock не
+# используется), Tix, файлы для сборки.
+TCL_KEEP = ("tcl8", "tcl8.6", "tk8.6")
+TCL_SKIP = {"demos", "tzdata", "images", "msgs", "__pycache__"}
 RUNTIME_FILES = ["python.exe", "pythonw.exe", "LICENSE.txt"]
 SKIP_FILES = {"example.py"}  # пример из nvidia-ml-py, лежит в корне site-packages
 
@@ -45,13 +49,13 @@ def build_exe() -> Path:
     )
     cmd = [
         sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean", "--onefile",
-        "--console", "--name", "pcdoctor",
+        "--windowed", "--name", "pcdoctor",
+        "--icon", str(SRC / "assets" / "pcdoctor.ico"),
         "--distpath", str(DIST), "--workpath", str(BUILD / "pyinstaller"),
         "--specpath", str(BUILD),
         "--collect-data", "pcdoctor",
         "--collect-submodules", "uvicorn",
         "--hidden-import", "pynvml",
-        "--exclude-module", "tkinter",
         str(entry),
     ]  # fmt: skip
     subprocess.run(cmd, check=True, cwd=ROOT)
@@ -103,10 +107,13 @@ def _copy_distribution(dist: md.Distribution, app: Path) -> None:
             shutil.copy2(src, dst)
 
 
-LAUNCH_PANEL = r"""@echo off
-rem pcdoctor: open the panel in the browser. Close this window to stop it.
-"%~dp0python\python.exe" -m pcdoctor panel
-if errorlevel 1 pause
+LAUNCH_SETUP = r"""@echo off
+rem pcdoctor: install as an app (Start menu, desktop shortcut, Settings > Apps).
+start "" "%~dp0python\pythonw.exe" -m pcdoctor setup
+"""
+LAUNCH_APP = r"""@echo off
+rem pcdoctor: open the app window without installing.
+start "" "%~dp0python\pythonw.exe" -m pcdoctor app
 """
 LAUNCH_CLI = r"""@echo off
 rem pcdoctor command line: pcdoctor.cmd report --copy, pcdoctor.cmd autostart on, ...
@@ -135,6 +142,12 @@ def build_portable() -> Path:
         ignore=lambda d, names: [n for n in names if n in SKIP_LIB or n.endswith(".pyc")],
     )  # fmt: skip
 
+    for part in TCL_KEEP:
+        shutil.copytree(
+            base / "tcl" / part, py / "tcl" / part,
+            ignore=lambda d, names: [n for n in names if n in TCL_SKIP],
+        )  # fmt: skip
+
     # ._pth: только свои папки, переменные среды и чужие site-packages не влияют.
     pth = py / f"python{sys.version_info.major}{sys.version_info.minor}._pth"
     pth.write_text("Lib\nDLLs\n..\\app\n", encoding="utf-8")
@@ -143,7 +156,8 @@ def build_portable() -> Path:
     for dist in runtime_distributions():
         _copy_distribution(dist, app)
 
-    (out / "Открыть панель.cmd").write_text(LAUNCH_PANEL, encoding="ascii")
+    (out / "Установить pcdoctor.cmd").write_text(LAUNCH_SETUP, encoding="ascii")
+    (out / "Открыть без установки.cmd").write_text(LAUNCH_APP, encoding="ascii")
     (out / "pcdoctor.cmd").write_text(LAUNCH_CLI, encoding="ascii")
     shutil.copy2(ROOT / "README.md", out / "README.md")
 

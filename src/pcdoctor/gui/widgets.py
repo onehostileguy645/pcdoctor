@@ -1,0 +1,637 @@
+"""Элементы окна, нарисованные на Canvas: карточки, мини-графики, графики, кнопки.
+
+Всё рисуется заново при изменении размера или данных — это дешевле, чем кажется:
+в карточке десяток примитивов.
+"""
+
+from __future__ import annotations
+
+import math
+import time
+import tkinter as tk
+from collections.abc import Callable, Sequence
+from datetime import datetime
+
+from pcdoctor.gui.texts import num
+from pcdoctor.gui.theme import Fonts, Palette
+
+RADIUS = 12
+
+
+def round_rect(c: tk.Canvas, x0, y0, x1, y1, r, **kw) -> int:
+    r = max(0, min(r, (x1 - x0) / 2, (y1 - y0) / 2))
+    pts = [
+        x0 + r,
+        y0,
+        x1 - r,
+        y0,
+        x1,
+        y0,
+        x1,
+        y0 + r,
+        x1,
+        y1 - r,
+        x1,
+        y1,
+        x1 - r,
+        y1,
+        x0 + r,
+        y1,
+        x0,
+        y1,
+        x0,
+        y1 - r,
+        x0,
+        y0 + r,
+        x0,
+        y0,
+    ]
+    return c.create_polygon(pts, smooth=True, **kw)
+
+
+class Box(tk.Canvas):
+    """Скруглённая плашка. Содержимое рисует draw(w, h); высота подстраивается сама,
+    если fixed_height не задана."""
+
+    def __init__(self, master, pal: Palette, fonts: Fonts, scale: float, fixed_height=None):
+        super().__init__(
+            master,
+            bg=pal.bg,
+            highlightthickness=0,
+            bd=0,
+            height=fixed_height or 10,
+        )
+        self.pal, self.fonts, self.s = pal, fonts, scale
+        self.fixed_height = fixed_height
+        self.fill = pal.surface
+        self._last_width = 0
+        self.bind("<Configure>", self._on_resize)
+
+    def px(self, v: float) -> int:
+        return round(v * self.s)
+
+    def _on_resize(self, e) -> None:
+        if e.width != self._last_width:
+            self._last_width = e.width
+            self.redraw()
+
+    def redraw(self) -> None:
+        w = self.winfo_width()
+        if w <= 1:
+            return
+        self.delete("all")
+        bottom = self.draw(w)
+        h = self.fixed_height or max(self.px(40), int(bottom + self.px(18)))
+        if self.fixed_height is None and h != int(self["height"]):
+            self.configure(height=h)
+        bg = round_rect(self, 0, 0, w, h, self.px(RADIUS), fill=self.fill, outline="")
+        self.tag_lower(bg)
+
+    def draw(self, w: int) -> float:
+        return 0.0
+
+    def text(self, x, y, s, font, fill=None, anchor="nw", width=None, **kw) -> float:
+        """Нарисовать текст и вернуть его нижнюю границу."""
+        item = self.create_text(
+            x, y, text=s, font=font, fill=fill or self.pal.text, anchor=anchor, width=width, **kw
+        )
+        box = self.bbox(item)
+        return box[3] if box else y
+
+
+def level_badge(c: Box, x_right: float, y: float, level: str, word: str) -> None:
+    """Точка цвета + слово: цвет никогда не единственный признак."""
+    font = c.fonts.small(9)
+    t = c.create_text(x_right, y, text=word, font=font, fill=c.pal.muted, anchor="ne")
+    box = c.bbox(t)
+    r = c.px(4)
+    cy = (box[1] + box[3]) / 2 if box else y + r
+    cx = (box[0] if box else x_right) - c.px(8)
+    c.create_oval(cx - r, cy - r, cx + r, cy + r, fill=c.pal.level(level), outline="")
+
+
+def sparkline(c: Box, x0, y0, x1, y1, values: Sequence[float], color: str, soft: str, top=100.0):
+    """Мини-график последних секунд: заливка и линия."""
+    if len(values) < 2:
+        c.create_line(x0, y1, x1, y1, fill=c.pal.grid, width=c.px(1))
+        return
+    n = 120
+    vals = list(values)[-n:]
+    step = (x1 - x0) / (n - 1)
+    start = x1 - step * (len(vals) - 1)
+    pts = []
+    for i, v in enumerate(vals):
+        v = max(0.0, min(top, v))
+        pts += [start + i * step, y1 - (y1 - y0) * v / top]
+    c.create_polygon(start, y1, *pts, x1, y1, fill=soft, outline="")
+    c.create_line(*pts, fill=color, width=max(1, c.px(1.6)), capstyle="round", joinstyle="round")
+    c.create_oval(
+        pts[-2] - c.px(3),
+        pts[-1] - c.px(3),
+        pts[-2] + c.px(3),
+        pts[-1] + c.px(3),
+        fill=color,
+        outline="",
+    )
+
+
+class MetricCard(Box):
+    """Карточка: название, цвет состояния, большое число, подпись, мини-график, детали."""
+
+    def __init__(self, master, pal, fonts, scale, title: str, series: int = 0):
+        super().__init__(master, pal, fonts, scale, fixed_height=round(214 * scale))
+        self.title = title
+        self.series = series
+        self.level, self.level_word = "none", ""
+        self.value, self.caption = "—", ""
+        self.lines: list[tuple[str, str | None]] = []  # (текст, цвет или None)
+        self.trace: list[float] = []
+
+    def set(self, value, caption, lines, trace, level, level_word) -> None:
+        state = (value, caption, tuple(lines), len(trace), trace[-1:], level, level_word)
+        if getattr(self, "_last", None) == state:
+            return
+        self._last = state
+        self.value, self.caption, self.lines = value, caption, lines
+        self.trace, self.level, self.level_word = trace, level, level_word
+        self.redraw()
+
+    def draw(self, w: int) -> float:
+        p, f, px = self.pal, self.fonts, self.px
+        pad = px(18)
+        self.text(pad, pad, self.title, f.heading(11), fill=p.muted)
+        if self.level_word:
+            level_badge(self, w - pad, pad + px(2), self.level, self.level_word)
+        y = self.text(pad, pad + px(24), self.value, f.big(28))
+        if self.caption:
+            self.create_text(
+                pad, y + px(1), text=self.caption, font=f.small(9), fill=p.muted, anchor="nw"
+            )
+        top = y + px(22)
+        bottom = top + px(46)
+        color = p.series[self.series % len(p.series)]
+        soft = p.series_soft[self.series % len(p.series_soft)]
+        sparkline(self, pad, top, w - pad, bottom, self.trace, color, soft)
+        ly = bottom + px(10)
+        for line, color in self.lines[:2]:
+            ly = self.text(pad, ly, line, f.small(9), fill=color or p.muted, width=w - 2 * pad)
+            ly += px(2)
+        return ly
+
+
+class ListCard(Box):
+    """Карточка со списком строк (диски, здоровье дисков, время работы)."""
+
+    def __init__(self, master, pal, fonts, scale, title: str):
+        super().__init__(master, pal, fonts, scale, fixed_height=round(214 * scale))
+        self.title = title
+        self.level, self.level_word = "none", ""
+        self.headline = ""
+        self.rows: list[dict] = []
+        self.note = ""
+
+    def set(self, headline, rows, note, level, level_word) -> None:
+        state = (headline, repr(rows), note, level, level_word)
+        if getattr(self, "_last", None) == state:
+            return
+        self._last = state
+        self.headline, self.rows, self.note = headline, rows, note
+        self.level, self.level_word = level, level_word
+        self.redraw()
+
+    def draw(self, w: int) -> float:
+        p, f, px = self.pal, self.fonts, self.px
+        pad = px(18)
+        self.text(pad, pad, self.title, f.heading(11), fill=p.muted)
+        if self.level_word:
+            level_badge(self, w - pad, pad + px(2), self.level, self.level_word)
+        y = pad + px(24)
+        if self.headline:
+            y = self.text(pad, y, self.headline, f.big(28)) + px(8)
+        else:
+            y += px(4)
+        for row in self.rows[:4]:
+            self.text(pad, y, row["label"], f.body(10), fill=p.text)
+            self.text(w - pad, y, row.get("right", ""), f.small(9), fill=p.muted, anchor="ne")
+            y += px(21)
+            if row.get("bar") is not None:
+                frac = max(0.0, min(1.0, row["bar"]))
+                bh = px(5)
+                round_rect(self, pad, y, w - pad, y + bh, bh / 2, fill=p.grid, outline="")
+                if frac > 0:
+                    x1 = pad + (w - 2 * pad) * frac
+                    round_rect(
+                        self,
+                        pad,
+                        y,
+                        max(pad + bh, x1),
+                        y + bh,
+                        bh / 2,
+                        fill=p.level(row.get("level", "ok"))
+                        if row.get("level") != "ok"
+                        else p.series[0],
+                        outline="",
+                    )
+                y += bh + px(10)
+        if self.note:
+            y = self.text(pad, y + px(2), self.note, f.small(9), fill=p.muted, width=w - 2 * pad)
+        return y
+
+
+class Button(tk.Canvas):
+    """Плоская кнопка со скруглением; primary — залитая акцентом."""
+
+    def __init__(self, master, pal, fonts, scale, text, command: Callable, primary=False, bg=None):
+        self.pal, self.fonts, self.s = pal, fonts, scale
+        self.primary = primary
+        self.command = command
+        self.label = text
+        self.enabled = True
+        self.hover = False
+        font = fonts.heading(10)
+        self._font = font
+        probe = tk.Label(master, text=text, font=font)
+        width = probe.winfo_reqwidth() + round(32 * scale)
+        probe.destroy()
+        super().__init__(
+            master,
+            width=width,
+            height=round(38 * scale),
+            highlightthickness=0,
+            bd=0,
+            bg=bg or pal.bg,
+            cursor="hand2",
+        )
+        self.bind("<Enter>", lambda e: self._set_hover(True))
+        self.bind("<Leave>", lambda e: self._set_hover(False))
+        self.bind("<ButtonRelease-1>", self._click)
+        self.draw()
+
+    def _set_hover(self, value: bool) -> None:
+        self.hover = value
+        self.draw()
+
+    def _click(self, _e) -> None:
+        if self.enabled:
+            self.command()
+
+    def set_text(self, text: str, enabled: bool = True) -> None:
+        self.label, self.enabled = text, enabled
+        probe = tk.Label(self, text=text, font=self._font)
+        width = probe.winfo_reqwidth() + round(32 * self.s)
+        probe.destroy()
+        self.configure(width=max(width, int(self["width"])), cursor="hand2" if enabled else "")
+        self.draw()
+
+    def draw(self) -> None:
+        self.delete("all")
+        w, h = int(self["width"]), int(self["height"])
+        p = self.pal
+        if self.primary:
+            fill = p.accent if self.enabled else p.faint
+            fg = p.accent_text
+        else:
+            fill = p.border if self.hover else p.surface_hover
+            fg = p.text if self.enabled else p.faint
+        if self.primary and self.hover and self.enabled:
+            fill = _mix(fill, "#000000" if not p.dark else "#ffffff", 0.12)
+        round_rect(self, 0, 0, w, h, h / 2, fill=fill, outline="")
+        self.create_text(w / 2, h / 2, text=self.label, font=self._font, fill=fg)
+
+
+class Tabs(tk.Canvas):
+    """Вкладки текстом с подчёркиванием у активной."""
+
+    def __init__(self, master, pal, fonts, scale, items: list[tuple[str, str]], on_select):
+        super().__init__(master, height=round(38 * scale), highlightthickness=0, bd=0, bg=pal.bg)
+        self.pal, self.fonts, self.s = pal, fonts, scale
+        self.items, self.on_select = items, on_select
+        self.active = items[0][0]
+        self.draw()
+
+    def select(self, key: str) -> None:
+        self.active = key
+        self.draw()
+
+    def draw(self) -> None:
+        self.delete("all")
+        x = 0
+        h = int(self["height"])
+        for key, label in self.items:
+            active = key == self.active
+            t = self.create_text(
+                x,
+                h / 2 - round(2 * self.s),
+                text=label,
+                anchor="w",
+                font=self.fonts.heading(11),
+                fill=self.pal.text if active else self.pal.muted,
+            )
+            box = self.bbox(t)
+            if active:
+                self.create_line(
+                    box[0], h - 2, box[2], h - 2, fill=self.pal.accent, width=round(3 * self.s)
+                )
+            hit = self.create_rectangle(box[0] - 6, 0, box[2] + 6, h, outline="", fill="")
+            for item in (t, hit):
+                self.tag_bind(item, "<Button-1>", lambda e, k=key: self.on_select(k))
+                self.tag_bind(item, "<Enter>", lambda e: self.configure(cursor="hand2"))
+                self.tag_bind(item, "<Leave>", lambda e: self.configure(cursor=""))
+            x = box[2] + round(28 * self.s)
+        self.configure(width=x)
+
+
+class Segmented(tk.Canvas):
+    """Переключатель «24 часа / 7 дней»."""
+
+    def __init__(self, master, pal, fonts, scale, items, on_select, bg=None):
+        super().__init__(
+            master, height=round(32 * scale), highlightthickness=0, bd=0, bg=bg or pal.bg
+        )
+        self.pal, self.fonts, self.s = pal, fonts, scale
+        self.items, self.on_select = items, on_select
+        self.active = items[0][0]
+        self.seg_w = round(92 * scale)
+        self.configure(width=self.seg_w * len(items))
+        self.draw()
+
+    def select(self, key) -> None:
+        self.active = key
+        self.draw()
+
+    def draw(self) -> None:
+        self.delete("all")
+        h = int(self["height"])
+        w = self.seg_w * len(self.items)
+        round_rect(self, 0, 0, w, h, h / 2, fill=self.pal.border, outline="")
+        for i, (key, label) in enumerate(self.items):
+            x0 = i * self.seg_w
+            if key == self.active:
+                round_rect(
+                    self,
+                    x0 + 3,
+                    3,
+                    x0 + self.seg_w - 3,
+                    h - 3,
+                    (h - 6) / 2,
+                    fill=self.pal.surface,
+                    outline="",
+                )
+            t = self.create_text(
+                x0 + self.seg_w / 2,
+                h / 2,
+                text=label,
+                font=self.fonts.body(9),
+                fill=self.pal.text if key == self.active else self.pal.muted,
+            )
+            hit = self.create_rectangle(x0, 0, x0 + self.seg_w, h, outline="", fill="")
+            for item in (t, hit):
+                self.tag_bind(item, "<Button-1>", lambda e, k=key: self.on_select(k))
+
+
+def _mix(a: str, b: str, t: float) -> str:
+    ca = [int(a[i : i + 2], 16) for i in (1, 3, 5)]
+    cb = [int(b[i : i + 2], 16) for i in (1, 3, 5)]
+    return "#" + "".join(f"{round(x + (y - x) * t):02x}" for x, y in zip(ca, cb, strict=True))
+
+
+# ---------- график истории ----------
+
+NICE = (1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10)
+
+
+def nice_step(span: float, ticks: int = 4) -> float:
+    raw = span / ticks if span > 0 else 1
+    mag = 10 ** math.floor(math.log10(raw))
+    return next(n * mag for n in NICE if n * mag >= raw)
+
+
+class Chart(Box):
+    """График истории: средняя линия, полоса пиков, зоны «внимание/проблема», подсказка."""
+
+    def __init__(self, master, pal, fonts, scale, title, hint, texts):
+        super().__init__(master, pal, fonts, scale, fixed_height=round(300 * scale))
+        self.title, self.hint, self.t = title, hint, texts
+        self.chart: dict | None = None
+        self.bucket = 300
+        self.span = (0, 1)
+        self.plot = (0, 0, 1, 1)
+        self.ymax = 100.0
+        self.bind("<Motion>", self._hover)
+        self.bind("<Leave>", lambda e: self.delete("hover"))
+
+    def set(self, chart: dict, span: tuple[int, int], bucket: int) -> None:
+        self.chart, self.span, self.bucket = chart, span, bucket
+        self.redraw()
+
+    def _y_range(self) -> tuple[float, float]:
+        c = self.chart or {}
+        zones = c.get("zones") or {}
+        vals = [p[2] for ln in c.get("lines", []) for p in ln["points"]]
+        hi = max(vals or [1])
+        lo = min([p[1] for ln in c.get("lines", []) for p in ln["points"]] or [0])
+        if zones.get("max"):
+            return 0.0, float(zones["max"])
+        for k in ("yellow", "red", "limit"):
+            if zones.get(k):
+                hi = max(hi, zones[k])
+        lo = min(lo, hi - 10)
+        step = nice_step(hi - lo)
+        return max(0.0, math.floor(lo / step) * step), math.ceil(hi / step) * step
+
+    def draw(self, w: int) -> float:
+        p, f, px = self.pal, self.fonts, self.px
+        pad = px(18)
+        h = self.fixed_height
+        y = self.text(pad, pad, self.title, f.heading(11))
+        y = self.text(pad, y + px(2), self.hint, f.small(9), fill=p.muted, width=w - 2 * pad)
+        c = self.chart
+        lines = (c or {}).get("lines", [])
+        if len(lines) > 1:
+            lx = pad
+            for i, ln in enumerate(lines):
+                color = p.series[i % len(p.series)]
+                self.create_line(lx, y + px(12), lx + px(14), y + px(12), fill=color, width=px(3))
+                t = self.create_text(
+                    lx + px(20),
+                    y + px(12),
+                    text=ln["name"],
+                    anchor="w",
+                    font=f.small(9),
+                    fill=p.muted,
+                )
+                lx = self.bbox(t)[2] + px(16)
+            y += px(22)
+        left, right = pad + px(34), w - pad - px(64)
+        top, bottom = y + px(14), h - pad - px(18)
+        self.plot = (left, top, right, bottom)
+        if not lines:
+            self.text(
+                w / 2,
+                (top + bottom) / 2,
+                self.t("charts.empty"),
+                f.small(9),
+                fill=p.faint,
+                anchor="center",
+                width=w - 4 * pad,
+                justify="center",
+            )
+            return h
+        lo, hi = self._y_range()
+        self.ymax = hi
+        self.ylo = lo
+        step = nice_step(hi - lo)
+        v = lo
+        while v <= hi + 1e-9:
+            yy = self._y(v)
+            self.create_line(left, yy, right, yy, fill=p.grid)
+            self.create_text(
+                left - px(8), yy, text=num(v), anchor="e", font=f.small(8), fill=p.faint
+            )
+            v += step
+        t0, t1 = self.span
+        hours = (t1 - t0) / 3600
+        tick_every = 6 * 3600 if hours <= 30 else 86400
+        first = (t0 // tick_every + 1) * tick_every
+        for ts in range(int(first), int(t1) + 1, tick_every):
+            xx = self._x(ts)
+            fmt = "%H:%M" if hours <= 30 else "%d.%m"
+            self.create_text(
+                xx,
+                bottom + px(6),
+                text=datetime.fromtimestamp(ts).strftime(fmt),
+                anchor="n",
+                font=f.small(8),
+                fill=p.faint,
+            )
+        zones = c.get("zones") or {}
+        labels = []
+        for key, color, word in (
+            ("limit", p.crit, self.t("charts.zone_limit")),
+            ("red", p.crit, self.t("charts.zone_red")),
+            ("yellow", p.warn, self.t("charts.zone_yellow")),
+        ):
+            if zones.get(key) is not None and lo <= zones[key] <= hi:
+                yy = self._y(zones[key])
+                self.create_line(left, yy, right, yy, fill=color, dash=(4, 3))
+                labels.append([yy, f"{word} {num(zones[key])}", color])
+        labels.sort()
+        for i in range(1, len(labels)):
+            if labels[i][0] - labels[i - 1][0] < px(15):
+                labels[i][0] = labels[i - 1][0] + px(15)
+        for yy, text, color in labels:
+            self.create_text(right + px(6), yy, text=text, anchor="w", font=f.small(8), fill=color)
+        for i, ln in enumerate(lines):
+            color = p.series[i % len(p.series)]
+            soft = p.series_soft[i % len(p.series_soft)]
+            for seg in self._segments(ln["points"]):
+                if len(lines) == 1 and len(seg) > 1:
+                    band = [self._x(q[0]) for q in seg]
+                    poly = []
+                    for q, xx in zip(seg, band, strict=True):
+                        poly += [xx, self._y(q[2])]
+                    for q, xx in zip(reversed(seg), reversed(band), strict=True):
+                        poly += [xx, self._y(q[1])]
+                    self.create_polygon(poly, fill=soft, outline="")
+                pts = []
+                for q in seg:
+                    pts += [self._x(q[0]), self._y(q[1])]
+                if len(pts) >= 4:
+                    self.create_line(*pts, fill=color, width=max(1, px(1.8)), joinstyle="round")
+                else:
+                    r = px(2.5)
+                    self.create_oval(
+                        pts[0] - r, pts[1] - r, pts[0] + r, pts[1] + r, fill=color, outline=""
+                    )
+        return h
+
+    def _segments(self, points):
+        out, cur = [], []
+        for q in points:
+            if cur and q[0] - cur[-1][0] > self.bucket * 2.5:
+                out.append(cur)
+                cur = []
+            cur.append(q)
+        if cur:
+            out.append(cur)
+        return out
+
+    def _x(self, ts: float) -> float:
+        left, _, right, _ = self.plot
+        t0, t1 = self.span
+        return left + (right - left) * (ts - t0) / max(1, t1 - t0)
+
+    def _y(self, v: float) -> float:
+        _, top, _, bottom = self.plot
+        lo = getattr(self, "ylo", 0.0)
+        return bottom - (bottom - top) * (v - lo) / max(1e-9, self.ymax - lo)
+
+    def _hover(self, e) -> None:
+        self.delete("hover")
+        c = self.chart
+        left, top, right, bottom = self.plot
+        if not c or not c.get("lines") or not (left <= e.x <= right and top <= e.y <= bottom):
+            return
+        t0, t1 = self.span
+        ts = t0 + (e.x - left) / max(1, right - left) * (t1 - t0)
+        rows = []
+        best_ts = None
+        for i, ln in enumerate(c["lines"]):
+            if not ln["points"]:
+                continue
+            q = min(ln["points"], key=lambda q: abs(q[0] - ts))
+            if abs(q[0] - ts) > self.bucket * 1.5:
+                continue
+            best_ts = q[0]
+            rows.append((i, ln["name"], q))
+        if not rows:
+            return
+        p, f, px = self.pal, self.fonts, self.px
+        x = self._x(best_ts)
+        self.create_line(x, top, x, bottom, fill=p.faint, tags="hover")
+        unit = c.get("unit", "")
+        lines = [datetime.fromtimestamp(best_ts).strftime("%d.%m %H:%M")]
+        for i, name, q in rows:
+            color = p.series[i % len(p.series)]
+            r = px(4)
+            yy = self._y(q[1])
+            self.create_oval(
+                x - r,
+                yy - r,
+                x + r,
+                yy + r,
+                fill=color,
+                outline=p.surface,
+                width=px(2),
+                tags="hover",
+            )
+            label = f"{name}: " if name else ""
+            peak = f"  ({self.t('charts.peak', v=num(q[2]))})" if q[2] - q[1] >= 1 else ""
+            lines.append(f"{label}{num(q[1])} {unit}{peak}")
+        text = "\n".join(lines)
+        t = self.create_text(
+            0, 0, text=text, anchor="nw", font=f.small(9), fill=p.text, tags="hover"
+        )
+        bx = self.bbox(t)
+        tw, th = bx[2] - bx[0], bx[3] - bx[1]
+        tx = x + px(12) if x + px(12) + tw + px(16) < right + px(60) else x - px(12) - tw - px(16)
+        ty = max(top, min(e.y - th / 2, bottom - th - px(12)))
+        self.coords(t, tx + px(8), ty + px(6))
+        bgr = round_rect(
+            self,
+            tx,
+            ty,
+            tx + tw + px(16),
+            ty + th + px(12),
+            px(8),
+            fill=p.bg,
+            outline="",
+            tags="hover",
+        )
+        self.tag_raise(t, bgr)
+
+
+def ago_text(ts: float | None) -> str:
+    if ts is None:
+        return ""
+    return time.strftime("%H:%M:%S", time.localtime(ts))

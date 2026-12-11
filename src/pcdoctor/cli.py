@@ -15,12 +15,15 @@ from pcdoctor.logging_setup import log_uncaught, setup_logging
 log = logging.getLogger(__name__)
 
 COMMANDS = {
+    "app": "открыть окно приложения (то же, что запуск без команды)",
     "snapshot": "снять снимок состояния ПК",
     "events": "собрать события из журналов Windows",
     "report": "отчёт для ИИ-помощника в формате Markdown",
     "run": "фоновое наблюдение: замер раз в минуту",
     "panel": "панель в браузере (только на этом компьютере)",
     "autostart": "автозапуск наблюдения при входе в Windows: on, off или status",
+    "setup": "установить pcdoctor как приложение (окно установки)",
+    "uninstall": "удалить установленный pcdoctor (окно удаления)",
 }
 
 
@@ -39,6 +42,7 @@ def build_parser() -> argparse.ArgumentParser:
     report.add_argument("--copy", action="store_true", help="скопировать отчёт в буфер обмена")
     report.add_argument("--out", type=Path, help="сохранить отчёт в файл")
     report.add_argument("--ask-ai", action="store_true", help="отправить отчёт ИИ (пока выключено)")
+    subparsers["app"].add_argument("--db", type=Path, help=argparse.SUPPRESS)
     panel = subparsers["panel"]
     panel.add_argument("--port", type=int, default=8765, help="порт (по умолчанию 8765)")
     panel.add_argument("--no-browser", action="store_true", help="не открывать браузер")
@@ -65,11 +69,8 @@ def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
     if args.command is None:
-        if not getattr(sys, "frozen", False):
-            parser.print_help()
-            return 0
-        # Собранный pcdoctor.exe запустили двойным щелчком — открываем панель.
-        args = parser.parse_args(["panel"])
+        # Запуск без команды (ярлык, двойной щелчок) — открываем окно приложения.
+        args = parser.parse_args(["app"])
 
     cfg, error = load_config(args.config)
     log_file = setup_logging(cfg)
@@ -85,7 +86,9 @@ def main(argv: list[str] | None = None) -> int:
         log.exception("Команда %s упала", args.command)
         where = f" Подробности в журнале: {log_file}" if log_file else ""
         print(f"Что-то пошло не так: {e}.{where}", file=sys.stderr)
-        if getattr(sys, "frozen", False) and args.command == "panel":
+        if args.command in ("app", "setup", "uninstall"):
+            _show_error(f"Что-то пошло не так: {e}.{where}")
+        elif getattr(sys, "frozen", False) and args.command == "panel":
             try:  # иначе окно исчезнет без объяснений
                 input("Нажмите Enter, чтобы закрыть окно.")
             except (EOFError, OSError, RuntimeError):
@@ -93,7 +96,27 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
 
+def _show_error(text: str) -> None:
+    """У окна приложения нет консоли: ошибку показываем обычным окном Windows."""
+    try:
+        import ctypes
+
+        ctypes.windll.user32.MessageBoxW(None, text, "pcdoctor", 0x10)
+    except (OSError, AttributeError):
+        pass
+
+
 def _dispatch(args: argparse.Namespace, cfg) -> int:
+    if args.command == "app":
+        from pcdoctor.gui.main import run_app
+
+        return run_app(db_path=args.db)
+
+    if args.command in ("setup", "uninstall"):
+        from pcdoctor.gui.setup import run_setup, run_uninstall
+
+        return run_setup() if args.command == "setup" else run_uninstall()
+
     if args.command == "snapshot":
         from pcdoctor.snapshot import collect
         from pcdoctor.snapshot_table import render

@@ -2,80 +2,96 @@
 
 [English](#english) · [Русский](#русский)
 
-![Panel: problem found / Панель: найдена проблема](docs/screenshots/panel-problem.png)
+![pcdoctor: problem found / найдена проблема](docs/screenshots/app-problem.png)
 
 ---
 
 ## English
 
-**pcdoctor** is a small Windows tool that watches the health of a PC and explains it in plain
+**pcdoctor** is a small Windows app that watches the health of a PC and explains it in plain
 words. It is built for people who do not know computers: one big status (all good / needs
-attention / problem), what was found, and what to check first. It only **reads**: it never
-changes settings, cleans, deletes or "optimizes" anything.
+attention / problem), live readings, what was found and what to check first. It only
+**reads**: it never changes settings, cleans, deletes or "optimizes" anything.
 
 ### What it does
 
-- **Watches in the background.** Once a minute it records CPU load and temperature, memory,
-  free disk space, GPU load and throttling. History is kept in a local SQLite file: raw
-  samples for 30 days, then hourly averages for a year.
+- **Its own window**, like Telegram or Obsidian: no browser. Three tabs: *Overview* (live
+  readings every second, status and findings), *History* (charts for 24 hours and 7 days),
+  *Journal* (Windows crashes in plain words). Light and dark theme follow Windows.
+- **Live monitoring.** CPU, memory and GPU load update every second while the window is
+  visible, with a two-minute mini chart. Minimized or on another tab, live sampling sleeps.
+- **History in the background.** Once a minute it records CPU load and temperature, memory,
+  free disk space, GPU load and throttling to a local SQLite file: raw samples for 30 days,
+  then hourly averages for a year. It runs while the window is open, or always if you turn
+  on *Background watching*.
 - **Finds problems with rules**: overheating at idle vs. under load, throttling, low memory,
   disk running out of space, disk health and wear, long uptime, blue screens, unexpected
   shutdowns, hardware errors (WHEA), GPU driver resets, disk errors, frequently crashing
-  apps. Thresholds live in `rules.toml`. Each number says where it comes from: a vendor
-  spec or "our choice".
-- **Local web panel** at `http://127.0.0.1:8765`: status, current readings, charts for 24
-  hours and 7 days, findings and events.
-- **Report for an AI assistant.** One button (or `report --copy`) copies a Markdown
-  report with personal data removed and a ready-made instruction for the AI. You paste
-  it into any chat and the AI explains what to do, step by step, safest first.
+  apps. Advice differs for a laptop and a desktop. Thresholds live in `rules.toml`; each
+  number says where it comes from: a vendor spec or "our choice".
+- **Report for an AI assistant.** The *Отчёт для ИИ* button copies a Markdown report with
+  personal data removed and a ready-made instruction for the AI. Paste it into any chat and
+  the AI explains what to do, step by step, safest first.
 
 ### Screenshots
 
-| Problem found (synthetic demo data) | Phone width | This PC, real data |
+| This PC, real data | History (demo data) | Installer |
 |---|---|---|
-| ![](docs/screenshots/panel-problem.png) | ![](docs/screenshots/panel-mobile.png) | ![](docs/screenshots/panel-real.png) |
+| ![](docs/screenshots/app-overview.png) | ![](docs/screenshots/app-history.png) | ![](docs/screenshots/app-setup.png) |
+
+The large picture at the top uses synthetic demo data (overheating, almost full disk C:).
 
 ### Install
 
-**Option A: portable zip (recommended).**
-1. Download `pcdoctor-portable.zip` and extract it anywhere, e.g. to `Documents`.
-2. Double-click **`Открыть панель.cmd`** ("Open panel"). The browser opens the panel.
-   Keep the black window open while you use the panel. Closing it stops pcdoctor.
+1. Download `pcdoctor-portable.zip` and extract it (right click → *Extract All*).
+2. Open the `pcdoctor` folder and double-click **`Установить pcdoctor.cmd`** ("Install").
+3. In the window, choose whether you want a desktop shortcut and background watching, and
+   press **Установить**. Then **Открыть pcdoctor**.
 
-The zip contains its own copy of Python (signed by the Python Software Foundation), so
-nothing has to be installed and Smart App Control does not block it.
+pcdoctor is installed for the current user only, to `%LOCALAPPDATA%\Programs\pcdoctor`, **no
+admin rights**. It appears in the Start menu and in *Settings → Apps*, where it can be removed
+like any other app. The extracted folder can be deleted afterwards.
 
-**Option B: single `pcdoctor.exe`.** Double-click it to open the panel. The exe is **not
-code-signed**: Windows Smart App Control blocks it, and SmartScreen or antivirus may warn
-(see Known limitations).
+To try it without installing: double-click **`Открыть без установки.cmd`**.
 
-**Option C: from source (developers).**
+The zip carries its own copy of Python (signed by the Python Software Foundation) and Tk for
+the window, so nothing else is downloaded and Smart App Control does not block it.
+
+**From source (developers).**
 ```powershell
 py -3.12 -m venv .venv
 .venv\Scripts\python.exe -m pip install -e ".[dev]"
-.venv\Scripts\python.exe -m pcdoctor panel
+.venv\Scripts\pythonw.exe -m pcdoctor
 ```
-Build for another PC: `.venv\Scripts\python.exe tools\build.py portable` (zip), or
-`.venv\Scripts\python.exe -m pip install -e ".[build]"` then `tools\build.py exe`.
-Checks: `.venv\Scripts\python.exe -m pytest` and `.venv\Scripts\python.exe -m ruff check .`
+Build the zip: `.venv\Scripts\python.exe tools\build.py portable`. Icon:
+`tools\make_icon.py`. Checks: `.venv\Scripts\python.exe -m pytest` and
+`.venv\Scripts\python.exe -m ruff check .`
 
-### Commands
+### Uninstall
+
+*Settings → Apps → Installed apps → pcdoctor → Uninstall*. The window removes the app, its
+shortcuts and background watching. Your history is kept unless you tick *Удалить и историю
+наблюдений* (delete history too).
+
+### Commands (for developers and power users)
 
 | Command | What it does |
 |---|---|
-| `panel` | Opens the panel in the browser and starts background watching |
-| `run` | Background watching only: a sample every minute, new findings printed |
+| *(none)* or `app` | Opens the app window |
+| `setup` / `uninstall` | Installer / uninstaller window |
+| `run` | Background watching only: a sample every minute |
 | `report --copy` | Copies the AI report to the clipboard (`--out file.md` saves it) |
 | `snapshot` | Prints current readings |
 | `events` | Prints important Windows events for 7 days (`--days N`, `--json`) |
-| `autostart on` / `off` / `status` | Start watching at Windows sign-in (asks for confirmation) |
+| `autostart on` / `off` / `status` | Background watching at Windows sign-in (asks first) |
+| `panel` | The old browser panel at `http://127.0.0.1:8765` (version 1) |
 
-In the portable version these are run as `pcdoctor.cmd <command>`; with the exe, as
-`pcdoctor.exe <command>`.
+In the zip: `pcdoctor.cmd <command>`.
 
-**Autostart.** `autostart on` explains what will happen and turns on only after you type
-«да» (yes). It creates one Task Scheduler task named `pcdoctor` for the current user, with
-no admin rights and no window. `autostart off` deletes the task.
+**Background watching** (installer checkbox, the button at the bottom of *Overview*, or
+`autostart on`) is turned on only after you confirm. It creates one Task Scheduler task named
+`pcdoctor` for the current user, with no admin rights and no window. Turning it off deletes
+the task.
 
 ### What pcdoctor reads
 
@@ -84,23 +100,26 @@ no admin rights and no window. `autostart off` deletes the task.
 | `psutil` | CPU load, memory and swap, free disk space, uptime | no |
 | Windows performance counters (PDH) | GPU load and video memory, ACPI thermal zone (approximate temperature), throttling | no |
 | DXGI, `cfgmgr32` | List of GPUs and whether the GPU is asleep | no |
+| `GetSystemPowerStatus` | Whether there is a battery (laptop or desktop) | no |
 | NVIDIA NVML (driver) | NVIDIA temperature, load and limits, only while the GPU is awake | no |
 | LibreHardwareMonitor web server on `127.0.0.1:8085` | Exact CPU/GPU temperatures, **only if you run it yourself** | LHM needs it |
 | PowerShell `Get-PhysicalDisk`, `Get-StorageReliabilityCounter` | Disk health; temperature, wear and errors | wear and errors need it |
 | PowerShell `Get-WinEvent` | System and Application logs: crashes, blue screens, hardware and disk errors | no |
 | PowerShell `Get-CimInstance` | PC model, CPU, RAM, Windows version; serial numbers, MAC and IP **only to remove them from the report** | no |
 | Crash-dump folders | Number of dump files only, never their contents | no |
-| Registry (read) | CPU name | no |
+| Registry (read) | CPU name, Windows light/dark theme | no |
 
-**What it writes:** only `%LOCALAPPDATA%\pcdoctor\`: `history.db`, `logs\` (1 MB × 3),
-`run.lock`, and optionally your own `config.toml` and `rules.toml`. The clipboard is changed
-only when you press the button. The Task Scheduler task is created only by `autostart on`.
+**What it writes:** `%LOCALAPPDATA%\pcdoctor\` (`history.db`, `logs\` 1 MB × 3, `run.lock`,
+optionally your own `config.toml` and `rules.toml`). The installer additionally writes the
+program folder, two shortcuts and the *Apps* entry (`HKCU\...\Uninstall\pcdoctor`); the
+uninstaller removes them. The clipboard changes only when you press the button. The Task
+Scheduler task is created only after you confirm background watching.
 
 ### What pcdoctor does NOT do
 
 - Does not fix, clean, delete, optimize, update drivers or change settings.
-- Does not send anything anywhere: no telemetry, no update checks, no accounts. The panel
-  listens on `127.0.0.1` only. FastAPI's optional telemetry is explicitly switched off.
+- Does not send anything anywhere: no telemetry, no update checks, no accounts. The app
+  window opens no network port at all.
 - Does not call an AI by itself. You copy the report and decide where to paste it.
 - Does not wake a sleeping NVIDIA GPU to read it.
 - Does not need or ask for admin rights.
@@ -111,13 +130,13 @@ The full list of checks is in [AUDIT.md](AUDIT.md).
 
 | Mode | CPU | RAM |
 |---|---|---|
-| `run`, after the first minute | ≈0.01 % of one core | ≈46 MB |
-| `panel`, nobody looking | ≈0.04 % of one core | ≈67 MB |
-| `panel`, page open (refresh once a minute) | ≈0.13 % of one core | ≈70 MB |
+| Window open, *Overview* (live every second) | ≈1.5 % of one core | ≈64 MB |
+| Window minimized (history still recorded once a minute) | ≈0.8 % of one core | ≈65 MB |
+| Background watching only (`run`), window closed | ≈0.01 % of one core | ≈46 MB |
 
-During the first minute, and for a few seconds once an hour, Windows event and disk checks
-run through PowerShell: about 5 CPU-seconds and briefly up to ≈260 MB. A hidden or minimized
-panel tab makes no requests.
+The goal "under 100 MB and under one core" holds with a wide margin. For a few seconds after
+start and once an hour, Windows event and disk checks run in a separate PowerShell process
+(briefly +15–80 MB).
 
 ### Known limitations
 
@@ -125,8 +144,11 @@ panel tab makes no requests.
   hardware is covered by tests that feed it what Windows reports there: AMD Ryzen with Radeon
   and no sensors, laptops with integrated graphics only, a desktop where NVIDIA is the only
   GPU, hybrid NVIDIA laptops, no GPU info at all. Not yet run on such machines for real.
-- **Laptop or desktop** is told apart by whether Windows reports a battery. Advice follows it
-  ("put the laptop on a hard surface" vs "don't push the tower against a wall").
+- **The installer is a `.cmd` file, not a signed `setup.exe`.** Windows may ask "Do you want
+  to run this file?" for a downloaded zip: choose *Run*. A signed installer needs a code
+  signing certificate.
+- **Background watching runs only from the installed copy.** In the "without installing"
+  mode history is collected only while the window is open.
 - **CPU temperature needs LibreHardwareMonitor.** Without it there is only an approximate
   motherboard (ACPI) temperature, and on some PCs not even that. Overheating rules then rely
   on throttling only.
@@ -135,126 +157,135 @@ panel tab makes no requests.
   100 °C, AMD Ryzen 90 °C (real models range 89–105 °C), Athlon 95 °C. LibreHardwareMonitor's
   own value wins when it runs. Unknown CPUs (e.g. AMD FX) get no temperature verdict.
 - **Fake motherboard sensors.** Many desktop boards report a fixed value (often 27.8 °C). If
-  it has not changed for a day, the panel hides it instead of showing a wrong number.
+  it has not changed for a day, the app hides it instead of showing a wrong number.
 - **Disk wear, temperature and error counters need admin rights.** Without them pcdoctor
   only sees the disk's own "healthy / warning / unhealthy" status.
 - **AMD and Intel GPU temperatures** come only from LibreHardwareMonitor.
-- **Could the GPU wake up?** Windows GPU performance counters are read every minute.
-  Whether that wakes a sleeping NVIDIA GPU on a hybrid-graphics laptop is not verified yet.
-  pcdoctor records the GPU power state so it can be checked.
+- **GPU load is what Windows reports.** At low clock speeds a short burst of work can show
+  as a high percentage for a second, as in Task Manager.
 - **Some thresholds are our choice**, not a vendor spec: idle temperature margins, RAM
-  85/95 %, free space 15/5 %, uptime 7 days. Each is marked in `rules.toml` and can be
-  changed.
+  85/95 %, free space 15/5 %, uptime 7 days. Each is marked in `rules.toml`.
 - **Event classification** uses provider and event ID lists. Some IDs are confirmed by
   Microsoft docs, others are based on common practice.
 - **Personal-data removal is best effort.** Known values (user name, PC name, serials, MAC,
   IP) and patterns (paths, e-mail, SID, GUID) are replaced. A very generic user name such as
-  "User" is not replaced as a word, so as not to break normal words. Read the report before
-  sharing it.
-- **Interface language:** Russian only so far. Panel texts are in `web/i18n/ru.json`, but
-  finding texts are still in Python code. Uzbek is planned.
-- **`pcdoctor.exe` is not code-signed.** Smart App Control blocks it, and some antivirus
-  products flag PyInstaller one-file builds. Use the portable zip in that case. Started from
-  Task Scheduler, the exe may flash a console window for a moment.
-- **The panel has no password.** It is reachable only from this PC, but on a PC shared by
-  several Windows users, another signed-in user could open it too.
+  "User" is not replaced as a word. Read the report before sharing it.
+- **Interface language:** Russian only so far (`web/i18n/ru.json`); finding texts are still
+  in Python code. Uzbek is planned.
+- **Tk draws without anti-aliasing**, so rounded corners and chart lines are slightly jagged
+  on 100 % scaling. The window is DPI-aware and sharp at 125–200 %.
 - **History grows** to about 25–30 MB per month of raw data; older data is compacted.
-- **Sleep and hibernation** show up as gaps in the charts.
-- Windows 10/11 with Windows PowerShell 5.1 only.
+  Sleep and hibernation show up as gaps in the charts.
+- Windows 10/11 x64 with Windows PowerShell 5.1 only.
 
 ### Demo video script (about 90 seconds)
 
-1. **(0–10 s)** Desktop. "My PC is slow and hot. Let's ask pcdoctor." Double-click
-   `Открыть панель.cmd`.
-2. **(10–25 s)** The browser opens: a big red banner "Есть проблема" (There is a problem).
-   Point at the icon, the word and the colour: three ways to see it.
-3. **(25–45 s)** Scroll to the first finding: "CPU is hot although the PC is almost idle".
-   Read the plain explanation and the numbered list "what to check first". Point out that
-   cleaning dust is marked as a job for a service centre.
-4. **(45–60 s)** Charts: switch 24 hours → 7 days. Hover over the temperature line: a tooltip
-   shows the time and value. The dashed lines are "attention", "problem" and "limit".
-5. **(60–75 s)** Click **"Скопировать отчёт для ИИ"** (Copy report for AI). After about
-   10 s: "Скопировано!" (Copied). Open any AI chat, press Ctrl+V and show that the user
-   name and PC name were replaced by `<ПОЛЬЗОВАТЕЛЬ>` and `<ИМЯ_ПК>`.
-6. **(75–90 s)** Back to the panel. "pcdoctor only reads. It changes nothing and sends
-   nothing." Show `pcdoctor.cmd autostart on`, which asks before turning on.
+1. **(0–10 s)** Desktop. "My PC is slow and hot. Let's ask pcdoctor." Double-click the
+   pcdoctor icon on the desktop. The app window opens in a second.
+2. **(10–25 s)** A big red banner "Есть проблема" (There is a problem). Point out that the
+   status is shown three ways: icon, word and colour. Point at the live mini charts moving.
+3. **(25–45 s)** Scroll to the first finding, "CPU is hot although the PC is almost idle".
+   Click *подробнее* (more): the plain explanation and the numbered steps appear. Cleaning
+   dust is marked as a job for a service centre.
+4. **(45–60 s)** Tab *История*: switch 24 hours → 7 days, hover over the temperature line:
+   a tooltip with time and value. Dashed lines are "attention", "problem" and "limit".
+5. **(60–75 s)** Press **Отчёт для ИИ**. After about 10 s: "Скопировано ✓". Open any AI
+   chat, Ctrl+V, show that the user name and PC name became `<ПОЛЬЗОВАТЕЛЬ>` and `<ИМЯ_ПК>`.
+6. **(75–90 s)** "pcdoctor only reads. It changes nothing and sends nothing." Minimize the
+   window: live sampling stops. Show *Settings → Apps → pcdoctor*: removable like any app.
 
-Tip: for a reproducible demo use synthetic data:
-`python -m pcdoctor panel --db demo.db` (the hidden `--db` flag reads a separate history
-file and does not start background watching).
+For a reproducible demo use synthetic data: `pythonw -m pcdoctor app --db demo.db` (the
+hidden `--db` flag reads a separate history file and does not start background watching).
 
 ---
 
 ## Русский
 
-**pcdoctor** — небольшая программа для Windows. Она следит за состоянием компьютера и
-объясняет его простыми словами. Сделана для людей, которые не разбираются в компьютерах:
-один крупный статус («всё хорошо» / «нужно внимание» / «есть проблема»), что найдено и что
-проверить в первую очередь. Программа только **читает**: ничего не меняет, не чистит, не
-удаляет и не «ускоряет».
+**pcdoctor** — небольшое приложение для Windows. Оно следит за состоянием компьютера и
+объясняет его простыми словами. Сделано для людей, которые не разбираются в компьютерах:
+один крупный статус («всё хорошо» / «нужно внимание» / «есть проблема»), живые показания,
+что найдено и что проверить в первую очередь. Программа только **читает**: ничего не
+меняет, не чистит, не удаляет и не «ускоряет».
 
 ### Что делает
 
-- **Наблюдает в фоне.** Раз в минуту записывает загрузку и температуру процессора, память,
-  свободное место, загрузку видеокарты, снижение скорости из-за нагрева (троттлинг). История
-  хранится в локальном файле SQLite: замеры 30 дней, дальше средние по часам — год.
+- **Своё окно**, как у Telegram или Obsidian, без браузера. Три вкладки: «Обзор» (показания
+  в реальном времени раз в секунду, статус, находки), «История» (графики за 24 часа и
+  7 дней), «Журнал» (сбои Windows понятными словами). Светлая и тёмная тема — как в Windows.
+- **В реальном времени.** Загрузка процессора, памяти и видеокарты обновляется каждую
+  секунду, пока окно видно, с мини-графиком за две минуты. Если окно свёрнуто или открыта
+  другая вкладка, живой замер спит.
+- **История в фоне.** Раз в минуту записывает загрузку и температуру процессора, память,
+  свободное место, загрузку видеокарты и троттлинг в локальный файл SQLite: замеры 30 дней,
+  дальше средние по часам — год. Работает, пока открыто окно, или всегда, если включить
+  «Наблюдение в фоне».
 - **Ищет проблемы по правилам:** перегрев в простое и под нагрузкой, троттлинг, нехватка
   памяти, заканчивается место, здоровье и износ диска, давно не было перезагрузки, синие
   экраны, неожиданные выключения, аппаратные ошибки (WHEA), сбои драйвера видеокарты, ошибки
-  диска, часто падающие программы. Пороги лежат в `rules.toml`. У каждого числа указано,
-  откуда оно: спецификация производителя или «наш выбор».
-- **Панель в браузере** на `http://127.0.0.1:8765`: статус, текущие показания, графики за
-  24 часа и 7 дней, находки и события.
-- **Отчёт для ИИ-помощника.** Одна кнопка (или `report --copy`) копирует Markdown-отчёт без
-  личных данных с готовой инструкцией для ИИ. Вставляете в любой чат, и ИИ объясняет, что
-  делать, по шагам, начиная с самого безопасного.
+  диска, часто падающие программы. Советы для ноутбука и настольного ПК разные. Пороги лежат
+  в `rules.toml`, у каждого числа указано, откуда оно.
+- **Отчёт для ИИ-помощника.** Кнопка «Отчёт для ИИ» копирует Markdown-отчёт без личных
+  данных с готовой инструкцией для ИИ. Вставляете в любой чат — ИИ объясняет, что делать,
+  по шагам, начиная с самого безопасного.
 
 ### Скриншоты
 
-| Найдена проблема (синтетические данные) | Ширина телефона | Этот ПК, настоящие данные |
+| Этот ПК, настоящие данные | История (демо-данные) | Установщик |
 |---|---|---|
-| ![](docs/screenshots/panel-problem.png) | ![](docs/screenshots/panel-mobile.png) | ![](docs/screenshots/panel-real.png) |
+| ![](docs/screenshots/app-overview.png) | ![](docs/screenshots/app-history.png) | ![](docs/screenshots/app-setup.png) |
+
+Большая картинка вверху — на синтетических демо-данных (перегрев, почти полный диск C:).
 
 ### Установка
 
-**Вариант А: портативный zip (рекомендуется).**
-1. Скачайте `pcdoctor-portable.zip` и распакуйте куда угодно, например в «Документы».
-2. Дважды щёлкните **«Открыть панель.cmd»**. Откроется браузер с панелью. Не закрывайте
-   чёрное окно, пока смотрите панель: если закрыть его, pcdoctor остановится.
+1. Скачайте `pcdoctor-portable.zip` и распакуйте (правой кнопкой → «Извлечь все»).
+2. Откройте папку `pcdoctor` и дважды щёлкните **«Установить pcdoctor.cmd»**.
+3. В окне отметьте, нужен ли ярлык на рабочем столе и наблюдение в фоне, и нажмите
+   **«Установить»**, потом **«Открыть pcdoctor»**.
 
-Внутри zip своя копия Python (подписана Python Software Foundation), поэтому ничего
-устанавливать не нужно и Smart App Control её не блокирует.
+pcdoctor ставится только для текущего пользователя в `%LOCALAPPDATA%\Programs\pcdoctor`,
+**права администратора не нужны**. Он появляется в меню «Пуск» и в «Параметры → Приложения»,
+откуда удаляется, как любое приложение. Распакованную папку после установки можно удалить.
 
-**Вариант Б: один файл `pcdoctor.exe`.** Двойной щелчок открывает панель. Файл **не
-подписан**: Smart App Control его блокирует, SmartScreen и антивирусы могут предупреждать
-(см. «Известные ограничения»).
+Попробовать без установки: дважды щёлкните **«Открыть без установки.cmd»**.
 
-**Вариант В: из исходников (для разработчиков).**
+Внутри zip своя копия Python (подписана Python Software Foundation) и Tk для окна, поэтому
+ничего не докачивается и Smart App Control не блокирует.
+
+**Из исходников (для разработчиков).**
 ```powershell
 py -3.12 -m venv .venv
 .venv\Scripts\python.exe -m pip install -e ".[dev]"
-.venv\Scripts\python.exe -m pcdoctor panel
+.venv\Scripts\pythonw.exe -m pcdoctor
 ```
-Сборка для другого ПК: `.venv\Scripts\python.exe tools\build.py portable` (zip) или
-`.venv\Scripts\python.exe -m pip install -e ".[build]"` и `tools\build.py exe`.
-Проверки: `.venv\Scripts\python.exe -m pytest` и `.venv\Scripts\python.exe -m ruff check .`
+Сборка zip: `.venv\Scripts\python.exe tools\build.py portable`. Значок:
+`tools\make_icon.py`. Проверки: `.venv\Scripts\python.exe -m pytest` и
+`.venv\Scripts\python.exe -m ruff check .`
 
-### Команды
+### Удаление
+
+«Параметры → Приложения → Установленные приложения → pcdoctor → Удалить». Окно удаления
+убирает программу, ярлыки и наблюдение в фоне. История остаётся, если не отметить «Удалить
+и историю наблюдений».
+
+### Команды (для разработчиков и опытных пользователей)
 
 | Команда | Что делает |
 |---|---|
-| `panel` | Открывает панель в браузере и запускает фоновое наблюдение |
-| `run` | Только фоновое наблюдение: замер раз в минуту, новые находки на экран |
+| *(без команды)* или `app` | Открывает окно приложения |
+| `setup` / `uninstall` | Окно установки / удаления |
+| `run` | Только фоновое наблюдение: замер раз в минуту |
 | `report --copy` | Копирует отчёт для ИИ в буфер обмена (`--out файл.md` — сохранить) |
 | `snapshot` | Текущие показания |
 | `events` | Важные события Windows за 7 дней (`--days N`, `--json`) |
-| `autostart on` / `off` / `status` | Наблюдение при входе в Windows (спрашивает подтверждение) |
+| `autostart on` / `off` / `status` | Наблюдение в фоне при входе в Windows (спрашивает) |
+| `panel` | Старая панель в браузере на `http://127.0.0.1:8765` (версия 1) |
 
-В портативной версии: `pcdoctor.cmd <команда>`, с exe: `pcdoctor.exe <команда>`.
+В zip: `pcdoctor.cmd <команда>`.
 
-**Автозапуск.** `autostart on` объясняет, что произойдёт, и включается, только если ввести
-«да». Создаётся одна задача Планировщика «pcdoctor» для текущего пользователя, без прав
-администратора и без окна. `autostart off` удаляет задачу.
+**Наблюдение в фоне** (галочка в установщике, кнопка внизу «Обзора» или `autostart on`)
+включается только после подтверждения. Создаётся одна задача Планировщика «pcdoctor» для
+текущего пользователя, без прав администратора и без окна. Выключение удаляет задачу.
 
 ### Что читает pcdoctor
 
@@ -263,24 +294,26 @@ py -3.12 -m venv .venv
 | `psutil` | Загрузка процессора, память и подкачка, свободное место, время работы | нет |
 | Счётчики производительности Windows (PDH) | Загрузка и память видеокарты, тепловая зона ACPI (примерная температура), троттлинг | нет |
 | DXGI, `cfgmgr32` | Список видеокарт и спит ли видеокарта | нет |
+| `GetSystemPowerStatus` | Есть ли батарея (ноутбук или настольный) | нет |
 | NVIDIA NVML (драйвер) | Температура, загрузка и пределы NVIDIA, только пока видеокарта не спит | нет |
 | Веб-сервер LibreHardwareMonitor на `127.0.0.1:8085` | Точные температуры, **только если вы сами его запустили** | нужны для LHM |
 | PowerShell `Get-PhysicalDisk`, `Get-StorageReliabilityCounter` | Здоровье дисков; температура, износ, ошибки | для износа и ошибок |
 | PowerShell `Get-WinEvent` | Журналы System и Application: сбои, синие экраны, ошибки железа и диска | нет |
 | PowerShell `Get-CimInstance` | Модель ПК, процессор, память, версия Windows; серийные номера, MAC и IP — **только чтобы вычистить их из отчёта** | нет |
 | Папки дампов сбоев | Только количество файлов, не содержимое | нет |
-| Реестр (чтение) | Название процессора | нет |
+| Реестр (чтение) | Название процессора, светлая или тёмная тема Windows | нет |
 
-**Что записывает:** только `%LOCALAPPDATA%\pcdoctor\`: `history.db`, `logs\` (1 МБ × 3),
-`run.lock` и, если создадите сами, `config.toml` и `rules.toml`. Буфер обмена — только по
-кнопке. Задача Планировщика — только по `autostart on`.
+**Что записывает:** `%LOCALAPPDATA%\pcdoctor\` (`history.db`, `logs\` 1 МБ × 3, `run.lock`,
+по желанию свои `config.toml` и `rules.toml`). Установщик дополнительно создаёт папку
+программы, два ярлыка и запись в «Приложениях» (`HKCU\...\Uninstall\pcdoctor`), удаление их
+убирает. Буфер обмена — только по кнопке. Задача Планировщика — только после подтверждения.
 
 ### Чем pcdoctor не занимается
 
 - Не исправляет, не чистит, не удаляет, не «оптимизирует», не обновляет драйверы и не меняет
   настройки.
-- Ничего никуда не отправляет: нет телеметрии, проверки обновлений, учётных записей. Панель
-  слушает только `127.0.0.1`. Встроенная телеметрия FastAPI выключена явно.
+- Ничего никуда не отправляет: нет телеметрии, проверки обновлений, учётных записей. Окно
+  приложения вообще не открывает сетевых портов.
 - Не обращается к ИИ сам: вы копируете отчёт и сами решаете, куда его вставить.
 - Не будит спящую видеокарту NVIDIA ради замера.
 - Не требует и не просит прав администратора.
@@ -291,13 +324,13 @@ py -3.12 -m venv .venv
 
 | Режим | Процессор | Память |
 |---|---|---|
-| `run`, после первой минуты | ≈0,01 % одного ядра | ≈46 МБ |
-| `panel`, никто не смотрит | ≈0,04 % одного ядра | ≈67 МБ |
-| `panel`, страница открыта (обновление раз в минуту) | ≈0,13 % одного ядра | ≈70 МБ |
+| Окно открыто, «Обзор» (живой замер раз в секунду) | ≈1,5 % одного ядра | ≈64 МБ |
+| Окно свёрнуто (история всё равно пишется раз в минуту) | ≈0,8 % одного ядра | ≈65 МБ |
+| Только наблюдение в фоне (`run`), окно закрыто | ≈0,01 % одного ядра | ≈46 МБ |
 
-В первую минуту и на несколько секунд раз в час через PowerShell проверяются события и
-диски: около 5 секунд процессорного времени и кратко до ≈260 МБ памяти. Скрытая или
-свёрнутая вкладка панели запросов не делает.
+Цель «меньше 100 МБ и меньше одного ядра» выполняется с большим запасом. На несколько
+секунд после запуска и раз в час события и диски проверяются в отдельном процессе
+PowerShell (кратко +15–80 МБ).
 
 ### Известные ограничения
 
@@ -306,8 +339,11 @@ py -3.12 -m venv .venv
   таких ПК: AMD Ryzen с Radeon без датчиков, ноутбук только со встроенной видеокартой,
   настольный ПК с единственной NVIDIA, ноутбук с двумя видеокартами, ПК без сведений о
   видеокарте. На живых таких компьютерах ещё не запускалось.
-- **Ноутбук или настольный** программа понимает по тому, есть ли батарея. От этого зависят
-  советы («поставьте ноутбук на твёрдую поверхность» или «не ставьте системный блок к стене»).
+- **Установщик — файл `.cmd`, а не подписанный `setup.exe`.** Для скачанного zip Windows
+  может спросить «Запустить этот файл?» — выберите «Запустить». Для подписанного установщика
+  нужен сертификат подписи кода.
+- **Наблюдение в фоне работает только у установленной копии.** В режиме «без установки»
+  история копится, только пока открыто окно.
 - **Температура процессора — только с LibreHardwareMonitor.** Без него есть лишь примерная
   температура платы (ACPI), а на некоторых ПК нет и её. Тогда о перегреве судим только по
   троттлингу.
@@ -317,54 +353,47 @@ py -3.12 -m venv .venv
   LibreHardwareMonitor, берётся его значение. Для неизвестных процессоров (например, AMD FX)
   вывода о температуре нет.
 - **Датчики-заглушки на плате.** Многие платы настольных ПК всегда сообщают одно число (часто
-  27,8 °C). Если оно не менялось сутки, панель его не показывает, чтобы не вводить в заблуждение.
+  27,8 °C). Если оно не менялось сутки, приложение его не показывает.
 - **Износ, температура и счётчики ошибок диска — только с правами администратора.** Без них
   виден лишь статус самого диска «в порядке / предупреждение / неисправен».
 - **Температура видеокарт AMD и Intel** — только через LibreHardwareMonitor.
-- **Не будит ли замер видеокарту?** Счётчики Windows по видеокарте читаются раз в минуту.
-  Будят ли они спящую NVIDIA на ноутбуке с двумя видеокартами, ещё не проверено. Состояние
-  питания видеокарты записывается, чтобы это можно было увидеть.
+- **Загрузка видеокарты — как её сообщает Windows.** На низкой частоте короткая работа может
+  на секунду показать высокий процент, как и в Диспетчере задач.
 - **Часть порогов — наш выбор**, а не спецификация: запас температуры в простое, память
-  85/95 %, свободное место 15/5 %, 7 дней без перезагрузки. Каждый помечен в `rules.toml`, его
-  можно поменять.
+  85/95 %, свободное место 15/5 %, 7 дней без перезагрузки. Каждый помечен в `rules.toml`.
 - **События Windows** распознаются по спискам источников и кодов. Часть кодов подтверждена
   документацией Microsoft, часть взята из практики.
 - **Очистка личных данных не идеальна.** Заменяются известные значения (имя пользователя,
   имя ПК, серийные номера, MAC, IP) и шаблоны (пути, e-mail, SID, GUID). Слишком общее имя
-  пользователя вроде «User» как слово не заменяется, иначе пострадают обычные слова.
-  Просмотрите отчёт перед отправкой.
-- **Язык:** пока только русский. Тексты панели лежат в `web/i18n/ru.json`, но тексты находок
-  пока в коде. Узбекский в планах.
-- **`pcdoctor.exe` не подписан.** Smart App Control его блокирует, а некоторые антивирусы
-  ругаются на однофайловые сборки PyInstaller. В этом случае берите портативный zip. При
-  запуске из Планировщика у exe может на мгновение мелькнуть окно консоли.
-- **У панели нет пароля.** Она доступна только с этого компьютера, но если на ПК работают
-  несколько пользователей Windows, открыть её может и другой вошедший пользователь.
-- **История растёт** примерно на 25–30 МБ в месяц, старые данные сжимаются.
-- **Сон и гибернация** видны на графиках как разрывы.
-- Только Windows 10/11 с Windows PowerShell 5.1.
+  пользователя вроде «User» как слово не заменяется. Просмотрите отчёт перед отправкой.
+- **Язык:** пока только русский (`web/i18n/ru.json`), тексты находок пока в коде. Узбекский
+  в планах.
+- **Tk рисует без сглаживания**, поэтому скруглённые углы и линии графиков при масштабе 100 %
+  слегка «лесенкой». При 125–200 % окно чёткое.
+- **История растёт** примерно на 25–30 МБ в месяц, старые данные сжимаются. Сон и
+  гибернация видны на графиках как разрывы.
+- Только Windows 10/11 x64 с Windows PowerShell 5.1.
 
 ### Сценарий демо-видео (около 90 секунд)
 
 1. **(0–10 с)** Рабочий стол. «Компьютер тормозит и греется. Спросим pcdoctor». Двойной
-   щелчок по «Открыть панель.cmd».
-2. **(10–25 с)** Открывается браузер: крупная красная плашка «Есть проблема». Показать, что
-   статус виден трижды: значок, слово и цвет.
+   щелчок по значку pcdoctor — окно открывается за секунду.
+2. **(10–25 с)** Крупная красная плашка «Есть проблема». Статус виден трижды: значок, слово
+   и цвет. Показать, как двигаются живые мини-графики.
 3. **(25–45 с)** Первая находка: «Процессор горячий, хотя компьютер почти ничего не делает».
-   Прочитать объяснение и список «что проверить в первую очередь». Отметить, что чистка от
-   пыли — работа для сервиса.
-4. **(45–60 с)** Графики: переключить «24 часа» → «7 дней». Навести мышь на линию
-   температуры: подсказка с временем и значением. Пунктиры — «внимание», «проблема»,
+   Нажать «подробнее» — появляются объяснение и шаги по порядку. Чистка от пыли — работа
+   для сервиса.
+4. **(45–60 с)** Вкладка «История»: переключить «24 часа» → «7 дней», навести мышь на линию
+   температуры — подсказка с временем и значением. Пунктиры — «внимание», «проблема»,
    «предел».
-5. **(60–75 с)** Нажать **«Скопировать отчёт для ИИ»**, через ~10 с «Скопировано!». Открыть
-   чат с ИИ, Ctrl+V. Показать, что имя пользователя и ПК заменены на `<ПОЛЬЗОВАТЕЛЬ>` и
-   `<ИМЯ_ПК>`.
-6. **(75–90 с)** Вернуться в панель: «pcdoctor только читает: ничего не меняет и никуда не
-   отправляет». Показать `pcdoctor.cmd autostart on` — сначала спрашивает.
+5. **(60–75 с)** Нажать **«Отчёт для ИИ»**, через ~10 с — «Скопировано ✓». Открыть чат с ИИ,
+   Ctrl+V. Показать, что имя пользователя и ПК заменены на `<ПОЛЬЗОВАТЕЛЬ>` и `<ИМЯ_ПК>`.
+6. **(75–90 с)** «pcdoctor только читает: ничего не меняет и никуда не отправляет». Свернуть
+   окно — живой замер останавливается. Показать «Параметры → Приложения → pcdoctor»:
+   удаляется, как любое приложение.
 
-Совет: для повторяемого демо используйте синтетические данные:
-`python -m pcdoctor panel --db demo.db` (скрытый флаг `--db` читает отдельный файл истории и
-не запускает фоновое наблюдение).
+Для повторяемого демо используйте синтетические данные: `pythonw -m pcdoctor app --db demo.db`
+(скрытый флаг `--db` читает отдельный файл истории и не запускает фоновое наблюдение).
 
 ### Настройки и журнал
 
