@@ -123,10 +123,21 @@ def test_sleeping_nvidia_is_not_woken():
 
 
 def test_unknown_power_state_means_do_not_query():
+    """Ноутбук с двумя видеокартами: состояние NVIDIA неизвестно — не трогаем."""
     nvidia = Const([NvidiaReading("RTX", 50.0, 1.0, 1.0, 1.0)])
-    snap = collect(make_sources(nvidia=nvidia, gpu_power=Const([GpuPower("RTX", NVIDIA, None)])))
+    power = Const([GpuPower("Intel Arc", INTEL, 0), GpuPower("RTX", NVIDIA, None)])
+    snap = collect(make_sources(nvidia=nvidia, gpu_power=power))
     assert nvidia.calls == 0
     assert snap.gpus[1].note == GPU_POWER_UNKNOWN
+
+
+def test_only_nvidia_with_unknown_state_is_read():
+    """Настольный ПК, где NVIDIA — единственная видеокарта: она рисует экран и не спит."""
+    nvidia = Const([NvidiaReading("RTX", 50.0, 1.0, 1.0, 1.0)])
+    power = Const([GpuPower("RTX", NVIDIA, None), GpuPower("Базовый", 0x1414, 0)])
+    snap = collect(make_sources(nvidia=nvidia, gpu_power=power))
+    assert nvidia.calls == 1
+    assert snap.gpus[1].temperature_c == 50.0
 
 
 def test_no_nvidia_means_no_nvml_call():

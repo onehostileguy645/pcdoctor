@@ -35,7 +35,7 @@ class PsutilSystem:
     def disk_spaces(self) -> list[DiskSpace]:
         result = []
         for part in psutil.disk_partitions(all=False):
-            if "cdrom" in part.opts or not part.fstype:
+            if not part.fstype or {"cdrom", "remote"} & set(part.opts.split(",")):
                 continue
             try:
                 usage = psutil.disk_usage(part.mountpoint)

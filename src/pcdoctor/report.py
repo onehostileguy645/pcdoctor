@@ -68,6 +68,7 @@ class ReportData:
     events: EventsReport | None
     tjmax: float | None = None
     tjmax_source: str | None = None
+    form: str | None = None  # ноутбук или настольный — по наличию батареи
     language: str = "ru"
     private: PrivateValues = field(default_factory=PrivateValues)
 
@@ -209,6 +210,9 @@ def _machine_section(d: ReportData) -> str:
         model = f"{mi.manufacturer} {model}".strip()  # «HP HP OmniBook» — без повтора
     if model:
         rows.append(["Модель", model])
+    if d.form:
+        kind = {"laptop": "ноутбук", "desktop": "настольный компьютер (без батареи)"}[d.form]
+        rows.append(["Тип", kind])
     if mi.cpu:
         tj = f" (предел температуры {_num(d.tjmax)} °C — {d.tjmax_source})" if d.tjmax else ""
         rows.append(["Процессор", mi.cpu + tj])
@@ -403,6 +407,7 @@ def collect_report_data(language: str = "ru") -> ReportData:
     from pcdoctor.runner import cpu_name
     from pcdoctor.snapshot import collect
     from pcdoctor.sources.base import Unavailable
+    from pcdoctor.sources.chassis import detect_form
     from pcdoctor.sources.lhm import HttpLhm
 
     now = time.time()
@@ -410,6 +415,7 @@ def collect_report_data(language: str = "ru") -> ReportData:
     snap = collect()
     events = collect_events(7)
     rules = load_rules()
+    form = detect_form()
 
     tjmax, source = None, None
     try:
@@ -430,6 +436,7 @@ def collect_report_data(language: str = "ru") -> ReportData:
             tjmax_source=source,
             gpu_names=gpu_names,
             system_drive=os.environ.get("SystemDrive", "C:"),
+            form=form,
             uptime_days=snap.uptime_seconds / 86400 if snap.uptime_seconds else None,
             disk_health=snap.disk_health,
             events=events,
@@ -450,6 +457,7 @@ def collect_report_data(language: str = "ru") -> ReportData:
         events=events,
         tjmax=tjmax,
         tjmax_source=source,
+        form=form,
         language=language,
         private=private,
     )

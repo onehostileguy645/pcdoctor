@@ -71,7 +71,9 @@ app_crash_yellow = 3               # одна и та же программа у
 
 # ---------- Спецификации процессоров ----------
 # Используются, только если LibreHardwareMonitor не сообщил Tjmax сам.
-# match — часть названия процессора из Windows (без учёта регистра).
+# match — часть названия процессора из Windows (без учёта регистра). Проверяются сверху вниз:
+# сначала точные модели, потом семейства. Для процессора, которого нет в списке, правила
+# о температуре процессора молчат (правило о замедлении из-за перегрева работает всегда).
 
 [[cpu]]
 match = "i7-12650H"
@@ -82,3 +84,41 @@ source = "Intel ARK, Core i7-12650H: T_JUNCTION 100 °C"
 match = "Ultra 7 256V"
 tjmax = 100
 source = "Intel, Core Ultra 7 256V: Max Operating Temperature 100 °C (T_JUNCTION не указан)"
+
+# ---------- Семейства (если точной модели нет выше) ----------
+# Значения осторожные: лучше лишний раз предупредить, чем пропустить перегрев.
+
+[[cpu]]
+match = "Ryzen"
+tjmax = 90
+source = "AMD Ryzen: у разных моделей предел 89–105 °C, взято осторожное 90 °C"
+
+[[cpu]]
+match = "Core(TM) Ultra"
+tjmax = 100
+source = "Intel Core Ultra: предел 100 °C у большинства моделей"
+
+[[cpu]]
+match = "Intel(R) Core"
+tjmax = 100
+source = "Intel Core: типичный предел 100 °C (у разных моделей 95–105 °C)"
+
+[[cpu]]
+match = "Intel(R) Pentium"
+tjmax = 100
+source = "Intel Pentium: типичный предел 100–105 °C"
+
+[[cpu]]
+match = "Intel(R) Celeron"
+tjmax = 100
+source = "Intel Celeron: типичный предел 100–105 °C"
+
+[[cpu]]
+match = "Intel(R) Processor"
+tjmax = 100
+source = "Intel Processor (N100/N200): предел 105 °C, взят запас до 100 °C"
+
+[[cpu]]
+match = "Athlon"
+tjmax = 95
+source = "AMD Athlon на Zen: типичный предел 95 °C"

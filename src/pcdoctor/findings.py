@@ -38,6 +38,7 @@ class Context:
     gpu_limits: dict[str, float] = field(default_factory=dict)  # slug -> макс. рабочая, °C
     gpu_names: dict[str, str] = field(default_factory=dict)  # slug -> название
     system_drive: str = "C:"
+    form: str | None = None  # "laptop", "desktop" или None — от этого зависят советы
     uptime_days: float | None = None
     disk_health: list[DiskHealth] | None = None
     events: EventsReport | None = None
@@ -71,11 +72,53 @@ def evaluate(h: HistoryView, ctx: Context, cfg: RulesConfig, now: float) -> list
 
 # ---------- Температура процессора ----------
 
-COOLING_CHECKS = [
+LAPTOP_COOLING = [
     "Поставьте ноутбук на твёрдую ровную поверхность: не на кровать, одеяло или колени",
     "Проверьте, что отверстия для воздуха (снизу и по бокам) ничем не закрыты",
     "Если это повторяется, отнесите ноутбук в сервис на чистку от пыли",
 ]
+DESKTOP_COOLING = [
+    "Проверьте, что системный блок не стоит вплотную к стене, батарее отопления "
+    "или в закрытой тумбе: ему нужен воздух",
+    "Послушайте, крутятся ли вентиляторы (тихий шум из корпуса — это нормально)",
+    "Если это повторяется, отнесите системный блок в сервис на чистку от пыли",
+]
+ANY_COOLING = [
+    "Проверьте, что отверстия для воздуха на корпусе компьютера ничем не закрыты",
+    "Не ставьте компьютер на мягкое и рядом с батареей отопления",
+    "Если это повторяется, отнесите компьютер в сервис на чистку от пыли",
+]
+
+
+def cooling_checks(ctx: Context) -> list[str]:
+    """Советы по охлаждению: для ноутбука и системного блока они разные."""
+    if ctx.form == "laptop":
+        return LAPTOP_COOLING
+    if ctx.form == "desktop":
+        return DESKTOP_COOLING
+    return ANY_COOLING
+
+
+def _device(ctx: Context) -> str:
+    return "ноутбуку" if ctx.form == "laptop" else "компьютеру"
+
+
+def power_checks(ctx: Context) -> list[str]:
+    if ctx.form == "laptop":
+        return [
+            "Проверьте зарядное устройство и розетку",
+            "Вспомните, не садилась ли батарея до нуля",
+        ]
+    if ctx.form == "desktop":
+        return [
+            "Проверьте, что вилка плотно сидит в розетке, а удлинитель или сетевой фильтр "
+            "не выключается",
+            "Вспомните, не моргал ли свет в доме",
+        ]
+    return [
+        "Проверьте питание: розетку, удлинитель, зарядное устройство",
+        "Вспомните, не моргал ли свет и не садилась ли батарея",
+    ]
 
 
 def _cpu_temp(h, ctx: Context, cfg: RulesConfig, now: float) -> list[Finding]:
@@ -112,7 +155,7 @@ def _cpu_temp(h, ctx: Context, cfg: RulesConfig, now: float) -> list[Finding]:
                     [
                         "Откройте Диспетчер задач (Ctrl+Shift+Esc) и посмотрите, "
                         "какая программа занимает процессор",
-                        *COOLING_CHECKS,
+                        *cooling_checks(ctx),
                     ],
                     evidence,
                 )
@@ -127,7 +170,7 @@ def _cpu_temp(h, ctx: Context, cfg: RulesConfig, now: float) -> list[Finding]:
                 f"Пока компьютер занят работой, процессор держится у {_n(min(temps))}–"
                 f"{_n(max(temps))} °C при пределе {_n(tj)} °C. Это не поломка: у предела "
                 "процессор сам снижает скорость. Но запаса по охлаждению почти нет.",
-                COOLING_CHECKS,
+                cooling_checks(ctx),
                 evidence,
             )
         ]
@@ -153,7 +196,7 @@ def _throttling(h, ctx: Context, cfg: RulesConfig, now: float) -> list[Finding]:
             f"За последние {_n(window)} мин Windows {len(limited)} раз ограничивала скорость "
             f"работы, чтобы снизить нагрев (до {_n(min(limited))} % от обычной). "
             "Поэтому программы и игры могут тормозить.",
-            COOLING_CHECKS,
+            cooling_checks(ctx),
             f"счётчик «% Passive Limit» опускался до {_n(min(limited))} % "
             f"в {len(limited)} замерах из {len(values)}",
         )
@@ -189,8 +232,8 @@ def _gpu_temp(h, ctx: Context, cfg: RulesConfig, now: float) -> list[Finding]:
                 "игры начинают тормозить.",
                 [
                     "Закройте игру или программу, которая нагружает видеокарту, и дайте "
-                    "ноутбуку остыть",
-                    *COOLING_CHECKS,
+                    f"{_device(ctx)} остыть",
+                    *cooling_checks(ctx),
                 ],
                 f"температура за окно {_n(low)}–{_n(max(temps))} °C, предел {_n(limit)} °C (NVML)",
             )
@@ -324,7 +367,7 @@ def _disk_health(h, ctx: Context, cfg: RulesConfig, now: float) -> list[Finding]
                         f"Диск {d.name} перегревается",
                         f"Температура диска {_n(d.temperature_c)} °C, предел по его данным — "
                         f"{_n(d.temperature_max_c)} °C.",
-                        COOLING_CHECKS,
+                        cooling_checks(ctx),
                         f"{_n(d.temperature_c)} °C из {_n(d.temperature_max_c)} °C",
                     )
                 )
@@ -404,9 +447,8 @@ def _events(h, ctx: Context, cfg: RulesConfig, now: float) -> list[Finding]:
                 f"{period.capitalize()} компьютер {n} раз выключился или перезагрузился "
                 "без команды: пропадало питание, он зависал или был синий экран.",
                 [
-                    "Проверьте зарядное устройство и розетку",
-                    "Вспомните, не садилась ли батарея до нуля",
-                    *COOLING_CHECKS[:1],
+                    *power_checks(ctx),
+                    *cooling_checks(ctx)[:1],
                 ],
                 f"неожиданных выключений: {n}",
             )
@@ -436,8 +478,9 @@ def _events(h, ctx: Context, cfg: RulesConfig, now: float) -> list[Finding]:
                 f"{period.capitalize()} Windows {n} раз перезапускала драйвер видеокарты: "
                 "экран мигал или гас на пару секунд.",
                 [
-                    "Обновите драйвер видеокарты с сайта производителя ноутбука или видеокарты",
-                    *COOLING_CHECKS[:1],
+                    "Обновите драйвер видеокарты с сайта производителя "
+                    + ("ноутбука" if ctx.form == "laptop" else "видеокарты"),
+                    *cooling_checks(ctx)[:1],
                 ],
                 f"сбоев видеокарты: {n}",
             )

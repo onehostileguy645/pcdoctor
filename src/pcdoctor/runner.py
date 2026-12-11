@@ -19,6 +19,7 @@ from pcdoctor.findings import SEVERITY_RU, Context, Finding, evaluate
 from pcdoctor.history import History
 from pcdoctor.rules_config import RulesConfig, load_rules
 from pcdoctor.sampler import Sampler
+from pcdoctor.sources.chassis import detect_form
 
 log = logging.getLogger(__name__)
 
@@ -87,7 +88,7 @@ class Runner:
         self.rules = rules or load_rules()
         self.sampler = sampler or Sampler()
         self.out = out
-        self.ctx = Context(system_drive=os.environ.get("SystemDrive", "C:"))
+        self.ctx = Context(system_drive=os.environ.get("SystemDrive", "C:"), form=detect_form())
         spec = self.rules.tjmax_for(cpu_name())
         self.spec_tjmax = (spec.tjmax, spec.source) if spec else None
         self.active: dict[str, str] = {}  # rule_id -> severity
@@ -119,6 +120,7 @@ class Runner:
                 "tjmax_source": self.ctx.tjmax_source,
                 "gpu_names": self.ctx.gpu_names,
                 "system_drive": self.ctx.system_drive,
+                "form": self.ctx.form,
                 "interval": self.interval,
             },
         )

@@ -115,3 +115,30 @@ class CfgMgrGpuPower:
                 )
             )
         return result
+
+
+MICROSOFT_VENDOR_ID = 0x1414  # «Базовый видеоадаптер Майкрософт» — не настоящая видеокарта
+
+NO_NVIDIA = "none"
+NVIDIA_ASLEEP = "asleep"
+NVIDIA_AWAKE = "read"
+NVIDIA_UNKNOWN = "unknown"
+
+
+def nvidia_decision(power: list[GpuPower] | None, nvidia_vendor: int = 0x10DE) -> str:
+    """Можно ли опросить NVIDIA через NVML, не разбудив её.
+
+    Ноутбук с двумя видеокартами: NVIDIA часто спит, будить её нельзя.
+    Компьютер, где NVIDIA — единственная видеокарта: она выводит изображение на экран
+    и не спит никогда, даже если Windows не сообщила её состояние.
+    """
+    devices = power or []
+    nvidia = [p for p in devices if p.vendor_id == nvidia_vendor]
+    if not nvidia:
+        return NO_NVIDIA
+    if any(p.d_state is not None and p.d_state >= 3 for p in nvidia):
+        return NVIDIA_ASLEEP
+    if all(p.d_state == 0 for p in nvidia):
+        return NVIDIA_AWAKE
+    others = [p for p in devices if p.vendor_id not in (nvidia_vendor, MICROSOFT_VENDOR_ID, None)]
+    return NVIDIA_UNKNOWN if others else NVIDIA_AWAKE

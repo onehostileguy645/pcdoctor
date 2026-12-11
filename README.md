@@ -121,14 +121,21 @@ panel tab makes no requests.
 
 ### Known limitations
 
-- **Tested on one PC only**: Intel Core Ultra 7 256V, Intel Arc 140V, Windows 11. Not yet
-  tested on a laptop with an NVIDIA GPU, on AMD CPUs or GPUs, or on desktops.
+- **Run on one real PC only**: Intel Core Ultra 7 256V, Intel Arc 140V, Windows 11. Other
+  hardware is covered by tests that feed it what Windows reports there: AMD Ryzen with Radeon
+  and no sensors, laptops with integrated graphics only, a desktop where NVIDIA is the only
+  GPU, hybrid NVIDIA laptops, no GPU info at all. Not yet run on such machines for real.
+- **Laptop or desktop** is told apart by whether Windows reports a battery. Advice follows it
+  ("put the laptop on a hard surface" vs "don't push the tower against a wall").
 - **CPU temperature needs LibreHardwareMonitor.** Without it there is only an approximate
   motherboard (ACPI) temperature, and on some PCs not even that. Overheating rules then rely
   on throttling only.
-- **CPU temperature limits (Tjmax) are known for two CPUs only** (i7-12650H and Core Ultra 7
-  256V, from Intel specs). For other CPUs the limit comes from LibreHardwareMonitor, or the
-  temperature rules are off.
+- **CPU temperature limits (Tjmax)**: exact for two models (i7-12650H, Core Ultra 7 256V),
+  otherwise a cautious family value: Intel Core / Core Ultra / Pentium / Celeron / N-series
+  100 °C, AMD Ryzen 90 °C (real models range 89–105 °C), Athlon 95 °C. LibreHardwareMonitor's
+  own value wins when it runs. Unknown CPUs (e.g. AMD FX) get no temperature verdict.
+- **Fake motherboard sensors.** Many desktop boards report a fixed value (often 27.8 °C). If
+  it has not changed for a day, the panel hides it instead of showing a wrong number.
 - **Disk wear, temperature and error counters need admin rights.** Without them pcdoctor
   only sees the disk's own "healthy / warning / unhealthy" status.
 - **AMD and Intel GPU temperatures** come only from LibreHardwareMonitor.
@@ -294,14 +301,23 @@ py -3.12 -m venv .venv
 
 ### Известные ограничения
 
-- **Проверено на одном компьютере:** Intel Core Ultra 7 256V, Intel Arc 140V, Windows 11.
-  Не проверено на ноутбуке с NVIDIA, на AMD и на настольных ПК.
+- **По-настоящему запускалось на одном компьютере:** Intel Core Ultra 7 256V, Intel Arc 140V,
+  Windows 11. Другое железо проверено тестами, которые подставляют то, что Windows отдаёт на
+  таких ПК: AMD Ryzen с Radeon без датчиков, ноутбук только со встроенной видеокартой,
+  настольный ПК с единственной NVIDIA, ноутбук с двумя видеокартами, ПК без сведений о
+  видеокарте. На живых таких компьютерах ещё не запускалось.
+- **Ноутбук или настольный** программа понимает по тому, есть ли батарея. От этого зависят
+  советы («поставьте ноутбук на твёрдую поверхность» или «не ставьте системный блок к стене»).
 - **Температура процессора — только с LibreHardwareMonitor.** Без него есть лишь примерная
   температура платы (ACPI), а на некоторых ПК нет и её. Тогда о перегреве судим только по
   троттлингу.
-- **Предел температуры процессора (Tjmax) известен для двух моделей** (i7-12650H и Core
-  Ultra 7 256V, по данным Intel). Для остальных его даёт LibreHardwareMonitor, иначе правила
-  по температуре выключены.
+- **Предел температуры процессора (Tjmax):** точный для двух моделей (i7-12650H, Core Ultra 7
+  256V), для остальных — осторожное значение по семейству: Intel Core / Core Ultra / Pentium /
+  Celeron / N-серия 100 °C, AMD Ryzen 90 °C (у моделей 89–105 °C), Athlon 95 °C. Если запущен
+  LibreHardwareMonitor, берётся его значение. Для неизвестных процессоров (например, AMD FX)
+  вывода о температуре нет.
+- **Датчики-заглушки на плате.** Многие платы настольных ПК всегда сообщают одно число (часто
+  27,8 °C). Если оно не менялось сутки, панель его не показывает, чтобы не вводить в заблуждение.
 - **Износ, температура и счётчики ошибок диска — только с правами администратора.** Без них
   виден лишь статус самого диска «в порядке / предупреждение / неисправен».
 - **Температура видеокарт AMD и Intel** — только через LibreHardwareMonitor.

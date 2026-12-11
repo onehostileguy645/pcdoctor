@@ -30,7 +30,7 @@ def fill(db, findings=(), age=30, minutes=120, events=None):
     h = History(db)
     for i in range(minutes):
         ts = now - age - 60 * i
-        h.add(ts, {m.CPU_LOAD: 10 + i % 5, m.BOARD_TEMP: 40, m.RAM: 60,
+        h.add(ts, {m.CPU_LOAD: 10 + i % 5, m.BOARD_TEMP: 40 + i % 3, m.RAM: 60,
                    m.disk("C:", "free_percent"): 50, m.disk("C:", "free_gb"): 100,
                    m.disk("D:", "free_percent"): 90, m.gpu("arc", "load"): 2,
                    m.gpu("rtx", "d_state"): 3, m.PASSIVE_LIMIT: 100})  # fmt: skip

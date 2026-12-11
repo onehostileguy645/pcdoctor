@@ -13,7 +13,7 @@ import psutil
 
 from pcdoctor import metrics as m
 from pcdoctor.sources.base import NVIDIA_VENDOR_ID, Unavailable
-from pcdoctor.sources.gpu_power import CfgMgrGpuPower
+from pcdoctor.sources.gpu_power import NVIDIA_AWAKE, CfgMgrGpuPower, nvidia_decision
 from pcdoctor.sources.lhm import HttpLhm
 from pcdoctor.sources.nvidia import NvmlNvidia
 from pcdoctor.sources.pdh import (
@@ -28,6 +28,13 @@ from pcdoctor.sources.pdh import (
 )
 
 log = logging.getLogger(__name__)
+
+
+def _skip_partition(opts: str, fstype: str) -> bool:
+    """Только внутренние диски: без CD, флешек и сетевых дисков (те могут подвиснуть)."""
+    kinds = set(opts.split(","))
+    return not fstype or bool(kinds & {"cdrom", "removable", "remote"})
+
 
 PASSIVE_PATH = r"\Thermal Zone Information(*)\% Passive Limit"
 PERF_LIMIT_PATH = r"\Processor Information(_Total)\% Performance Limit"
@@ -81,7 +88,7 @@ class Sampler:
 
     def _disks(self, t: Tick) -> None:
         for part in psutil.disk_partitions(all=False):
-            if "cdrom" in part.opts or "removable" in part.opts or not part.fstype:
+            if _skip_partition(part.opts, part.fstype):
                 continue
             try:
                 usage = psutil.disk_usage(part.mountpoint)
@@ -116,14 +123,15 @@ class Sampler:
                 t.metrics[m.gpu(key, "vram_percent")] = dedicated[luid] / vram * 100
 
     def _nvidia(self, t: Tick) -> None:
-        devices = [p for p in self.gpu_power.read() if p.vendor_id == NVIDIA_VENDOR_ID]
-        if not devices:
+        try:
+            power = self.gpu_power.read()
+        except Unavailable:
             return
-        for p in devices:
-            if p.d_state is not None:
+        for p in power:
+            if p.vendor_id == NVIDIA_VENDOR_ID and p.d_state is not None:
                 t.metrics[m.gpu(m.slug(p.name), "d_state")] = float(p.d_state)
-        if any(p.d_state != 0 for p in devices):
-            return  # спит или состояние неизвестно — не будим
+        if nvidia_decision(power) != NVIDIA_AWAKE:
+            return  # NVIDIA нет, она спит или её состояние неизвестно — не будим
         try:
             readings = self.nvidia.read()
         except Unavailable:

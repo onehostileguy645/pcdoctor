@@ -20,7 +20,17 @@ DEFAULT_URL = "http://127.0.0.1:8085/data.json"
 _OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 # Предпочтительные датчики CPU по порядку.
-_CPU_SENSORS = ("CPU Package", "Core (Tctl/Tdie)", "Core Max", "Core Average")
+# Intel: «CPU Package». AMD Ryzen: «Core (Tctl/Tdie)»; у первых Ryzen X «Tctl» завышен
+# на 10–20 °C, поэтому настоящий «Core (Tdie)» берём раньше, а «Core (Tctl)» — в последнюю очередь.
+_CPU_SENSORS = (
+    "CPU Package",
+    "Core (Tdie)",
+    "Core (Tctl/Tdie)",
+    "CPU (Tctl/Tdie)",
+    "Core Max",
+    "Core Average",
+    "Core (Tctl)",
+)
 _NUM_RE = re.compile(r"-?\d+(?:[.,]\d+)?")
 
 

@@ -97,13 +97,16 @@ def build_status(h: History, rules: RulesConfig, now: float, lang: str = "ru") -
         status = RED if RED in levels else YELLOW if YELLOW in levels else "ok"
 
     cards: list[dict] = []
-    temp_kind = "cpu" if m.CPU_TEMP in values else "board" if m.BOARD_TEMP in values else None
+    board_ok = m.BOARD_TEMP in values and not board_temp_is_fake(h, now)
+    temp_kind = "cpu" if m.CPU_TEMP in values else "board" if board_ok else None
     cards.append(
         {
             "id": "cpu",
             "level": _level(findings, ("cpu_temp", "throttling")),
             "load": values.get(m.CPU_LOAD),
-            "temp": values.get(m.CPU_TEMP, values.get(m.BOARD_TEMP)),
+            "temp": values.get(m.CPU_TEMP)
+            if temp_kind == "cpu"
+            else (values.get(m.BOARD_TEMP) if temp_kind == "board" else None),
             "temp_kind": temp_kind,
             "throttled": values.get(m.PASSIVE_LIMIT, 100) < 100,
         }
@@ -186,6 +189,16 @@ def build_status(h: History, rules: RulesConfig, now: float, lang: str = "ru") -
     }
 
 
+FAKE_TEMP_MIN_SAMPLES = 30
+
+
+def board_temp_is_fake(h: History, now: float) -> bool:
+    """У многих настольных плат «датчик» Windows — заглушка: всегда одно и то же число
+    (часто 27,8 °C). Если за сутки значение ни разу не изменилось, ему нельзя верить."""
+    temps = h.window(m.BOARD_TEMP, now - 86400)
+    return len(temps) >= FAKE_TEMP_MIN_SAMPLES and max(temps) - min(temps) < 0.5
+
+
 def build_series(h: History, rules: RulesConfig, period: str, now: float) -> dict:
     window, bucket = PERIODS[period]
     since = now - window
@@ -211,7 +224,7 @@ def build_series(h: History, rules: RulesConfig, period: str, now: float) -> dic
                      "red": tjmax - rules.get("cpu_temp", "idle_red_margin"),
                      "limit": tjmax}  # fmt: skip
         chart("cpu_temp", "°C", [line(m.CPU_TEMP)], zones)
-    else:
+    elif not board_temp_is_fake(h, now):
         chart("board_temp", "°C", [line(m.BOARD_TEMP)])
     chart(
         "ram",

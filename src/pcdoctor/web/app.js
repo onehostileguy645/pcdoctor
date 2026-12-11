@@ -88,7 +88,7 @@ function card(level, title, hint, value, ...notes) {
 const CARDS = {
   cpu(c) {
     let temp = t("cards.cpu.no_temp");
-    let note = null;
+    let note = c.temp == null ? t("cards.cpu.no_temp_note") : null;
     if (c.temp != null && c.temp_kind === "cpu") temp = t("cards.cpu.temp_cpu", { v: num(c.temp) });
     if (c.temp != null && c.temp_kind === "board") {
       temp = t("cards.cpu.temp_board", { v: num(c.temp) });

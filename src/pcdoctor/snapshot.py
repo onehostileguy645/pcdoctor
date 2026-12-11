@@ -31,6 +31,12 @@ from pcdoctor.sources.base import (
     ThermalZoneSource,
     Unavailable,
 )
+from pcdoctor.sources.gpu_power import (
+    NVIDIA_ASLEEP,
+    NVIDIA_AWAKE,
+    NVIDIA_UNKNOWN,
+    nvidia_decision,
+)
 
 log = logging.getLogger(__name__)
 T = TypeVar("T")
@@ -138,14 +144,14 @@ def _collect_gpu(s: Sources) -> _GpuResult:
 
     r.counters, r.counters_note = _try(s.gpu_counters.read, "счётчики видеокарт")
 
-    if nvidia:
-        if any(p.d_state is not None and p.d_state >= 3 for p in nvidia):
-            r.nvidia_asleep = True
-            r.nvidia_note = GPU_ASLEEP
-        elif any(p.d_state is None for p in nvidia):
-            r.nvidia_note = GPU_POWER_UNKNOWN
-        else:
-            r.nvidia, r.nvidia_note = _try(s.nvidia.read, "NVML")
+    decision = nvidia_decision(r.power)
+    if decision == NVIDIA_ASLEEP:
+        r.nvidia_asleep = True
+        r.nvidia_note = GPU_ASLEEP
+    elif decision == NVIDIA_UNKNOWN:
+        r.nvidia_note = GPU_POWER_UNKNOWN
+    elif decision == NVIDIA_AWAKE:
+        r.nvidia, r.nvidia_note = _try(s.nvidia.read, "NVML")
     return r
 
 
