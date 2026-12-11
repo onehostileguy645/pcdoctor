@@ -83,7 +83,7 @@ def test_task_xml_is_safe_and_runs_forever():
 def test_background_command_has_no_window():
     program, args = autostart.background_command()
     assert program.lower().endswith("pythonw.exe")
-    assert args.endswith("run --hidden")
+    assert args.endswith("app --tray")
 
 
 # ---------- сеть: только этот компьютер ----------

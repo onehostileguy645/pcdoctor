@@ -97,7 +97,12 @@ def windows_prefers_dark() -> bool:
         return False
 
 
-def current_palette() -> Palette:
+def current_palette(mode: str = "system") -> Palette:
+    """mode: 'light', 'dark' или 'system' — как в Windows."""
+    if mode == "dark":
+        return DARK
+    if mode == "light":
+        return LIGHT
     return DARK if windows_prefers_dark() else LIGHT
 
 

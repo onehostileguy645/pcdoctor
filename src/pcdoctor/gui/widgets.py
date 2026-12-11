@@ -341,6 +341,50 @@ class Tabs(tk.Canvas):
         self.configure(width=x)
 
 
+class Switch(tk.Canvas):
+    """Переключатель «вкл/выкл» с подписью слева."""
+
+    def __init__(self, master, pal, fonts, scale, label: str, value: bool, on_change, bg=None):
+        self.pal, self.fonts, self.s = pal, fonts, scale
+        self.label, self.value, self.on_change = label, value, on_change
+        self._font = fonts.body(10)
+        probe = tk.Label(master, text=label, font=self._font)
+        self.text_w = probe.winfo_reqwidth()
+        probe.destroy()
+        self.track_w, self.track_h = round(40 * scale), round(22 * scale)
+        super().__init__(
+            master,
+            width=self.text_w + round(10 * scale) + self.track_w,
+            height=round(38 * scale),
+            highlightthickness=0,
+            bd=0,
+            bg=bg or pal.bg,
+            cursor="hand2",
+        )
+        self.bind("<ButtonRelease-1>", lambda e: self.toggle())
+        self.draw()
+
+    def toggle(self) -> None:
+        self.value = not self.value
+        self.draw()
+        self.on_change(self.value)
+
+    def draw(self) -> None:
+        self.delete("all")
+        p = self.pal
+        h = int(self["height"])
+        self.create_text(0, h / 2, text=self.label, anchor="w", font=self._font, fill=p.muted)
+        x0 = self.text_w + round(10 * self.s)
+        y0 = (h - self.track_h) / 2
+        fill = p.accent if self.value else p.border
+        round_rect(self, x0, y0, x0 + self.track_w, y0 + self.track_h, self.track_h / 2,
+                   fill=fill, outline="")  # fmt: skip
+        r = self.track_h / 2 - round(3 * self.s)
+        cx = x0 + (self.track_w - self.track_h / 2 if self.value else self.track_h / 2)
+        cy = y0 + self.track_h / 2
+        self.create_oval(cx - r, cy - r, cx + r, cy + r, fill="#ffffff", outline="")
+
+
 class Segmented(tk.Canvas):
     """Переключатель «24 часа / 7 дней»."""
 

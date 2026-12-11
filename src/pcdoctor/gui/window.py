@@ -16,10 +16,19 @@ import tkinter as tk
 from importlib import resources
 from pathlib import Path
 
-from pcdoctor import dashboard
+from pcdoctor import dashboard, settings
 from pcdoctor.gui import theme
 from pcdoctor.gui.texts import Texts, num
-from pcdoctor.gui.widgets import Box, Button, Chart, ListCard, MetricCard, Segmented, Tabs
+from pcdoctor.gui.widgets import (
+    Box,
+    Button,
+    Chart,
+    ListCard,
+    MetricCard,
+    Segmented,
+    Switch,
+    Tabs,
+)
 from pcdoctor.history import History
 from pcdoctor.live import LiveSampler, LiveThread
 from pcdoctor.rules_config import load_rules
@@ -264,10 +273,13 @@ class App:
         live_factory=LiveSampler,
         observe: bool = True,
         lang: str = "ru",
+        start_hidden: bool = False,
+        tray: bool = True,
     ) -> None:
         self.root = root
         self.t = Texts(lang)
-        self.pal = theme.current_palette()
+        self.theme_mode = settings.theme()
+        self.pal = theme.current_palette(self.theme_mode)
         self.fonts = theme.make_fonts(set(_families(root)))
         self.s = root.winfo_fpixels("1i") / 96
         self.history = History(db_path)
@@ -281,6 +293,9 @@ class App:
         self._closing = False
         self._report_busy = False
         self._calls: queue.Queue = queue.Queue()  # результаты фоновых потоков для окна
+        self.background_on: bool | None = None
+        self.tray = None
+        self._tray_level = "ok"
 
         root.title(TITLE)
         root.configure(bg=self.pal.bg)
@@ -289,11 +304,7 @@ class App:
         _set_icon(root)
         root.report_callback_exception = self._tk_error
         root.update_idletasks()
-        try:
-            hwnd = _hwnd(root)
-            theme.style_title_bar(hwnd, self.pal.dark)
-        except Exception:
-            log.debug("Заголовок окна не перекрашен", exc_info=True)
+        self._style_title_bar()
 
         self._build()
         self.live = LiveThread(live_factory)
@@ -303,31 +314,135 @@ class App:
         root.bind("<Unmap>", lambda e: self._visibility(False) if e.widget is root else None)
         root.bind("<Map>", lambda e: self._visibility(True) if e.widget is root else None)
         root.bind_all("<MouseWheel>", self._wheel)
-        root.protocol("WM_DELETE_WINDOW", self.close)
-        self._visibility(True)
+        root.protocol("WM_DELETE_WINDOW", self.hide_to_tray)
+        if tray:
+            self._start_tray()
+        self.hidden = bool(start_hidden and self.tray)
+        if self.hidden:
+            root.withdraw()
+        self._visibility(not self.hidden)
         self._refresh_db()
         self._tick_live()
         self._drain_calls()
-        self.background_on: bool | None = None
-        threading.Thread(target=self._check_background, daemon=True).start()
+        self._start_background_check()
+
+    def _style_title_bar(self) -> None:
+        try:
+            theme.style_title_bar(_hwnd(self.root), self.pal.dark)
+        except Exception:
+            log.debug("Заголовок окна не перекрашен", exc_info=True)
+
+    # ----- значок возле часов -----
+
+    def _start_tray(self) -> None:
+        from pcdoctor.gui.tray import Tray
+
+        icons = {"ok": icon_path()}
+        for level in ("yellow", "red"):
+            path = _asset(f"tray-{level}.ico")
+            if path:
+                icons[level] = path
+        if not icons["ok"]:
+            return
+        tray = Tray(
+            icons,
+            "pcdoctor",
+            {"open": self.t("app.tray.open"), "quit": self.t("app.tray.quit")},
+            on_open=lambda calls=self._calls: calls.put(("show_window", ())),
+            on_quit=lambda calls=self._calls: calls.put(("close", ())),
+        )
+        tray.start()
+        tray.ready.wait(5)
+        if tray.ok:
+            self.tray = tray
+        else:
+            log.warning("Значок возле часов не появился — крестик будет закрывать программу")
+            tray.stop()
+
+    def hide_to_tray(self) -> None:
+        """Крестик: спрятать окно в значок возле часов (как Telegram). Без значка — выйти."""
+        if self.tray is None:
+            self.close()
+            return
+        self.root.withdraw()
+        self.hidden = True
+        self._visibility(False)
+        if not settings.get("tray_hint_shown"):
+            self.tray.notify(self.t("app.tray.hint_title"), self.t("app.tray.hint"))
+            settings.put("tray_hint_shown", True)
+
+    def show_window(self) -> None:
+        if self._closing:
+            return
+        self.hidden = False
+        self.root.deiconify()
+        self.root.state("normal")
+        self.root.lift()
+        self.root.attributes("-topmost", True)  # Windows не даёт фону красть фокус иначе
+        self.root.after(300, lambda: self.root.attributes("-topmost", False))
+        self.root.focus_force()
+        self._visibility(True)
+        self._refresh_now()
+
+    def _update_tray(self) -> None:
+        if self.tray is None:
+            return
+        status = self.status.get("status", "empty")
+        level = status if status in ("yellow", "red") else "ok"
+        if status in ("stale", "empty"):
+            title = self.t.pair(f"app.{status}")[0]
+        else:
+            title = self.t.pair(f"status.{status}")[0]
+        self.tray.set_status(level, self.t("app.tray.tooltip", status=title))
+        if level == "red" and self._tray_level != "red" and self.hidden:
+            self.tray.notify(self.t("app.tray.problem_title"), self.t("app.tray.problem"), True)
+        self._tray_level = level
+
+    # ----- тема -----
+
+    def _set_dark(self, dark: bool) -> None:
+        mode = "dark" if dark else "light"
+        settings.put("theme", mode)
+        self.theme_mode = mode
+        self.pal = theme.current_palette(mode)
+        self._rebuild()
+
+    def _rebuild(self) -> None:
+        """Перерисовать окно в новых цветах: проще и надёжнее, чем перекрашивать по одному."""
+        page = self.page
+        for w in self.root.winfo_children():
+            if not isinstance(w, tk.Toplevel):
+                w.destroy()
+        for attr in ("_findings_key", "_journal_key"):
+            if hasattr(self, attr):
+                delattr(self, attr)
+        self.root.configure(bg=self.pal.bg)
+        self._style_title_bar()
+        self.page = "overview"
+        self._build()
+        self.background_box.set(self.background_on)
+        if page != "overview":
+            self.show_page(page)
+        self._refresh_now()
 
     def px(self, v: float) -> int:
         return round(v * self.s)
 
-    def post(self, fn, *args) -> None:
-        """Из фонового потока: выполнить fn в потоке окна (Tk не любит чужие потоки)."""
-        self._calls.put((fn, args))
+    def post(self, method: str, *args) -> None:
+        """Выполнить метод окна в потоке Tk. Фоновые потоки держат только очередь, а не само
+        окно: если последняя ссылка на окно пропадёт в чужом потоке, Tcl аварийно падает."""
+        self._calls.put((method, args))
 
     def _drain_calls(self) -> None:
         if self._closing:
             return
         while True:
             try:
-                fn, args = self._calls.get_nowait()
+                method, args = self._calls.get_nowait()
             except queue.Empty:
                 break
             try:
-                fn(*args)
+                getattr(self, method)(*args)
             except Exception:
                 log.exception("Окно: ошибка при обработке результата")
         self.root.after(150, self._drain_calls)
@@ -353,6 +468,10 @@ class App:
             header, p, f, self.s, self.t("app.report.button"), self._copy_report, primary=True
         )
         self.report_btn.pack(side="right")
+        self.theme_switch = Switch(
+            header, p, f, self.s, self.t("app.theme.label"), p.dark, self._set_dark
+        )
+        self.theme_switch.pack(side="right", padx=(0, px(20)))
         self.report_note = tk.Label(header, text="", font=f.small(9), bg=p.bg, fg=p.muted)
         self.report_note.pack(side="right", padx=px(12))
 
@@ -611,12 +730,22 @@ class App:
     def _refresh_db(self) -> None:
         if self._closing:
             return
-        if self.root.state() == "iconic":  # свёрнуто — никто не смотрит, не тратим время
-            self.root.after(DB_MS, self._refresh_db)
-            return
         try:
-            now = time.time()
+            self._refresh_now()
+        finally:
+            self.root.after(DB_MS, self._refresh_db)
+
+    def _refresh_now(self) -> None:
+        now = time.time()
+        try:
             self.status = dashboard.build_status(self.history, self.rules, now, self.t.lang)
+            self._update_tray()  # цвет значка возле часов — даже когда окно спрятано
+        except Exception:
+            log.exception("Окно: не удалось прочитать состояние")
+            return
+        if self.hidden or self.root.state() == "iconic":
+            return  # никто не смотрит — окно не перерисовываем
+        try:
             ctx = (self.history.get_state("context") or (0, {}))[1]
             self.status["system_drive"] = ctx.get("system_drive", "C:")
             self.board_fake = dashboard.board_temp_is_fake(self.history, now)
@@ -636,8 +765,6 @@ class App:
                 self._render_live()
         except Exception:
             log.exception("Окно: не удалось обновить данные")
-        finally:
-            self.root.after(DB_MS, self._refresh_db)
 
     def _render_health(self) -> None:
         state = self.history.get_state("disk_health")
@@ -776,25 +903,9 @@ class App:
         self._report_busy = True
         self.report_btn.set_text(self.t("app.report.busy"), enabled=False)
         self.report_note.configure(text="")
-        threading.Thread(target=self._report_worker, name="report", daemon=True).start()
-
-    def _report_worker(self) -> None:
-        from pcdoctor.clipboard import ClipboardError, copy_text
-        from pcdoctor.report import collect_report_data, render
-
-        text, ok, err = None, False, None
-        try:
-            text = render(collect_report_data(self.t.lang))
-            try:
-                copy_text(text)
-                ok = True
-            except ClipboardError as e:
-                err = str(e)
-        except Exception as e:
-            log.exception("Отчёт для ИИ не собран")
-            err = str(e)
-        if not self._closing:
-            self.post(self._report_done, text, ok, err)
+        threading.Thread(
+            target=_report_worker, args=(self.t.lang, self._calls), name="report", daemon=True
+        ).start()
 
     def _report_done(self, text, ok, err) -> None:
         self._report_busy = False
@@ -844,16 +955,8 @@ class App:
 
     # ----- наблюдение в фоне (задача Планировщика) -----
 
-    def _check_background(self) -> None:
-        from pcdoctor import autostart
-
-        try:
-            enabled = autostart.is_enabled()
-        except Exception:
-            log.exception("Не удалось узнать состояние автозапуска")
-            enabled = None
-        if not self._closing:
-            self.post(self._background_known, enabled)
+    def _start_background_check(self) -> None:
+        threading.Thread(target=_background_worker, args=(self._calls,), daemon=True).start()
 
     def _background_known(self, enabled: bool | None) -> None:
         self.background_on = enabled
@@ -878,7 +981,7 @@ class App:
         except Exception as e:
             log.exception("Автозапуск не переключён")
             messagebox.showerror(TITLE, self.t("app.background.failed", e=e), parent=self.root)
-        self._check_background()
+        self._start_background_check()
 
     # ----- закрытие и ошибки -----
 
@@ -890,10 +993,10 @@ class App:
             return
         self._closing = True
         self.live.stop()
+        if self.tray:
+            self.tray.stop()
         if self.observer:
             self.observer.stop()
-            if self.background_on and self.observer.lock is not None:
-                _start_background()  # наблюдение было в окне — пусть продолжится без него
         try:
             self.history.close()
         finally:
@@ -965,25 +1068,39 @@ class _Observer:
             self.lock.release()
 
 
-# ---------- вспомогательное ----------
+# ---------- фоновые задачи (держат только очередь, не окно) ----------
 
 
-def _start_background() -> None:
-    import subprocess
-    import sys
+def _report_worker(lang: str, calls: queue.Queue) -> None:
+    from pcdoctor.clipboard import ClipboardError, copy_text
+    from pcdoctor.report import collect_report_data, render
 
-    from pcdoctor.autostart import background_command
-
-    program, arguments = background_command()
+    text, ok, err = None, False, None
     try:
-        subprocess.Popen(
-            [program, *arguments.split()],
-            creationflags=0x08000000 | 0x00000008,  # без окна, отдельно от этого процесса
-            close_fds=True,
-            cwd=str(Path(sys.executable).parent),
-        )
-    except OSError:
-        log.exception("Наблюдение в фоне не запустилось")
+        text = render(collect_report_data(lang))
+        try:
+            copy_text(text)
+            ok = True
+        except ClipboardError as e:
+            err = str(e)
+    except Exception as e:
+        log.exception("Отчёт для ИИ не собран")
+        err = str(e)
+    calls.put(("_report_done", (text, ok, err)))
+
+
+def _background_worker(calls: queue.Queue) -> None:
+    from pcdoctor import autostart
+
+    try:
+        enabled = autostart.is_enabled()
+    except Exception:
+        log.exception("Не удалось узнать состояние автозапуска")
+        enabled = None
+    calls.put(("_background_known", (enabled,)))
+
+
+# ---------- вспомогательное ----------
 
 
 def _families(root: tk.Tk) -> list[str]:
@@ -998,9 +1115,13 @@ def _hwnd(root: tk.Tk) -> int:
     return ctypes.windll.user32.GetParent(root.winfo_id())
 
 
-def icon_path() -> Path | None:
-    path = resources.files("pcdoctor") / "assets" / "pcdoctor.ico"
+def _asset(name: str) -> Path | None:
+    path = resources.files("pcdoctor") / "assets" / name
     return Path(str(path)) if path.is_file() else None
+
+
+def icon_path() -> Path | None:
+    return _asset("pcdoctor.ico")
 
 
 def _set_icon(root: tk.Tk) -> None:

@@ -17,13 +17,18 @@ attention / problem), live readings, what was found and what to check first. It 
 
 - **Its own window**, like Telegram or Obsidian: no browser. Three tabs: *Overview* (live
   readings every second, status and findings), *History* (charts for 24 hours and 7 days),
-  *Journal* (Windows crashes in plain words). Light and dark theme follow Windows.
+  *Journal* (Windows crashes in plain words). A *Тёмная тема* switch in the header (dark
+  theme); until you touch it, the theme follows Windows.
+- **Lives next to the clock.** The window's X button hides pcdoctor to the notification area
+  (like Telegram). The icon gets a yellow or red dot when something needs attention, and a
+  notification pops up if a problem appears while the window is hidden. Click the icon to
+  open the window; right click → *Выйти* (Quit) to close it completely.
 - **Live monitoring.** CPU, memory and GPU load update every second while the window is
   visible, with a two-minute mini chart. Minimized or on another tab, live sampling sleeps.
 - **History in the background.** Once a minute it records CPU load and temperature, memory,
   free disk space, GPU load and throttling to a local SQLite file: raw samples for 30 days,
-  then hourly averages for a year. It runs while the window is open, or always if you turn
-  on *Background watching*.
+  then hourly averages for a year. It runs while pcdoctor is open or sits next to the
+  clock; with *Background watching* it also starts by itself at Windows sign-in.
 - **Finds problems with rules**: overheating at idle vs. under load, throttling, low memory,
   disk running out of space, disk health and wear, long uptime, blue screens, unexpected
   shutdowns, hardware errors (WHEA), GPU driver resets, disk errors, frequently crashing
@@ -79,7 +84,7 @@ shortcuts and background watching. Your history is kept unless you tick *Уда�
 
 | Command | What it does |
 |---|---|
-| *(none)* or `app` | Opens the app window |
+| *(none)* or `app` | Opens the app window (`--tray`: start hidden next to the clock) |
 | `setup` / `uninstall` | Installer / uninstaller window |
 | `run` | Background watching only: a sample every minute |
 | `report --copy` | Copies the AI report to the clipboard (`--out file.md` saves it) |
@@ -92,8 +97,8 @@ In the zip: `pcdoctor.cmd <command>`.
 
 **Background watching** (installer checkbox, the button at the bottom of *Overview*, or
 `autostart on`) is turned on only after you confirm. It creates one Task Scheduler task named
-`pcdoctor` for the current user, with no admin rights and no window. Turning it off deletes
-the task.
+`pcdoctor` for the current user, with no admin rights: at sign-in pcdoctor starts hidden next
+to the clock. Turning it off deletes the task.
 
 ### What pcdoctor reads
 
@@ -112,7 +117,7 @@ the task.
 | Registry (read) | CPU name, Windows light/dark theme | no |
 
 **What it writes:** `%LOCALAPPDATA%\pcdoctor\` (`history.db`, `logs\` 1 MB × 3, `run.lock`,
-optionally your own `config.toml` and `rules.toml`). The installer additionally writes the
+`settings.json` with the theme choice, optionally your own `config.toml` and `rules.toml`). The installer additionally writes the
 program folder, two shortcuts and the *Apps* entry (`HKCU\...\Uninstall\pcdoctor`); the
 uninstaller removes them. The clipboard changes only when you press the button. The Task
 Scheduler task is created only after you confirm background watching.
@@ -134,7 +139,8 @@ The full list of checks is in [AUDIT.md](AUDIT.md).
 |---|---|---|
 | Window open, *Overview* (live every second) | ≈1.5 % of one core | ≈64 MB |
 | Window minimized (history still recorded once a minute) | ≈0.8 % of one core | ≈65 MB |
-| Background watching only (`run`), window closed | ≈0.01 % of one core | ≈46 MB |
+| Hidden next to the clock (after X or at sign-in) | ≈0.2 % of one core | ≈57 MB |
+| Command-line watching only (`run`) | ≈0.01 % of one core | ≈46 MB |
 
 The goal "under 100 MB and under one core" holds with a wide margin. For a few seconds after
 start and once an hour, Windows event and disk checks run in a separate PowerShell process
@@ -150,7 +156,10 @@ start and once an hour, Windows event and disk checks run in a separate PowerShe
   to run this file?" for a downloaded zip: choose *Run*. A signed installer needs a code
   signing certificate.
 - **Background watching runs only from the installed copy.** In the "without installing"
-  mode history is collected only while the window is open.
+  mode history is collected only while pcdoctor is open or next to the clock.
+- **Windows 11 hides new tray icons** under the `^` arrow. To keep pcdoctor always visible,
+  drag its icon onto the taskbar or turn it on in *Settings → Personalization → Taskbar →
+  Other system tray icons*.
 - **CPU temperature needs LibreHardwareMonitor.** Without it there is only an approximate
   motherboard (ACPI) temperature, and on some PCs not even that. Overheating rules then rely
   on throttling only.
@@ -193,8 +202,9 @@ start and once an hour, Windows event and disk checks run in a separate PowerShe
    a tooltip with time and value. Dashed lines are "attention", "problem" and "limit".
 5. **(60–75 s)** Press **Отчёт для ИИ**. After about 10 s: "Скопировано ✓". Open any AI
    chat, Ctrl+V, show that the user name and PC name became `<ПОЛЬЗОВАТЕЛЬ>` and `<ИМЯ_ПК>`.
-6. **(75–90 s)** "pcdoctor only reads. It changes nothing and sends nothing." Minimize the
-   window: live sampling stops. Show *Settings → Apps → pcdoctor*: removable like any app.
+6. **(75–90 s)** "pcdoctor only reads. It changes nothing and sends nothing." Flip the dark
+   theme switch. Press X: pcdoctor hides next to the clock, the icon keeps watching. Show
+   *Settings → Apps → pcdoctor*: removable like any app.
 
 For a reproducible demo use synthetic data: `pythonw -m pcdoctor app --db demo.db` (the
 hidden `--db` flag reads a separate history file and does not start background watching).
@@ -213,14 +223,19 @@ hidden `--db` flag reads a separate history file and does not start background w
 
 - **Своё окно**, как у Telegram или Obsidian, без браузера. Три вкладки: «Обзор» (показания
   в реальном времени раз в секунду, статус, находки), «История» (графики за 24 часа и
-  7 дней), «Журнал» (сбои Windows понятными словами). Светлая и тёмная тема — как в Windows.
+  7 дней), «Журнал» (сбои Windows понятными словами). В шапке переключатель «Тёмная тема»;
+  пока его не трогали, тема как в Windows.
+- **Живёт возле часов.** Крестик прячет pcdoctor в область уведомлений, как Telegram. Если
+  что-то требует внимания, на значке появляется жёлтая или красная точка, а при новой
+  проблеме — всплывающее уведомление. Нажмите на значок, чтобы открыть окно; закрыть
+  совсем — правой кнопкой → «Выйти».
 - **В реальном времени.** Загрузка процессора, памяти и видеокарты обновляется каждую
   секунду, пока окно видно, с мини-графиком за две минуты. Если окно свёрнуто или открыта
   другая вкладка, живой замер спит.
 - **История в фоне.** Раз в минуту записывает загрузку и температуру процессора, память,
   свободное место, загрузку видеокарты и троттлинг в локальный файл SQLite: замеры 30 дней,
-  дальше средние по часам — год. Работает, пока открыто окно, или всегда, если включить
-  «Наблюдение в фоне».
+  дальше средние по часам — год. Работает, пока pcdoctor открыт или ждёт возле часов; с
+  «Наблюдением в фоне» он ещё и сам запускается при входе в Windows.
 - **Ищет проблемы по правилам:** перегрев в простое и под нагрузкой, троттлинг, нехватка
   памяти, заканчивается место, здоровье и износ диска, давно не было перезагрузки, синие
   экраны, неожиданные выключения, аппаратные ошибки (WHEA), сбои драйвера видеокарты, ошибки
@@ -276,7 +291,7 @@ py -3.12 -m venv .venv
 
 | Команда | Что делает |
 |---|---|
-| *(без команды)* или `app` | Открывает окно приложения |
+| *(без команды)* или `app` | Открывает окно приложения (`--tray` — сразу в значок возле часов) |
 | `setup` / `uninstall` | Окно установки / удаления |
 | `run` | Только фоновое наблюдение: замер раз в минуту |
 | `report --copy` | Копирует отчёт для ИИ в буфер обмена (`--out файл.md` — сохранить) |
@@ -289,7 +304,8 @@ py -3.12 -m venv .venv
 
 **Наблюдение в фоне** (галочка в установщике, кнопка внизу «Обзора» или `autostart on`)
 включается только после подтверждения. Создаётся одна задача Планировщика «pcdoctor» для
-текущего пользователя, без прав администратора и без окна. Выключение удаляет задачу.
+текущего пользователя, без прав администратора: при входе в Windows pcdoctor запускается
+сразу в значок возле часов, без окна. Выключение удаляет задачу.
 
 ### Что читает pcdoctor
 
@@ -308,7 +324,7 @@ py -3.12 -m venv .venv
 | Реестр (чтение) | Название процессора, светлая или тёмная тема Windows | нет |
 
 **Что записывает:** `%LOCALAPPDATA%\pcdoctor\` (`history.db`, `logs\` 1 МБ × 3, `run.lock`,
-по желанию свои `config.toml` и `rules.toml`). Установщик дополнительно создаёт папку
+`settings.json` с выбранной темой, по желанию свои `config.toml` и `rules.toml`). Установщик дополнительно создаёт папку
 программы, два ярлыка и запись в «Приложениях» (`HKCU\...\Uninstall\pcdoctor`), удаление их
 убирает. Буфер обмена — только по кнопке. Задача Планировщика — только после подтверждения.
 
@@ -330,7 +346,8 @@ py -3.12 -m venv .venv
 |---|---|---|
 | Окно открыто, «Обзор» (живой замер раз в секунду) | ≈1,5 % одного ядра | ≈64 МБ |
 | Окно свёрнуто (история всё равно пишется раз в минуту) | ≈0,8 % одного ядра | ≈65 МБ |
-| Только наблюдение в фоне (`run`), окно закрыто | ≈0,01 % одного ядра | ≈46 МБ |
+| Спрятан в значок возле часов (крестиком или при входе в Windows) | ≈0,2 % одного ядра | ≈57 МБ |
+| Только наблюдение из командной строки (`run`) | ≈0,01 % одного ядра | ≈46 МБ |
 
 Цель «меньше 100 МБ и меньше одного ядра» выполняется с большим запасом. На несколько
 секунд после запуска и раз в час события и диски проверяются в отдельном процессе
@@ -347,7 +364,10 @@ PowerShell (кратко +15–80 МБ).
   может спросить «Запустить этот файл?» — выберите «Запустить». Для подписанного установщика
   нужен сертификат подписи кода.
 - **Наблюдение в фоне работает только у установленной копии.** В режиме «без установки»
-  история копится, только пока открыто окно.
+  история копится, только пока pcdoctor открыт или ждёт возле часов.
+- **Windows 11 прячет новые значки** под стрелку `^` возле часов. Чтобы значок pcdoctor был
+  виден всегда, перетащите его на панель задач или включите в «Параметры → Персонализация →
+  Панель задач → Другие значки в области уведомлений».
 - **Температура процессора — только с LibreHardwareMonitor.** Без него есть лишь примерная
   температура платы (ACPI), а на некоторых ПК нет и её. Тогда о перегреве судим только по
   троттлингу.
@@ -392,9 +412,10 @@ PowerShell (кратко +15–80 МБ).
    «предел».
 5. **(60–75 с)** Нажать **«Отчёт для ИИ»**, через ~10 с — «Скопировано ✓». Открыть чат с ИИ,
    Ctrl+V. Показать, что имя пользователя и ПК заменены на `<ПОЛЬЗОВАТЕЛЬ>` и `<ИМЯ_ПК>`.
-6. **(75–90 с)** «pcdoctor только читает: ничего не меняет и никуда не отправляет». Свернуть
-   окно — живой замер останавливается. Показать «Параметры → Приложения → pcdoctor»:
-   удаляется, как любое приложение.
+6. **(75–90 с)** «pcdoctor только читает: ничего не меняет и никуда не отправляет».
+   Переключить тёмную тему. Нажать крестик — pcdoctor прячется в значок возле часов и
+   продолжает следить. Показать «Параметры → Приложения → pcdoctor»: удаляется, как любое
+   приложение.
 
 Для повторяемого демо используйте синтетические данные: `pythonw -m pcdoctor app --db demo.db`
 (скрытый флаг `--db` читает отдельный файл истории и не запускает фоновое наблюдение).

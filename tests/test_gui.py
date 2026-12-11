@@ -123,6 +123,12 @@ def root():
         r.destroy()
     except tk.TclError:
         pass
+    del r
+    # Убрать окна Tk здесь, в главном потоке. Иначе сборщик мусора может удалить их позже
+    # в чужом потоке (например, в потоке веб-сервера из тестов панели), и Tcl аварийно падает.
+    import gc
+
+    gc.collect()
 
 
 def fill_history(path, now):
@@ -170,7 +176,7 @@ def test_window_shows_live_values_and_findings(root, tmp_path):
     db = tmp_path / "h.db"
     fill_history(db, time.time())
     sampler = FakeSampler()
-    app = window.App(root, db_path=db, live_factory=lambda: sampler, observe=False)
+    app = window.App(root, db_path=db, live_factory=lambda: sampler, observe=False, tray=False)
     root.deiconify()
     root.geometry("1100x800")
     app.live.interval = 0.05
@@ -213,7 +219,7 @@ def test_window_with_empty_history(root, tmp_path):
     from pcdoctor.gui import window
 
     app = window.App(root, db_path=tmp_path / "empty.db", live_factory=FakeSampler,
-                     observe=False)  # fmt: skip
+                     observe=False, tray=False)  # fmt: skip
     pump(root, 0.5)
     assert "Первая проверка" in texts_on(app.status_box)
     app.show_page("history")
@@ -348,7 +354,9 @@ def test_app_is_default_command(monkeypatch):
     called = threading.Event()
     import pcdoctor.gui.main
 
-    monkeypatch.setattr(pcdoctor.gui.main, "run_app", lambda db_path=None: called.set() or 0)
+    monkeypatch.setattr(
+        pcdoctor.gui.main, "run_app", lambda db_path=None, tray_only=False: called.set() or 0
+    )
     assert cli.main([]) == 0
     assert called.is_set()
 
@@ -358,3 +366,65 @@ def test_removal_command_quotes_paths_for_cmd(tmp_path):
     line = install.removal_command([folder])
     assert line.startswith('"') and " /d /s /c " in line
     assert f'rmdir /s /q "{folder}"' in line and '\\"' not in line
+
+
+# ---------- тема, значок возле часов ----------
+
+
+def test_theme_setting_roundtrip(tmp_path):
+    from pcdoctor import settings
+
+    path = tmp_path / "settings.json"
+    assert settings.theme(path) == "system"
+    settings.put("theme", "dark", path)
+    assert settings.theme(path) == "dark"
+    path.write_text("{испорчено", encoding="utf-8")
+    assert settings.theme(path) == "system"  # испорченный файл не роняет
+
+
+def test_theme_switch_rebuilds_window(root, tmp_path, monkeypatch):
+    from pcdoctor import settings
+    from pcdoctor.gui import window
+
+    monkeypatch.setattr(settings, "settings_path", lambda: tmp_path / "settings.json")
+    app = window.App(root, db_path=tmp_path / "h.db", live_factory=FakeSampler,
+                     observe=False, tray=False)  # fmt: skip
+    pump(root, 0.3)
+    was_dark = app.pal.dark
+    app.show_page("journal")
+    app.theme_switch.toggle()
+    pump(root, 0.3)
+    assert app.pal.dark is not was_dark
+    assert settings.theme() == ("dark" if not was_dark else "light")
+    assert app.page == "journal" and app.theme_switch.value is app.pal.dark
+    assert root.errors == []
+    app.close()
+
+
+def test_close_button_without_tray_quits(root, tmp_path):
+    from pcdoctor.gui import window
+
+    app = window.App(root, db_path=tmp_path / "h.db", live_factory=FakeSampler,
+                     observe=False, tray=False)  # fmt: skip
+    app.hide_to_tray()  # значка нет — крестик просто закрывает, невидимым не остаётся
+    assert app._closing
+
+
+def test_real_tray_icon_appears_and_goes_away():
+    import ctypes
+
+    from pcdoctor.gui.tray import WINDOW_CLASS, Tray
+    from pcdoctor.gui.window import _asset, icon_path
+
+    opened = []
+    for _ in range(2):  # второй раз в том же процессе — проверка перерегистрации класса окна
+        tray = Tray({"ok": icon_path(), "red": _asset("tray-red.ico")}, "pcdoctor — тест",
+                    {"open": "Открыть", "quit": "Выйти"}, opened.append, opened.append)  # fmt: skip
+        tray.start()
+        assert tray.ready.wait(5) and tray.ok
+        assert ctypes.windll.user32.FindWindowW(WINDOW_CLASS, None)
+        tray.set_status("red", "pcdoctor — есть проблема")
+        time.sleep(0.2)
+        tray.stop()
+        assert not tray.is_alive()
+        assert not ctypes.windll.user32.FindWindowW(WINDOW_CLASS, None)

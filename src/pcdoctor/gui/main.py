@@ -38,25 +38,30 @@ def _focus_existing(title: str) -> bool:
         return False
 
 
-def run_app(db_path: Path | None = None) -> int:
+def run_app(db_path: Path | None = None, tray_only: bool = False) -> int:
+    """tray_only: сразу в значок возле часов, без окна (так запускает автозапуск)."""
     import tkinter as tk
 
     from pcdoctor.gui import theme
+    from pcdoctor.gui.tray import ask_running_instance_to_show
     from pcdoctor.gui.window import TITLE, App
 
     if db_path is None and _already_running():
-        _focus_existing(TITLE)
+        # Уже работает (может быть, спрятан возле часов): показать его окно, второй не нужен.
+        if not tray_only and not ask_running_instance_to_show():
+            _focus_existing(TITLE)
         return 0
     theme.make_dpi_aware()
     theme.set_app_id()
     root = tk.Tk()
     root.withdraw()
     try:
-        App(root, db_path=db_path)
+        app = App(root, db_path=db_path, start_hidden=tray_only)
     except Exception:
         log.exception("Окно не открылось")
         root.destroy()
         raise
-    root.deiconify()
+    if not app.hidden:
+        root.deiconify()
     root.mainloop()
     return 0

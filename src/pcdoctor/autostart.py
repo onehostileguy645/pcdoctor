@@ -30,10 +30,11 @@ def _schtasks() -> str:
 def background_command() -> tuple[str, str]:
     """(программа, аргументы) для запуска наблюдения без окна."""
     exe = Path(sys.executable)
+    # Приложение стартует сразу в значок возле часов: наблюдает и видно, что оно работает.
     if getattr(sys, "frozen", False):  # собранный pcdoctor.exe
-        return str(exe), "run --hidden"
+        return str(exe), "app --tray"
     pythonw = exe.with_name("pythonw.exe")  # pythonw — без окна консоли
-    return str(pythonw if pythonw.is_file() else exe), "-m pcdoctor run --hidden"
+    return str(pythonw if pythonw.is_file() else exe), "-m pcdoctor app --tray"
 
 
 def task_xml(program: str, arguments: str, user: str) -> str:
@@ -135,7 +136,7 @@ EXPLAIN = """\
 Автозапуск: pcdoctor будет сам включаться через минуту после входа в Windows и
 раз в минуту записывать состояние компьютера (только чтение, ничего не меняет и
 никуда не отправляет). Для этого в Планировщике заданий появится задача «pcdoctor».
-Окна не будет. Выключить в любой момент: pcdoctor autostart off"""
+Окна не будет — только значок возле часов. Выключить в любой момент: pcdoctor autostart off"""
 
 
 def command(action: str, ask=input, out=print, assume_yes: bool = False) -> int:

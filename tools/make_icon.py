@@ -1,7 +1,8 @@
-"""Рисует значок приложения src/pcdoctor/assets/pcdoctor.ico без сторонних библиотек.
+"""Рисует значки приложения в src/pcdoctor/assets без сторонних библиотек.
 
 Синий скруглённый квадрат с белой линией пульса. Размеры 16–256 пикселей:
 маленькие — в формате BMP (их понимают и Windows, и Tk), 256 — PNG.
+Для значка возле часов ещё два варианта с цветной точкой: «внимание» и «проблема».
 
     .venv\\Scripts\\python.exe tools\\make_icon.py
 """
@@ -14,8 +15,11 @@ import struct
 import zlib
 from pathlib import Path
 
-OUT = Path(__file__).resolve().parents[1] / "src" / "pcdoctor" / "assets" / "pcdoctor.ico"
+ASSETS = Path(__file__).resolve().parents[1] / "src" / "pcdoctor" / "assets"
+OUT = ASSETS / "pcdoctor.ico"
 SIZES = (16, 20, 24, 32, 40, 48, 64, 256)
+TRAY_SIZES = (16, 20, 24, 32, 40, 48, 64)
+DOTS = {"tray-yellow.ico": (0xFB, 0xB3, 0x15), "tray-red.ico": (0xDC, 0x3C, 0x3D)}
 TOP = (0x3B, 0x91, 0xF2)
 BOTTOM = (0x1A, 0x66, 0xC9)
 PULSE = [(0.17, 0.54), (0.36, 0.54), (0.45, 0.31), (0.56, 0.73), (0.65, 0.48), (0.83, 0.48)]
@@ -66,6 +70,40 @@ def render(size: int) -> list[tuple[int, int, int, int]]:
     return pixels
 
 
+def add_dot(px: list, size: int, color: tuple[int, int, int]) -> list:
+    """Цветная точка в правом нижнем углу с белой обводкой — как у значков мессенджеров."""
+    ss = 4
+    cx = cy = 0.74
+    outer, inner = 0.26, 0.19
+    out = list(px)
+    for y in range(size):
+        for x in range(size):
+            ring = dot = 0
+            for sy in range(ss):
+                for sx in range(ss):
+                    u = (x + (sx + 0.5) / ss) / size
+                    v = (y + (sy + 0.5) / ss) / size
+                    d = math.hypot(u - cx, v - cy)
+                    if d <= inner:
+                        dot += 1
+                    elif d <= outer:
+                        ring += 1
+            n = ss * ss
+            if not (ring or dot):
+                continue
+            r0, g0, b0, a0 = out[y * size + x]
+            cover = (ring + dot) / n
+            if ring + dot:
+                mix = [(255 * ring + c * dot) / (ring + dot) for c in color]
+            rgb = [
+                round(old * (1 - cover) + new * cover)
+                for old, new in zip((r0, g0, b0), mix, strict=True)
+            ]
+            alpha = round(max(a0, 255 * cover))
+            out[y * size + x] = (*rgb, alpha)
+    return out
+
+
 def bmp_entry(size: int, px: list) -> bytes:
     header = struct.pack("<IiiHHIIiiII", 40, size, size * 2, 1, 32, 0, 0, 0, 0, 0, 0)
     rows = []
@@ -94,10 +132,12 @@ def png_entry(size: int, px: list) -> bytes:
     )
 
 
-def build() -> bytes:
+def build(sizes=SIZES, dot: tuple[int, int, int] | None = None) -> bytes:
     images = []
-    for size in SIZES:
+    for size in sizes:
         px = render(size)
+        if dot:
+            px = add_dot(px, size, dot)
         images.append((size, png_entry(size, px) if size >= 256 else bmp_entry(size, px)))
     out = struct.pack("<HHH", 0, 1, len(images))
     offset = 6 + 16 * len(images)
@@ -109,6 +149,9 @@ def build() -> bytes:
 
 
 if __name__ == "__main__":
-    OUT.parent.mkdir(parents=True, exist_ok=True)
+    ASSETS.mkdir(parents=True, exist_ok=True)
     OUT.write_bytes(build())
-    print(f"Готово: {OUT} ({OUT.stat().st_size // 1024} КБ)")
+    for name, color in DOTS.items():
+        (ASSETS / name).write_bytes(build(TRAY_SIZES, color))
+    for path in sorted(ASSETS.glob("*.ico")):
+        print(f"Готово: {path} ({path.stat().st_size // 1024} КБ)")

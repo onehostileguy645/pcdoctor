@@ -43,6 +43,9 @@ def build_parser() -> argparse.ArgumentParser:
     report.add_argument("--out", type=Path, help="сохранить отчёт в файл")
     report.add_argument("--ask-ai", action="store_true", help="отправить отчёт ИИ (пока выключено)")
     subparsers["app"].add_argument("--db", type=Path, help=argparse.SUPPRESS)
+    subparsers["app"].add_argument(
+        "--tray", action="store_true", help="запуститься сразу в значок возле часов"
+    )
     panel = subparsers["panel"]
     panel.add_argument("--port", type=int, default=8765, help="порт (по умолчанию 8765)")
     panel.add_argument("--no-browser", action="store_true", help="не открывать браузер")
@@ -110,7 +113,7 @@ def _dispatch(args: argparse.Namespace, cfg) -> int:
     if args.command == "app":
         from pcdoctor.gui.main import run_app
 
-        return run_app(db_path=args.db)
+        return run_app(db_path=args.db, tray_only=args.tray)
 
     if args.command in ("setup", "uninstall"):
         from pcdoctor.gui.setup import run_setup, run_uninstall
