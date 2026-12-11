@@ -1,8 +1,54 @@
 # pcdoctor
 
-[English](#english) · [Русский](#русский)
+[Українська](#українська) · [English](#english) · [Русский](#русский)
 
 ![pcdoctor: problem found / найдена проблема](docs/screenshots/app-problem.png)
+
+---
+
+## Українська
+
+**pcdoctor** — невелика програма для Windows. Вона стежить за станом комп’ютера чи ноутбука
+й пояснює все простими словами. Нічого не змінює, не чистить і нікуди не надсилає — лише
+дивиться й підказує.
+
+### Як встановити (2 хвилини)
+
+1. Завантажте файл **`pcdoctor.zip`** (наприклад, з Telegram — він потрапить у «Завантаження»).
+2. Відкрийте архів подвійним клацанням і двічі клацніть
+   **«Встановити pcdoctor (Установить, Install).cmd»**. Програма сама розпакує архів.
+   Якщо Windows спитає «Запустити цей файл?» — натисніть «Запустити».
+3. Виберіть мову, залиште галочки як є й натисніть **«Встановити»**, потім **«Відкрити pcdoctor»**.
+
+Права адміністратора не потрібні. Програма з’явиться в меню «Пуск» і на робочому столі.
+
+### Що вона вміє
+
+- **Один великий висновок:** «Усе добре», «Варто перевірити» або «Є проблема» — кольором,
+  значком і словом.
+- **Що відбувається зараз:** процесор, пам’ять, відеокарта, місце на дисках, а на ноутбуці —
+  **батарея**: скільки заряду, на скільки годин вистачить і наскільки вона зносилася.
+- **«Що зараз навантажує комп’ютер»:** п’ять програм, які найбільше витрачають сил. Якщо
+  все гальмує — видно, кого закрити.
+- **Що знайдено і що робити:** кожна проблема з поясненням і кроками по черзі, а поруч —
+  кнопки, які відкривають потрібне вікно Windows (очищення диска, оновлення, Диспетчер завдань).
+- **Інтернет:** чи є зв’язок, і що робити, якщо Wi‑Fi є, а інтернету немає.
+- **Вкладка «Порядок»:** скільки місця займають «Завантаження», кошик і тимчасові файли (з
+  кнопкою «Відкрити»), і які програми вмикаються разом з Windows.
+- **Графік заряду батареї** на вкладці «Історія» й **щотижнева сводка** біля годинника.
+- **Великий текст** і повідомлення про нову версію — у «Допомога → Налаштування».
+- **Значок «i» біля кожного слова, яке може бути незрозумілим.** Наведіть мишку — з’явиться
+  пояснення; клацніть — воно залишиться, поки не клацнете деінде.
+- **Вкладка «Допомога»:** часті запитання й словничок.
+- **«Звіт для ШІ»:** одна кнопка копіює звіт без особистих даних. Вставте його в ChatGPT,
+  Claude чи Gemini — і ШІ пояснить, що робити.
+- **Мови:** українська, російська, англійська — перемикаються вгорі вікна. Є темна тема.
+- Хрестик ховає програму в значок біля годинника; вона продовжує стежити й покаже
+  сповіщення, якщо щось трапиться.
+
+### Як видалити
+
+«Параметри → Програми → Інстальовані програми → pcdoctor → Видалити».
 
 ---
 
@@ -15,51 +61,63 @@ attention / problem), live readings, what was found and what to check first. It 
 
 ### What it does
 
-- **Its own window**, like Telegram or Obsidian: no browser. Three tabs: *Overview* (live
+- **Its own window**, like Telegram or Obsidian: no browser. Four tabs: *Overview* (live
   readings every second, status and findings), *History* (charts for 24 hours and 7 days),
-  *Journal* (Windows crashes in plain words). A *Тёмная тема* switch in the header (dark
-  theme); until you touch it, the theme follows Windows.
+  *Journal* (Windows crashes in plain words) and *Help* (common questions and a glossary).
+  Language switch (Ukrainian, Russian, English) and a dark-theme switch in the header.
+- **Plain words everywhere.** Every term (CPU, RAM, throttling, blue screen…) has an «i» icon:
+  hover to read the explanation, click to keep it open.
+- **Live monitoring.** CPU, memory and GPU load update every second while the window is
+  visible, with a two-minute mini chart. On a laptop: **battery** charge, time left, health
+  (capacity vs. new, read from the battery itself) and charge cycles.
+- **Internet**: whether there is a connection, as Windows itself sees it, and what to do when
+  Wi‑Fi works but the internet does not.
+- **Tidy up tab**: how much space *Downloads*, the Recycle Bin and temporary files take (with
+  an *Open* button each), and which programs start with Windows (read only; changed in
+  Windows Settings).
+- **Battery charge chart**, a **weekly summary** next to the clock, **larger text** and new
+  version notices (*Help → Settings*).
+- **What is slowing the PC down right now**: the five heaviest programs by CPU and memory,
+  with friendly names (system parts of Windows are hidden), and a Task Manager button.
 - **Lives next to the clock.** The window's X button hides pcdoctor to the notification area
   (like Telegram). The icon gets a yellow or red dot when something needs attention, and a
-  notification pops up if a problem appears while the window is hidden. Click the icon to
-  open the window; right click → *Выйти* (Quit) to close it completely.
-- **Live monitoring.** CPU, memory and GPU load update every second while the window is
-  visible, with a two-minute mini chart. Minimized or on another tab, live sampling sleeps.
+  notification pops up if a problem appears while the window is hidden.
 - **History in the background.** Once a minute it records CPU load and temperature, memory,
   free disk space, GPU load and throttling to a local SQLite file: raw samples for 30 days,
-  then hourly averages for a year. It runs while pcdoctor is open or sits next to the
-  clock; with *Background watching* it also starts by itself at Windows sign-in.
+  then hourly averages for a year.
 - **Finds problems with rules**: overheating at idle vs. under load, throttling, low memory,
-  disk running out of space, disk health and wear, long uptime, blue screens, unexpected
-  shutdowns, hardware errors (WHEA), GPU driver resets, disk errors, frequently crashing
-  apps. Advice differs for a laptop and a desktop. Thresholds live in `rules.toml`; each
-  number says where it comes from: a vendor spec or "our choice".
-- **Report for an AI assistant.** The *Отчёт для ИИ* button copies a Markdown report with
-  personal data removed and a ready-made instruction for the AI. Paste it into any chat and
-  the AI explains what to do, step by step, safest first.
+  disk running out of space, disk health and wear, worn laptop battery, long uptime, blue
+  screens, unexpected shutdowns, hardware errors (WHEA), GPU driver resets, disk errors,
+  frequently crashing apps. Advice differs for a laptop and a desktop. Some findings have
+  buttons that open the right Windows page (Storage Sense, Windows Update, Task Manager).
+- **Report for an AI assistant.** The *Report for AI* button copies a Markdown report with
+  personal data removed and a ready-made instruction. Buttons open ChatGPT, Claude or Gemini;
+  you paste the report yourself.
 
 ### Screenshots
 
 | This PC, real data | History (demo data) | Installer |
 |---|---|---|
 | ![](docs/screenshots/app-overview.png) | ![](docs/screenshots/app-history.png) | ![](docs/screenshots/app-setup.png) |
+| ![](docs/screenshots/app-apps.png) | ![](docs/screenshots/app-care.png) | ![](docs/screenshots/app-help.png) |
 
 The large picture at the top uses synthetic demo data (overheating, almost full disk C:).
 
 ### Install
 
-1. Download `pcdoctor-portable.zip` and extract it (right click → *Extract All*). Running
-   the files straight from inside the zip does not work: the launcher then explains how to
-   extract it.
-2. Open the `pcdoctor` folder and double-click **`Установить pcdoctor.cmd`** ("Install").
-3. In the window, choose whether you want a desktop shortcut and background watching, and
-   press **Установить**. Then **Открыть pcdoctor**.
+1. Download **`pcdoctor.zip`**.
+2. Open it (double-click) and double-click **`Встановити pcdoctor (Установить, Install).cmd`**.
+   The launcher finds the zip in *Downloads*, *Downloads\Telegram Desktop*, the Desktop or
+   *Documents* and extracts it by itself; elsewhere it explains how to extract it.
+3. Choose the language, whether you want a desktop shortcut and background watching, and
+   press **Install**, then **Open pcdoctor**.
 
 pcdoctor is installed for the current user only, to `%LOCALAPPDATA%\Programs\pcdoctor`, **no
-admin rights**. It appears in the Start menu and in *Settings → Apps*, where it can be removed
-like any other app. The extracted folder can be deleted afterwards.
+admin rights**. It appears in the Start menu and in *Settings → Apps*. Installing a new
+version over an old one closes the running copy first.
 
-To try it without installing: double-click **`Открыть без установки.cmd`**.
+To try it without installing: extract the zip and double-click **`Открыть без установки.cmd`**
+in the `pcdoctor` folder.
 
 The zip carries its own copy of Python (signed by the Python Software Foundation) and Tk for
 the window, so nothing else is downloaded and Smart App Control does not block it.
@@ -70,9 +128,15 @@ py -3.12 -m venv .venv
 .venv\Scripts\python.exe -m pip install -e ".[dev]"
 .venv\Scripts\pythonw.exe -m pcdoctor
 ```
-Build the zip: `.venv\Scripts\python.exe tools\build.py portable`. Icon:
-`tools\make_icon.py`. Checks: `.venv\Scripts\python.exe -m pytest` and
+Build the zip: `.venv\Scripts\python.exe tools\build.py portable` (→ `dist\pcdoctor.zip`).
+Icon: `tools\make_icon.py`. Checks: `.venv\Scripts\python.exe -m pytest` and
 `.venv\Scripts\python.exe -m ruff check .`
+
+**Download site (Vercel, free).** `.venv\Scripts\python.exe tools\build.py site` puts a fresh
+`pcdoctor.zip` and `version.json` into `site\`. Deploy that folder: `npx vercel --prod` from
+`site\`, or drag the folder into vercel.com → *Add New → Project*. Then put
+`https://<your-site>.vercel.app/version.json` into `UPDATE_URL` in `src\pcdoctor\update.py` and
+rebuild, so installed copies can see new versions.
 
 ### Uninstall
 
@@ -107,7 +171,13 @@ to the clock. Turning it off deletes the task.
 | `psutil` | CPU load, memory and swap, free disk space, uptime | no |
 | Windows performance counters (PDH) | GPU load and video memory, ACPI thermal zone (approximate temperature), throttling | no |
 | DXGI, `cfgmgr32` | List of GPUs and whether the GPU is asleep | no |
-| `GetSystemPowerStatus` | Whether there is a battery (laptop or desktop) | no |
+| `GetSystemPowerStatus` | Whether there is a battery (laptop or desktop), charge, time left | no |
+| Battery driver (`IOCTL_BATTERY_QUERY_INFORMATION`, read only) | Battery capacity when new and now, charge cycles | no |
+| Network List Manager (COM, `GetConnectivity`) | Whether there is internet, as Windows reports it; pcdoctor sends nothing | no |
+| Registry `...\CurrentVersion\Run`, Startup folders, `StartupApproved` (read) | Programs that start with Windows and whether they are turned off | no |
+| `os.scandir`, `SHQueryRecycleBinW` | Size of Downloads, temporary files and the Recycle Bin (sizes only, time-limited) | no |
+| `version.json` on the program's site (HTTPS GET, once a day, can be turned off) | Whether a new version is out | no |
+| `NtQuerySystemInformation` (process list) | Which programs use the most CPU and memory; program names from the file's own description | no |
 | NVIDIA NVML (driver) | NVIDIA temperature, load and limits, only while the GPU is awake | no |
 | LibreHardwareMonitor web server on `127.0.0.1:8085` | Exact CPU/GPU temperatures, **only if you run it yourself** | LHM needs it |
 | PowerShell `Get-PhysicalDisk`, `Get-StorageReliabilityCounter` | Disk health; temperature, wear and errors | wear and errors need it |
@@ -125,8 +195,10 @@ Scheduler task is created only after you confirm background watching.
 ### What pcdoctor does NOT do
 
 - Does not fix, clean, delete, optimize, update drivers or change settings.
-- Does not send anything anywhere: no telemetry, no update checks, no accounts. The app
-  window opens no network port at all.
+- Does not send anything anywhere: no telemetry, no accounts. The only time it goes online
+  by itself is a once-a-day read of a small `version.json` from the program's own site to
+  say «a new version is out» (switch *Tell me about new versions* in *Help → Settings* turns
+  it off). It downloads nothing by itself. The app window opens no network port.
 - Does not call an AI by itself. You copy the report and decide where to paste it.
 - Does not wake a sleeping NVIDIA GPU to read it.
 - Does not need or ask for admin rights.
@@ -137,7 +209,7 @@ The full list of checks is in [AUDIT.md](AUDIT.md).
 
 | Mode | CPU | RAM |
 |---|---|---|
-| Window open, *Overview* (live every second) | ≈1.5 % of one core | ≈64 MB |
+| Window open, *Overview* (live every second, incl. top programs and battery) | ≈1.4 % of one core | ≈62 MB |
 | Window minimized (history still recorded once a minute) | ≈0.8 % of one core | ≈65 MB |
 | Hidden next to the clock (after X or at sign-in) | ≈0.2 % of one core | ≈57 MB |
 | Command-line watching only (`run`) | ≈0.01 % of one core | ≈46 MB |
@@ -181,8 +253,10 @@ start and once an hour, Windows event and disk checks run in a separate PowerShe
 - **Personal-data removal is best effort.** Known values (user name, PC name, serials, MAC,
   IP) and patterns (paths, e-mail, SID, GUID) are replaced. A very generic user name such as
   "User" is not replaced as a word. Read the report before sharing it.
-- **Interface language:** Russian only so far (`web/i18n/ru.json`); finding texts are still
-  in Python code. Uzbek is planned.
+- **Interface languages:** Ukrainian, Russian and English (`web/i18n/*.json`). Windows event
+  names are translated by templates; a rare unknown event keeps its Russian name.
+- **Battery health** is what the battery itself reports. Some laptops report no capacity:
+  then only charge and time left are shown.
 - **Tk draws without anti-aliasing**, so rounded corners and chart lines are slightly jagged
   on 100 % scaling. The window is DPI-aware and sharp at 125–200 %.
 - **History grows** to about 25–30 MB per month of raw data; older data is compacted.
@@ -221,52 +295,63 @@ hidden `--db` flag reads a separate history file and does not start background w
 
 ### Что делает
 
-- **Своё окно**, как у Telegram или Obsidian, без браузера. Три вкладки: «Обзор» (показания
-  в реальном времени раз в секунду, статус, находки), «История» (графики за 24 часа и
-  7 дней), «Журнал» (сбои Windows понятными словами). В шапке переключатель «Тёмная тема»;
-  пока его не трогали, тема как в Windows.
+- **Своё окно**, как у Telegram или Obsidian, без браузера. Четыре вкладки: «Обзор»
+  (показания в реальном времени, статус, находки), «История» (графики за 24 часа и 7 дней),
+  «Журнал» (сбои Windows понятными словами) и «Помощь» (частые вопросы и словарик). В шапке —
+  выбор языка (украинский, русский, английский) и тёмная тема.
+- **Простые слова везде.** У каждого термина (процессор, память, троттлинг, синий экран…)
+  есть значок «i»: навели мышь — объяснение, щёлкнули — оно остаётся открытым.
+- **В реальном времени.** Загрузка процессора, памяти и видеокарты раз в секунду, пока окно
+  видно, с мини-графиком за две минуты. На ноутбуке — **батарея**: заряд, на сколько хватит,
+  здоровье (ёмкость относительно новой, со слов самой батареи) и циклы зарядки.
+- **Интернет**: есть ли связь (со слов самой Windows) и что делать, если Wi‑Fi есть, а
+  интернета нет.
+- **Вкладка «Порядок»**: сколько места занимают «Загрузки», корзина и временные файлы (с
+  кнопкой «Открыть») и какие программы включаются вместе с Windows (только чтение; меняются
+  в Параметрах Windows).
+- **График заряда батареи**, **сводка раз в неделю** возле часов, **крупный текст** и
+  сообщения о новой версии («Помощь → Настройки»).
+- **Что сейчас нагружает компьютер**: пять самых «тяжёлых» программ по процессору и памяти,
+  с понятными названиями (служебные части Windows скрыты), и кнопка «Диспетчер задач».
 - **Живёт возле часов.** Крестик прячет pcdoctor в область уведомлений, как Telegram. Если
   что-то требует внимания, на значке появляется жёлтая или красная точка, а при новой
-  проблеме — всплывающее уведомление. Нажмите на значок, чтобы открыть окно; закрыть
-  совсем — правой кнопкой → «Выйти».
-- **В реальном времени.** Загрузка процессора, памяти и видеокарты обновляется каждую
-  секунду, пока окно видно, с мини-графиком за две минуты. Если окно свёрнуто или открыта
-  другая вкладка, живой замер спит.
+  проблеме — уведомление.
 - **История в фоне.** Раз в минуту записывает загрузку и температуру процессора, память,
   свободное место, загрузку видеокарты и троттлинг в локальный файл SQLite: замеры 30 дней,
-  дальше средние по часам — год. Работает, пока pcdoctor открыт или ждёт возле часов; с
-  «Наблюдением в фоне» он ещё и сам запускается при входе в Windows.
+  дальше средние по часам — год.
 - **Ищет проблемы по правилам:** перегрев в простое и под нагрузкой, троттлинг, нехватка
-  памяти, заканчивается место, здоровье и износ диска, давно не было перезагрузки, синие
-  экраны, неожиданные выключения, аппаратные ошибки (WHEA), сбои драйвера видеокарты, ошибки
-  диска, часто падающие программы. Советы для ноутбука и настольного ПК разные. Пороги лежат
-  в `rules.toml`, у каждого числа указано, откуда оно.
-- **Отчёт для ИИ-помощника.** Кнопка «Отчёт для ИИ» копирует Markdown-отчёт без личных
-  данных с готовой инструкцией для ИИ. Вставляете в любой чат — ИИ объясняет, что делать,
-  по шагам, начиная с самого безопасного.
+  памяти, заканчивается место, здоровье и износ диска, износ батареи ноутбука, давно не было
+  перезагрузки, синие экраны, неожиданные выключения, аппаратные ошибки (WHEA), сбои драйвера
+  видеокарты, ошибки диска, часто падающие программы. У части находок есть кнопки, которые
+  открывают нужную страницу Windows (очистка диска, обновления, Диспетчер задач).
+- **Отчёт для ИИ-помощника.** Кнопка «Отчёт для ИИ» копирует отчёт без личных данных с
+  готовой инструкцией. Кнопки открывают ChatGPT, Claude или Gemini; вставляете вы сами.
 
 ### Скриншоты
 
 | Этот ПК, настоящие данные | История (демо-данные) | Установщик |
 |---|---|---|
 | ![](docs/screenshots/app-overview.png) | ![](docs/screenshots/app-history.png) | ![](docs/screenshots/app-setup.png) |
+| ![](docs/screenshots/app-apps.png) | ![](docs/screenshots/app-care.png) | ![](docs/screenshots/app-help.png) |
 
 Большая картинка вверху — на синтетических демо-данных (перегрев, почти полный диск C:).
 
 ### Установка
 
-1. Скачайте `pcdoctor-portable.zip` и распакуйте (правой кнопкой → «Извлечь все»). Прямо из
-   архива, без распаковки, программа не запустится: запускалка в этом случае сама объяснит,
-   как распаковать.
-2. Откройте папку `pcdoctor` и дважды щёлкните **«Установить pcdoctor.cmd»**.
-3. В окне отметьте, нужен ли ярлык на рабочем столе и наблюдение в фоне, и нажмите
+1. Скачайте **`pcdoctor.zip`**.
+2. Откройте его (двойной щелчок) и дважды щёлкните
+   **«Встановити pcdoctor (Установить, Install).cmd»**. Запускалка сама найдёт архив в
+   «Загрузках», «Загрузках\Telegram Desktop», на рабочем столе или в «Документах» и
+   распакует его; в другом месте объяснит, как распаковать.
+3. Выберите язык, отметьте, нужен ли ярлык на рабочем столе и наблюдение в фоне, нажмите
    **«Установить»**, потом **«Открыть pcdoctor»**.
 
 pcdoctor ставится только для текущего пользователя в `%LOCALAPPDATA%\Programs\pcdoctor`,
-**права администратора не нужны**. Он появляется в меню «Пуск» и в «Параметры → Приложения»,
-откуда удаляется, как любое приложение. Распакованную папку после установки можно удалить.
+**права администратора не нужны**. Он появляется в меню «Пуск» и в «Параметры → Приложения».
+Новая версия поверх старой сначала закрывает запущенную копию.
 
-Попробовать без установки: дважды щёлкните **«Открыть без установки.cmd»**.
+Попробовать без установки: распакуйте архив и дважды щёлкните **«Открыть без установки.cmd»**
+в папке `pcdoctor`.
 
 Внутри zip своя копия Python (подписана Python Software Foundation) и Tk для окна, поэтому
 ничего не докачивается и Smart App Control не блокирует.
@@ -277,9 +362,15 @@ py -3.12 -m venv .venv
 .venv\Scripts\python.exe -m pip install -e ".[dev]"
 .venv\Scripts\pythonw.exe -m pcdoctor
 ```
-Сборка zip: `.venv\Scripts\python.exe tools\build.py portable`. Значок:
-`tools\make_icon.py`. Проверки: `.venv\Scripts\python.exe -m pytest` и
+Сборка zip: `.venv\Scripts\python.exe tools\build.py portable` (→ `dist\pcdoctor.zip`).
+Значок: `tools\make_icon.py`. Проверки: `.venv\Scripts\python.exe -m pytest` и
 `.venv\Scripts\python.exe -m ruff check .`
+
+**Сайт для скачивания (Vercel, бесплатно).** `.venv\Scripts\python.exe tools\build.py site`
+кладёт свежий `pcdoctor.zip` и `version.json` в `site\`. Выложите эту папку: `npx vercel --prod`
+из `site\` или перетащите папку на vercel.com → «Add New → Project». Потом впишите
+`https://<ваш-сайт>.vercel.app/version.json` в `UPDATE_URL` в `src\pcdoctor\update.py` и
+пересоберите — установленные копии начнут видеть новые версии.
 
 ### Удаление
 
@@ -314,7 +405,13 @@ py -3.12 -m venv .venv
 | `psutil` | Загрузка процессора, память и подкачка, свободное место, время работы | нет |
 | Счётчики производительности Windows (PDH) | Загрузка и память видеокарты, тепловая зона ACPI (примерная температура), троттлинг | нет |
 | DXGI, `cfgmgr32` | Список видеокарт и спит ли видеокарта | нет |
-| `GetSystemPowerStatus` | Есть ли батарея (ноутбук или настольный) | нет |
+| `GetSystemPowerStatus` | Есть ли батарея (ноутбук или настольный), заряд, сколько осталось | нет |
+| Драйвер батареи (`IOCTL_BATTERY_QUERY_INFORMATION`, только чтение) | Ёмкость батареи новой и сейчас, циклы зарядки | нет |
+| Network List Manager (COM, `GetConnectivity`) | Есть ли интернет, со слов Windows; pcdoctor сам ничего не отправляет | нет |
+| Реестр `...\CurrentVersion\Run`, папки «Автозагрузка», `StartupApproved` (чтение) | Что запускается вместе с Windows и выключено ли | нет |
+| `os.scandir`, `SHQueryRecycleBinW` | Размер «Загрузок», временных файлов и корзины (только размеры, с ограничением по времени) | нет |
+| `version.json` на сайте программы (HTTPS GET раз в сутки, отключается) | Вышла ли новая версия | нет |
+| `NtQuerySystemInformation` (список процессов) | Какие программы больше всего грузят процессор и память; названия — из описания самого файла | нет |
 | NVIDIA NVML (драйвер) | Температура, загрузка и пределы NVIDIA, только пока видеокарта не спит | нет |
 | Веб-сервер LibreHardwareMonitor на `127.0.0.1:8085` | Точные температуры, **только если вы сами его запустили** | нужны для LHM |
 | PowerShell `Get-PhysicalDisk`, `Get-StorageReliabilityCounter` | Здоровье дисков; температура, износ, ошибки | для износа и ошибок |
@@ -332,8 +429,10 @@ py -3.12 -m venv .venv
 
 - Не исправляет, не чистит, не удаляет, не «оптимизирует», не обновляет драйверы и не меняет
   настройки.
-- Ничего никуда не отправляет: нет телеметрии, проверки обновлений, учётных записей. Окно
-  приложения вообще не открывает сетевых портов.
+- Ничего никуда не отправляет: нет телеметрии и учётных записей. Сам в интернет выходит
+  только раз в сутки — прочитать маленький `version.json` с сайта программы, чтобы сказать
+  «вышла новая версия» (выключается в «Помощь → Настройки»). Сам ничего не скачивает. Окно
+  приложения не открывает сетевых портов.
 - Не обращается к ИИ сам: вы копируете отчёт и сами решаете, куда его вставить.
 - Не будит спящую видеокарту NVIDIA ради замера.
 - Не требует и не просит прав администратора.
@@ -344,7 +443,7 @@ py -3.12 -m venv .venv
 
 | Режим | Процессор | Память |
 |---|---|---|
-| Окно открыто, «Обзор» (живой замер раз в секунду) | ≈1,5 % одного ядра | ≈64 МБ |
+| Окно открыто, «Обзор» (живой замер раз в секунду, с программами и батареей) | ≈1,4 % одного ядра | ≈62 МБ |
 | Окно свёрнуто (история всё равно пишется раз в минуту) | ≈0,8 % одного ядра | ≈65 МБ |
 | Спрятан в значок возле часов (крестиком или при входе в Windows) | ≈0,2 % одного ядра | ≈57 МБ |
 | Только наблюдение из командной строки (`run`) | ≈0,01 % одного ядра | ≈46 МБ |
@@ -390,8 +489,10 @@ PowerShell (кратко +15–80 МБ).
 - **Очистка личных данных не идеальна.** Заменяются известные значения (имя пользователя,
   имя ПК, серийные номера, MAC, IP) и шаблоны (пути, e-mail, SID, GUID). Слишком общее имя
   пользователя вроде «User» как слово не заменяется. Просмотрите отчёт перед отправкой.
-- **Язык:** пока только русский (`web/i18n/ru.json`), тексты находок пока в коде. Узбекский
-  в планах.
+- **Языки:** украинский, русский и английский (`web/i18n/*.json`). Названия событий Windows
+  переводятся по шаблонам; редкое незнакомое событие останется по-русски.
+- **Здоровье батареи** — то, что сообщает сама батарея. Некоторые ноутбуки ёмкость не
+  сообщают: тогда видны только заряд и сколько осталось.
 - **Tk рисует без сглаживания**, поэтому скруглённые углы и линии графиков при масштабе 100 %
   слегка «лесенкой». При 125–200 % окно чёткое.
 - **История растёт** примерно на 25–30 МБ в месяц, старые данные сжимаются. Сон и

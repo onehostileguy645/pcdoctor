@@ -49,6 +49,11 @@ def round_rect(c: tk.Canvas, x0, y0, x1, y1, r, **kw) -> int:
     return c.create_polygon(pts, smooth=True, **kw)
 
 
+def card_height(scale: float, fonts: Fonts) -> int:
+    """Высота карточки: с крупным текстом строки выше, а их столько же — растём сильнее."""
+    return round(232 * scale * (1 + (fonts.zoom - 1) * 1.6))
+
+
 class Box(tk.Canvas):
     """Скруглённая плашка. Содержимое рисует draw(w, h); высота подстраивается сама,
     если fixed_height не задана."""
@@ -127,16 +132,26 @@ def card_title(c: Box, pad: float, w: float, title: str, hint: str, info: str = 
 
 
 class Tooltip:
-    """Всплывающее объяснение термина. Одно на всё приложение; прячется, когда мышь ушла
-    с значка (проверяем положение мыши сами: карточки перерисовываются каждую секунду)."""
+    """Всплывающее объяснение термина. Одно на всё приложение.
+
+    Карточки перерисовываются каждую секунду, и значок «i» под мышью создаётся заново —
+    Windows снова сообщает «мышь над значком». Поэтому та же подсказка у того же значка не
+    пересоздаётся, а прячется она, только когда мышь ушла и со значка, и с самой подсказки
+    (с небольшой задержкой, чтобы успеть до неё дотянуться). Щелчок по значку закрепляет
+    подсказку на 20 секунд или до щелчка в другом месте.
+    """
 
     current: Tooltip | None = None
+    PAD = 10  # запас вокруг значка и подсказки, пикселей
+    GRACE = 3  # сколько проверок подряд мышь должна быть «снаружи», прежде чем спрятать
 
     def __init__(self, widget: tk.Misc, text: str, pal: Palette, fonts: Fonts, scale: float,
-                 anchor: tuple[int, int, int, int]) -> None:  # fmt: skip
+                 anchor: tuple[int, int, int, int], pinned: bool = False) -> None:  # fmt: skip
         Tooltip.hide()
         Tooltip.current = self
-        self.anchor = anchor  # x0, y0, x1, y1 значка в координатах экрана
+        self.text, self.anchor, self.pinned = text, anchor, pinned
+        self.misses = 0
+        self.deadline = time.monotonic() + 20
         self.win = tk.Toplevel(widget)
         self.win.overrideredirect(True)
         self.win.attributes("-topmost", True)
@@ -147,27 +162,59 @@ class Tooltip:
             bg=pal.surface, fg=pal.text, padx=round(14 * scale), pady=round(10 * scale),
         )  # fmt: skip
         label.pack()
+        for w in (self.win, frame, label):
+            w.bind("<Button-1>", lambda e: Tooltip.hide())
         self.win.update_idletasks()
         w, h = self.win.winfo_reqwidth(), self.win.winfo_reqheight()
-        sw, sh = widget.winfo_screenwidth(), widget.winfo_screenheight()
-        x = min(anchor[0], sw - w - 8)
-        y = anchor[3] + 6 if anchor[3] + 6 + h < sh - 40 else anchor[1] - h - 6
-        self.win.geometry(f"+{max(0, x)}+{max(0, y)}")
+        left, top, right, bottom = _screen_of(widget)
+        gap = round(8 * scale)
+        # Справа от значка (не закрывает цифры карточки); не влезает — слева; совсем — снизу.
+        if anchor[2] + gap + w <= right - 4:
+            x, y = anchor[2] + gap, anchor[1] - round(6 * scale)
+        elif anchor[0] - gap - w >= left + 4:
+            x, y = anchor[0] - gap - w, anchor[1] - round(6 * scale)
+        else:
+            x = max(left, min(anchor[0] - round(12 * scale), right - w - 8))
+            y = anchor[3] + 6 if anchor[3] + 6 + h < bottom - 8 else anchor[1] - h - 6
+        y = max(top, min(y, bottom - h - 4))
+        self.win.geometry(f"+{x}+{y}")
+        self.rect = (x, y, x + w, y + h)
         self._poll(widget)
+
+    def same(self, text: str, anchor: tuple[int, int, int, int]) -> bool:
+        near = all(abs(a - b) <= 2 for a, b in zip(self.anchor, anchor, strict=True))
+        return self.text == text and near
+
+    def _inside(self, x: int, y: int) -> bool:
+        pad = self.PAD
+        for x0, y0, x1, y1 in (self.anchor, self.rect):
+            if x0 - pad <= x <= x1 + pad and y0 - pad <= y <= y1 + pad:
+                return True
+        # полоска между значком и подсказкой — чтобы мышь могла «переехать» на подсказку
+        ax0, ay0, ax1, ay1 = self.anchor
+        rx0, ry0, rx1, ry1 = self.rect
+        return min(ax0, rx0) <= x <= max(ax1, rx1) and min(ay1, ry0) <= y <= max(ay0, ry1)
 
     def _poll(self, widget: tk.Misc) -> None:
         if Tooltip.current is not self:
             return
         try:
             x, y = widget.winfo_pointerxy()
+            alive = widget.winfo_exists() and widget.winfo_viewable()
         except tk.TclError:
             Tooltip.hide()
             return
-        x0, y0, x1, y1 = self.anchor
-        if not (x0 - 6 <= x <= x1 + 6 and y0 - 6 <= y <= y1 + 6):
+        if not alive or time.monotonic() > self.deadline:
             Tooltip.hide()
             return
-        self.win.after(200, self._poll, widget)
+        if self.pinned or self._inside(x, y):
+            self.misses = 0
+        else:
+            self.misses += 1
+            if self.misses >= self.GRACE:
+                Tooltip.hide()
+                return
+        self.win.after(150, self._poll, widget)
 
     @staticmethod
     def hide() -> None:
@@ -180,13 +227,43 @@ class Tooltip:
                 pass
 
 
+def _screen_of(widget: tk.Misc) -> tuple[int, int, int, int]:
+    """Границы экрана (рабочей области), где стоит окно: подсказка не уедет за край."""
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        class _Mi(ctypes.Structure):
+            _fields_ = [("cbSize", wintypes.DWORD), ("rcMonitor", wintypes.RECT),
+                        ("rcWork", wintypes.RECT), ("dwFlags", wintypes.DWORD)]  # fmt: skip
+
+        user32 = ctypes.windll.user32
+        user32.MonitorFromPoint.restype = wintypes.HANDLE
+        pt = wintypes.POINT(widget.winfo_rootx(), widget.winfo_rooty())
+        mon = user32.MonitorFromPoint(pt, 2)  # MONITOR_DEFAULTTONEAREST
+        info = _Mi(cbSize=ctypes.sizeof(_Mi))
+        if mon and user32.GetMonitorInfoW(mon, ctypes.byref(info)):
+            r = info.rcWork
+            return r.left, r.top, r.right, r.bottom
+    except (OSError, AttributeError, ValueError):
+        pass
+    return 0, 0, widget.winfo_screenwidth(), widget.winfo_screenheight()
+
+
 def show_tooltip(widget: tk.Misc, text: str, pal: Palette, fonts: Fonts, scale: float,
-                 local_box: tuple[float, float, float, float]) -> None:  # fmt: skip
-    """local_box — прямоугольник значка внутри widget."""
+                 local_box: tuple[float, float, float, float],
+                 pinned: bool = False) -> None:  # fmt: skip
+    """local_box — прямоугольник значка внутри widget. Та же подсказка не пересоздаётся."""
     ox, oy = widget.winfo_rootx(), widget.winfo_rooty()
     x0, y0, x1, y1 = local_box
-    Tooltip(widget, text, pal, fonts, scale,
-            (int(ox + x0), int(oy + y0), int(ox + x1), int(oy + y1)))  # fmt: skip
+    anchor = (int(ox + x0), int(oy + y0), int(ox + x1), int(oy + y1))
+    tip = Tooltip.current
+    if tip is not None and tip.same(text, anchor):
+        if pinned:
+            tip.pinned = True
+            tip.deadline = time.monotonic() + 20
+        return
+    Tooltip(widget, text, pal, fonts, scale, anchor, pinned)
 
 
 def info_icon(c: Box, x: float, cy: float, text: str, tag: str = "info") -> None:
@@ -198,13 +275,12 @@ def info_icon(c: Box, x: float, cy: float, text: str, tag: str = "info") -> None
     c.create_text(x + r, cy, text="i", font=(c.fonts.semibold, 8), fill=p.muted, tags=tag)
     box = (x, cy - r, x + 2 * r, cy + r)
 
-    def show(_e=None) -> None:
-        show_tooltip(c, text, p, c.fonts, c.s, box)
+    def show(_e=None, pinned: bool = False) -> None:
+        show_tooltip(c, text, p, c.fonts, c.s, box, pinned)
 
-    c.tag_bind(tag, "<Enter>", show)
-    c.tag_bind(tag, "<Button-1>", lambda e: (show(), "break")[1])
-    c.tag_bind(tag, "<Enter>", lambda e: c.configure(cursor="question_arrow"), add="+")
-    c.tag_bind(tag, "<Leave>", lambda e: c.configure(cursor=""), add="+")
+    c.tag_bind(tag, "<Enter>", lambda e: (show(), c.configure(cursor="question_arrow")))
+    c.tag_bind(tag, "<Leave>", lambda e: c.configure(cursor=""))
+    c.tag_bind(tag, "<Button-1>", lambda e: (show(pinned=True), "break")[1])
 
 
 class InfoButton(tk.Canvas):
@@ -219,7 +295,10 @@ class InfoButton(tk.Canvas):
         self.create_text(size / 2, size / 2, text="i", font=(fonts.semibold, 8), fill=pal.muted)
         box = (0, 0, size, size)
         self.bind("<Enter>", lambda e: show_tooltip(self, text, pal, fonts, scale, box))
-        self.bind("<Button-1>", lambda e: show_tooltip(self, text, pal, fonts, scale, box))
+        self.bind(
+            "<Button-1>",
+            lambda e: (show_tooltip(self, text, pal, fonts, scale, box, True), "break")[1],
+        )
 
 
 def attach_tooltip(widget: tk.Misc, text: str, pal: Palette, fonts: Fonts, scale: float) -> None:
@@ -285,7 +364,7 @@ class MetricCard(Box):
     def __init__(
         self, master, pal, fonts, scale, title: str, series: int = 0, hint: str = "", info=""
     ):
-        super().__init__(master, pal, fonts, scale, fixed_height=round(232 * scale))
+        super().__init__(master, pal, fonts, scale, fixed_height=card_height(scale, fonts))
         self.title, self.hint, self.info = title, hint, info
         self.series = series
         self.level, self.level_word = "none", ""
@@ -313,7 +392,7 @@ class MetricCard(Box):
             self.create_text(
                 pad, y + px(1), text=self.caption, font=f.small(9), fill=p.muted, anchor="nw"
             )
-        top = y + px(22)
+        top = y + px(22 * f.zoom)
         bottom = top + px(46)
         color = p.series[self.series % len(p.series)]
         soft = p.series_soft[self.series % len(p.series_soft)]
@@ -329,7 +408,7 @@ class ListCard(Box):
     """Карточка со списком строк (диски, здоровье дисков, время работы)."""
 
     def __init__(self, master, pal, fonts, scale, title: str, hint: str = "", info: str = ""):
-        super().__init__(master, pal, fonts, scale, fixed_height=round(232 * scale))
+        super().__init__(master, pal, fonts, scale, fixed_height=card_height(scale, fonts))
         self.title, self.hint, self.info = title, hint, info
         self.level, self.level_word = "none", ""
         self.headline = ""
@@ -358,7 +437,7 @@ class ListCard(Box):
         for row in self.rows[:4]:
             self.text(pad, y, row["label"], f.body(10), fill=p.text)
             self.text(w - pad, y, row.get("right", ""), f.small(9), fill=p.muted, anchor="ne")
-            y += px(21)
+            y += px(21 * f.zoom)
             if row.get("bar") is not None:
                 frac = max(0.0, min(1.0, row["bar"]))
                 bh = px(5)

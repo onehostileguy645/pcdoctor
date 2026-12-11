@@ -58,7 +58,7 @@ class Texts:
             return self("ago.min", n=round(sec / 60))
         if sec < 86400:
             return self("ago.hour", n=round(sec / 3600))
-        return self("ago.day", n=round(sec / 86400))
+        return self("ago.day", days=self.plural("days", round(sec / 86400)))
 
 
 def num(value: float | None, digits: int = 0) -> str:

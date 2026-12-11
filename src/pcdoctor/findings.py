@@ -45,6 +45,8 @@ class Context:
     disk_health: list[DiskHealth] | None = None
     events: EventsReport | None = None
     lang: str = "ru"  # язык текстов находок: "ru", "uk" или "en"
+    # батарея ноутбука: {"design_mwh", "full_mwh", "cycles"}; None — нет батареи или не узнали
+    battery: dict | None = None
 
 
 class HistoryView(Protocol):
@@ -80,7 +82,12 @@ class _T:
         return [s.format(**kw) if kw else s for s in self.d[rule].get("steps", [])]
 
     def period(self, days: int, cap: bool = True) -> str:
-        return self.d["period_cap" if cap else "period"].format(days=days)
+        return self.d["period_cap" if cap else "period"].format(days=self.days(days))
+
+    def days(self, n: int) -> str:
+        """«1 день», «3 дні», «7 днів» — с правильным окончанием."""
+        forms = load_texts(self.lang)["plural"]["days"]
+        return forms[plural_form(self.lang, n)].format(n=n)
 
     def subject(self, text: str) -> str:
         """Название события Windows на языке находок."""
@@ -105,6 +112,7 @@ def evaluate(h: HistoryView, ctx: Context, cfg: RulesConfig, now: float) -> list
         _disk_free,
         _disk_health,
         _uptime,
+        _battery,
         _events,
     ):
         found.extend(rule(h, ctx, cfg, now))
@@ -118,6 +126,7 @@ _TITLE_KEYS = {
     "throttling": ("throttling", None),
     "gpu_temp": ("gpu_temp", None),
     "ram": ("ram", None),
+    "battery_worn": ("battery_worn", None),
     "disk_free": ("disk_free", "mount"),
     "disk_health": ("disk_health", "name"),
     "disk_wear": ("disk_wear", "name"),
@@ -430,9 +439,32 @@ def _uptime(h, ctx: Context, cfg: RulesConfig, now: float) -> list[Finding]:
             "uptime",
             YELLOW,
             tx("uptime", "title"),
-            tx("uptime", "text", days=_n(days)),
+            tx("uptime", "text", days=tx.days(int(days))),
             tx.steps("uptime"),
-            tx("uptime", "evidence", days=_n(days)),
+            tx("uptime", "evidence", days=tx.days(int(days))),
+        )
+    ]
+
+
+def _battery(h, ctx: Context, cfg: RulesConfig, now: float) -> list[Finding]:
+    b = ctx.battery or {}
+    design, full = b.get("design_mwh"), b.get("full_mwh")
+    if not design or not full:
+        return []
+    health = min(100.0, full / design * 100)
+    if health >= cfg.get("battery", "health_yellow"):
+        return []
+    tx = _T(ctx)
+    cycles = b.get("cycles")
+    evidence = dict(full=full, design=design, cycles="—" if cycles is None else cycles)
+    return [
+        Finding(
+            "battery_worn",
+            YELLOW,
+            tx("battery_worn", "title"),
+            tx("battery_worn", "text", health=_n(health)),
+            tx.steps("battery_worn"),
+            tx("battery_worn", "evidence", **evidence),
         )
     ]
 

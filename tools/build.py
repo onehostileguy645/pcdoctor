@@ -1,7 +1,7 @@
 """Сборка pcdoctor для другого ПК.
 
     .venv\\Scripts\\python.exe tools\\build.py exe        # dist\\pcdoctor.exe (PyInstaller)
-    .venv\\Scripts\\python.exe tools\\build.py portable   # dist\\pcdoctor-portable.zip
+    .venv\\Scripts\\python.exe tools\\build.py portable   # dist\\pcdoctor.zip
 
 portable: копия установленного Python (python.exe подписан Python Software Foundation,
 поэтому Smart App Control его пропускает) + pcdoctor + зависимости. Ничего не скачивается:
@@ -224,8 +224,34 @@ def build_portable() -> Path:
     return archive
 
 
+def build_site() -> Path:
+    """Папка site/ для Vercel: страница, свежий pcdoctor.zip и version.json для проверки
+    обновлений. Выложить: из папки site выполнить `vercel --prod` (или перетащить папку в
+    vercel.com → Add New → Project)."""
+    import json
+
+    from pcdoctor import __version__
+
+    site = ROOT / "site"
+    zip_path = build_portable()
+    shutil.copy2(zip_path, site / ZIP_NAME)
+    notes = {
+        "uk": "Батарея, інтернет, «Порядок» (місце й автозавантаження), великий текст.",
+        "ru": "Батарея, интернет, «Порядок» (место и автозагрузка), крупный текст.",
+        "en": "Battery, internet, «Tidy up» (disk space and startup), larger text.",
+    }
+    (site / "version.json").write_text(
+        json.dumps(
+            {"version": __version__, "page": "./", "notes": notes}, ensure_ascii=False, indent=2
+        ),  # fmt: skip
+        encoding="utf-8",
+    )
+    return site / ZIP_NAME
+
+
 if __name__ == "__main__":
     what = sys.argv[1] if len(sys.argv) > 1 else "portable"
-    result = build_exe() if what == "exe" else build_portable()
+    builders = {"exe": build_exe, "site": build_site}
+    result = builders.get(what, build_portable)()
     size = result.stat().st_size / 2**20
     print(f"Готово: {result} ({size:.1f} МБ)")

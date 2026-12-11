@@ -36,6 +36,7 @@ from pcdoctor.gui.widgets import (
     Tooltip,
     attach_tooltip,
     info_icon,
+    round_rect,
 )
 from pcdoctor.history import History
 from pcdoctor.live import LiveSampler, LiveThread
@@ -47,7 +48,8 @@ TITLE = "pcdoctor"
 LIVE_MS = 1000
 DB_MS = 15_000
 CHARTS_MS = 60_000
-PAGES = ("overview", "history", "journal", "help")
+PAGES = ("overview", "history", "journal", "care", "help")
+CARE_EVERY = 600  # «Порядок» пересчитывается не чаще раза в 10 минут
 
 # Кнопки в находках: открыть нужное окно Windows. Сами они ничего не меняют.
 ACTIONS = {
@@ -66,6 +68,18 @@ CHATS = (
 )
 
 
+SETTINGS_PAGES = {
+    "update": "ms-settings:windowsupdate",
+    "network": "ms-settings:network-status",
+    "startup": "ms-settings:startupapps",
+}
+FOLDERS = {
+    "downloads": lambda: str(Path.home() / "Downloads"),
+    "bin": lambda: "shell:RecycleBinFolder",
+    "temp": lambda: os.environ.get("TEMP", str(Path.home())),
+}
+
+
 def actions_for(rule_id: str) -> tuple[str, ...]:
     if rule_id in ACTIONS:
         return ACTIONS[rule_id]
@@ -80,8 +94,10 @@ def run_action(kind: str) -> None:
             subprocess.Popen([os.path.join(system, "System32", "Taskmgr.exe")])
         elif kind == "storage":
             os.startfile("ms-settings:storagesense")  # noqa: S606 — адрес Параметров Windows
-        elif kind == "update":
-            os.startfile("ms-settings:windowsupdate")  # noqa: S606
+        elif kind in SETTINGS_PAGES:
+            os.startfile(SETTINGS_PAGES[kind])  # noqa: S606 — адрес Параметров Windows
+        elif kind in FOLDERS:
+            os.startfile(FOLDERS[kind]())  # noqa: S606 — открыть папку в Проводнике
     except OSError:
         log.exception("Не удалось открыть %s", kind)
 
@@ -265,7 +281,7 @@ class EventBox(Box):
         c = self.cat
         pad = px(20)
         title, explain = self.t.pair(f"events.categories.{c['id']}")
-        level = "yellow" if c["total"] else "ok"
+        level = c.get("level") or ("yellow" if c["total"] else "ok")
         r = px(5)
         self.create_oval(
             pad, pad + px(6), pad + 2 * r, pad + px(6) + 2 * r, fill=p.level(level), outline=""
@@ -307,6 +323,210 @@ class EventBox(Box):
                         width=w - x - pad - px(14),
                     )
         return y
+
+
+class AppsBox(Box):
+    """«Что сейчас нагружает компьютер»: самые «тяжёлые» программы, как в Диспетчере задач."""
+
+    def __init__(self, master, pal, fonts, scale, texts):
+        super().__init__(master, pal, fonts, scale)
+        self.t = texts
+        self.apps: list = []
+        self.button = Button(self, pal, fonts, scale, texts("app.actions.taskmgr"),
+                             lambda: run_action("taskmgr"), bg=pal.surface)  # fmt: skip
+        self._last = None
+
+    def set(self, apps: list) -> None:
+        state = tuple((a.name, round(a.cpu), round(a.memory_mb / 50)) for a in apps)
+        if state == self._last:
+            return
+        self._last = state
+        self.apps = apps
+        self.redraw()
+
+    def _memory(self, mb: float) -> str:
+        if mb >= 1000:
+            return f"{num(mb / 1024, 1)} {self.t('app.apps.gb')}"
+        return f"{num(mb)} {self.t('app.apps.mb')}"
+
+    def _app_label(self, name: str) -> str:
+        if "Antimalware" in name or "Defender" in name:
+            return self.t("app.apps.antivirus")
+        return name if len(name) <= 44 else name[:43] + "…"
+
+    def draw(self, w: int) -> float:
+        p, f, px = self.pal, self.fonts, self.px
+        pad = px(20)
+        item = self.create_text(pad, pad, text=self.t("app.apps.title"), font=f.heading(11),
+                                fill=p.text, anchor="nw")  # fmt: skip
+        box = self.bbox(item)
+        info_icon(self, box[2] + px(8), (box[1] + box[3]) / 2, self.t("app.info.apps"))
+        y = self.text(pad, box[3], self.t("app.apps.hint"), f.small(8), fill=p.muted)
+        self.create_window(w - pad, pad - px(6), window=self.button, anchor="ne")
+        y = max(y, pad + int(self.button["height"]) - px(6)) + px(10)
+        if not self.apps:
+            return self.text(pad, y, self.t("app.apps.waiting"), f.body(10), fill=p.faint)
+        col_mem, col_cpu = w - pad, w - pad - px(110)
+        bar_x1 = col_cpu - px(64)
+        bar_x0 = max(pad + px(240), bar_x1 - px(160))
+        self.create_text(col_cpu, y, text=self.t("app.apps.cpu"), anchor="ne", font=f.small(8),
+                         fill=p.faint)  # fmt: skip
+        self.create_text(col_mem, y, text=self.t("app.apps.memory"), anchor="ne",
+                         font=f.small(8), fill=p.faint)  # fmt: skip
+        y += px(20)
+        row = px(28 * f.zoom)
+        for i, a in enumerate(self.apps):
+            if i:
+                self.create_line(pad, y - px(4), w - pad, y - px(4), fill=p.border)
+            mid = y + row / 2 - px(4)
+            self.create_text(pad, mid, text=self._app_label(a.name), anchor="w", font=f.body(10),
+                             fill=p.text)  # fmt: skip
+            # полоска «доля процессора»: серая дорожка и синяя часть (100 % = весь процессор)
+            if bar_x1 - bar_x0 > px(40):
+                r = px(3)
+                self.create_line(bar_x0, mid, bar_x1, mid, fill=p.grid, width=2 * r,
+                                 capstyle="round")  # fmt: skip
+                part = (bar_x1 - bar_x0) * min(1.0, a.cpu / 100)
+                if part >= 1:
+                    self.create_line(bar_x0, mid, bar_x0 + part, mid, fill=p.series[0],
+                                     width=2 * r, capstyle="round")  # fmt: skip
+            self.create_text(col_cpu, mid, text=f"{num(a.cpu, 1 if a.cpu < 10 else 0)} %",
+                             anchor="e", font=f.body(10), fill=p.text)  # fmt: skip
+            self.create_text(col_mem, mid, text=self._memory(a.memory_mb), anchor="e",
+                             font=f.body(10), fill=p.muted)  # fmt: skip
+            y += row
+        return y
+
+
+def _size(t, size: int, complete: bool = True) -> str:
+    text = (f"{num(size / 1024**3, 1)} {t('app.apps.gb')}" if size >= 1000 * 1024**2
+            else f"{num(size / 1024**2)} {t('app.apps.mb')}")  # fmt: skip
+    return text if complete else t("app.care.at_least", v=text)
+
+
+class SpaceBox(Box):
+    """«Куда делось место»: «Загрузки», корзина, временные файлы — и кнопка открыть."""
+
+    ACTIONS = {"downloads": "downloads", "bin": "bin", "temp": "storage"}
+
+    def __init__(self, master, pal, fonts, scale, texts):
+        super().__init__(master, pal, fonts, scale)
+        self.t = texts
+        self.items: list | None = None
+        self.buttons = {
+            key: Button(
+                self,
+                pal,
+                fonts,
+                scale,
+                texts(f"app.care.space.{key}_button"),
+                lambda a=action: run_action(a),
+                bg=pal.surface,
+            )  # fmt: skip
+            for key, action in self.ACTIONS.items()
+        }
+
+    def set(self, items: list | None) -> None:
+        self.items = items
+        self.redraw()
+
+    def draw(self, w: int) -> float:
+        p, f, px = self.pal, self.fonts, self.px
+        pad = px(20)
+        if self.items is None:
+            return self.text(pad, pad, self.t("app.care.counting"), f.body(10), fill=p.faint)
+        y = pad - px(4)
+        biggest = max([i.bytes for i in self.items] + [1])
+        btn_w = max(int(b["width"]) for b in self.buttons.values())
+        for n, item in enumerate(self.items):
+            if n:
+                self.create_line(pad, y + px(4), w - pad, y + px(4), fill=p.border)
+                y += px(16)
+            top = y
+            text_w = w - 2 * pad - btn_w - px(24)
+            y = self.text(pad, y, self.t(f"app.care.space.{item.key}"), f.heading(11))
+            size = _size(self.t, item.bytes, item.complete)
+            self.create_text(pad + text_w, top, text=size, anchor="ne", font=f.heading(11),
+                             fill=p.text)  # fmt: skip
+            y = self.text(pad, y + px(2), self.t(f"app.care.space.{item.key}_hint"), f.small(9),
+                          fill=p.muted, width=text_w)  # fmt: skip
+            y += px(6)
+            bh = px(5)
+            round_rect(self, pad, y, pad + text_w, y + bh, bh / 2, fill=p.grid, outline="")
+            frac = item.bytes / biggest
+            if frac > 0.01:
+                round_rect(self, pad, y, pad + max(bh, text_w * frac), y + bh, bh / 2,
+                           fill=p.series[0], outline="")  # fmt: skip
+            y += bh + px(4)
+            btn = self.buttons[item.key]
+            self.create_window(w - pad, (top + y) / 2, window=btn, anchor="e")
+        return y
+
+
+class StartupBox(Box):
+    """«Что запускается вместе с Windows»: сколько включено и список."""
+
+    def __init__(self, master, pal, fonts, scale, texts):
+        super().__init__(master, pal, fonts, scale)
+        self.t = texts
+        self.items: list | None = None
+        self.button = Button(self, pal, fonts, scale, texts("app.care.startup.button"),
+                             lambda: run_action("startup"), bg=pal.surface)  # fmt: skip
+
+    def set(self, items: list | None) -> None:
+        self.items = items
+        self.redraw()
+
+    def draw(self, w: int) -> float:
+        p, f, px = self.pal, self.fonts, self.px
+        pad = px(20)
+        self.create_window(w - pad, pad - px(6), window=self.button, anchor="ne")
+        if self.items is None:
+            return self.text(pad, pad, self.t("app.care.counting"), f.body(10), fill=p.faint)
+        on = [i for i in self.items if i.enabled]
+        head = (self.t("app.care.startup.count", n=self.t.plural("programs", len(on))) if on
+                else self.t("app.care.startup.none"))  # fmt: skip
+        y = self.text(pad, pad, head, f.heading(11), width=w - 3 * pad - int(self.button["width"]))
+        advice = "many" if len(on) >= 6 else "few"
+        y = self.text(pad, y + px(2), self.t(f"app.care.startup.{advice}"), f.small(9),
+                      fill=p.muted, width=w - 3 * pad - int(self.button["width"]))  # fmt: skip
+        y = max(y, pad + int(self.button["height"]) - px(6)) + px(10)
+        for item in self.items:
+            self.create_line(pad, y, w - pad, y, fill=p.border)
+            mid = y + px(14 * f.zoom)
+            r = px(4)
+            color = p.ok if item.enabled else p.faint
+            self.create_oval(pad, mid - r, pad + 2 * r, mid + r, fill=color, outline="")
+            self.create_text(pad + px(16), mid, text=item.name, anchor="w", font=f.body(10),
+                             fill=p.text if item.enabled else p.muted)  # fmt: skip
+            word = self.t("app.care.startup.on" if item.enabled else "app.care.startup.off")
+            self.create_text(w - pad, mid, text=word, anchor="e", font=f.small(9), fill=p.muted)
+            y += px(28 * f.zoom)
+        return y
+
+
+class UpdateBox(Box):
+    """«Есть новая версия» — с кнопкой, которая открывает страницу загрузки в браузере."""
+
+    def __init__(self, master, pal, fonts, scale, texts, info):
+        super().__init__(master, pal, fonts, scale)
+        self.t, self.info = texts, info
+        self.fill = pal.ok_soft
+        self.button = Button(self, pal, fonts, scale, texts("app.update.button"),
+                             lambda: webbrowser.open(info.page), primary=True,
+                             bg=pal.ok_soft)  # fmt: skip
+
+    def draw(self, w: int) -> float:
+        p, f, px = self.pal, self.fonts, self.px
+        pad = px(20)
+        text_w = w - 3 * pad - int(self.button["width"])
+        y = self.text(pad, pad - px(4), self.t("app.update.title", v=self.info.version),
+                      f.heading(12), width=text_w)  # fmt: skip
+        note = self.info.notes.get(self.t.lang) or self.info.notes.get("ru") or ""
+        hint = self.t("app.update.hint") + (f" {note}" if note else "")
+        y = self.text(pad, y + px(2), hint, f.small(9), fill=p.muted, width=text_w)
+        self.create_window(w - pad, pad - px(6), window=self.button, anchor="ne")
+        return max(y, pad + int(self.button["height"]) - px(6))
 
 
 class HelpBox(Box):
@@ -399,16 +619,26 @@ class ReportDialog(tk.Toplevel):
 
 
 class Page(tk.Frame):
-    """Страница с прокруткой колесом мыши. Содержимое кладётся в self.body."""
+    """Страница с плавной прокруткой. Содержимое кладётся в self.body.
 
-    def __init__(self, master, pal):
+    Колесо и тачпад двигают страницу на пиксели пропорционально силе прокрутки, а не
+    рывками по «строке»; движение доводится короткой анимацией (кадр ~8 мс), события,
+    пришедшие во время анимации, просто увеличивают цель — ничего не копится в очередь.
+    """
+
+    FRAME_MS = 8
+
+    def __init__(self, master, pal, scale: float = 1.0):
         super().__init__(master, bg=pal.bg)
-        self.canvas = tk.Canvas(self, bg=pal.bg, highlightthickness=0, bd=0)
+        self.s = scale
+        self.canvas = tk.Canvas(self, bg=pal.bg, highlightthickness=0, bd=0, yscrollincrement=1)
         self.canvas.pack(fill="both", expand=True)
         self.body = tk.Frame(self.canvas, bg=pal.bg)
         self._win = self.canvas.create_window(0, 0, window=self.body, anchor="nw")
         self.canvas.bind("<Configure>", self._fit)
         self.body.bind("<Configure>", lambda e: self._update_region())
+        self._target: float | None = None
+        self._anim = None
 
     def _fit(self, e) -> None:
         self.canvas.itemconfigure(self._win, width=e.width)
@@ -418,9 +648,61 @@ class Page(tk.Frame):
         h = max(self.body.winfo_reqheight(), self.canvas.winfo_height())
         self.canvas.configure(scrollregion=(0, 0, self.canvas.winfo_width(), h))
 
+    def _top(self) -> int:
+        return round(self.canvas.canvasy(0))
+
+    def _limit(self) -> int:
+        return max(0, self.body.winfo_reqheight() - self.canvas.winfo_height())
+
     def scroll(self, units: int) -> None:
-        if self.body.winfo_reqheight() > self.canvas.winfo_height():
-            self.canvas.yview_scroll(units, "units")
+        """Прокрутка на «строки» (стрелки клавиатуры, старые вызовы)."""
+        self.scroll_pixels(units * 60 * self.s)
+
+    def scroll_wheel(self, delta: int) -> None:
+        # одна «защёлка» колеса (120) ≈ 130 пикселей; тачпад шлёт маленькие доли — плавно
+        self.scroll_pixels(-delta / 120 * 130 * self.s)
+
+    def page(self, direction: int) -> None:
+        self.scroll_pixels(direction * self.canvas.winfo_height() * 0.85)
+
+    def to_edge(self, end: bool) -> None:
+        self._target = float(self._limit() if end else 0)
+        self._start()
+
+    def scroll_pixels(self, dy: float) -> None:
+        if self._limit() <= 0:
+            return
+        base = self._target if self._target is not None else self._top()
+        self._target = max(0.0, min(float(self._limit()), base + dy))
+        self._start()
+
+    def _start(self) -> None:
+        if self._anim is None:
+            self._step()
+
+    def _step(self) -> None:
+        self._anim = None
+        if self._target is None:
+            return
+        top = self._top()
+        diff = self._target - top
+        if abs(diff) < 1:
+            self._target = None
+            return
+        # каждый кадр проходим ~40 % оставшегося пути: быстро в начале, мягко в конце
+        move = diff * 0.4
+        move = max(1, round(move)) if diff > 0 else min(-1, round(move))
+        self.canvas.yview_scroll(move, "units")
+        if self._top() == top:  # упёрлись в край
+            self._target = None
+            return
+        self._anim = self.after(self.FRAME_MS, self._step)
+
+    def reset(self) -> None:
+        if self._anim is not None:
+            self.after_cancel(self._anim)
+        self._anim, self._target = None, None
+        self.canvas.yview_moveto(0)
 
 
 # ---------- окно ----------
@@ -441,8 +723,10 @@ class App:
         self.t = Texts(lang or i18n.current_language())
         self.theme_mode = settings.theme()
         self.pal = theme.current_palette(self.theme_mode)
-        self.fonts = theme.make_fonts(set(_families(root)))
+        self._families = set(_families(root))
+        self.fonts = theme.make_fonts(self._families, _zoom())
         self.s = root.winfo_fpixels("1i") / 96
+        self._last_scroll = 0.0
         self.history = History(db_path)
         self.rules = load_rules()
         self.expanded_findings: set[str] = set()
@@ -474,6 +758,18 @@ class App:
         root.bind("<Unmap>", lambda e: self._visibility(False) if e.widget is root else None)
         root.bind("<Map>", lambda e: self._visibility(True) if e.widget is root else None)
         root.bind_all("<MouseWheel>", self._wheel)
+        for key, action in (
+            ("<Prior>", lambda pg: pg.page(-1)),
+            ("<Next>", lambda pg: pg.page(1)),
+            ("<Up>", lambda pg: pg.scroll(-1)),
+            ("<Down>", lambda pg: pg.scroll(1)),
+            ("<Home>", lambda pg: pg.to_edge(False)),
+            ("<End>", lambda pg: pg.to_edge(True)),
+        ):
+            root.bind(key, lambda e, a=action: self._key_scroll(e, a))
+        # Щелчок мимо значка «i» или Esc закрывают подсказку (щелчок по «i» сюда не доходит).
+        root.bind_all("<Button-1>", _hide_tooltip_unless_info, add="+")
+        root.bind_all("<Escape>", lambda e: Tooltip.hide(), add="+")
         root.protocol("WM_DELETE_WINDOW", self.hide_to_tray)
         if tray:
             self._start_tray()
@@ -484,6 +780,8 @@ class App:
         self._refresh_db()
         self._tick_live()
         self._drain_calls()
+        self.root.after(60_000, self._weekly_check)
+        self.root.after(30_000, self._update_check)
         self._start_background_check()
         if not self.hidden and lang is None and not i18n.language_chosen():
             self._ask_language()
@@ -601,6 +899,41 @@ class App:
             self.tray.notify(self.t("app.tray.problem_title"), self.t("app.tray.problem"), True)
         self._tray_level = level
 
+    def _update_check(self) -> None:
+        if self._closing:
+            return
+        self.root.after(3600_000, self._update_check)
+        from pcdoctor import update
+
+        if not settings.get("updates", True) or not update.UPDATE_URL:
+            return
+        last = settings.get("update_checked", 0)
+        if isinstance(last, (int, float)) and time.time() - last < update.CHECK_EVERY:
+            return
+        settings.put("update_checked", time.time())
+        threading.Thread(target=_update_worker, args=(self._calls,), name="update",
+                         daemon=True).start()  # fmt: skip
+
+    def _update_found(self, info) -> None:
+        self.update_info = info
+        if info is None:
+            return
+        for child in self.update_slot.winfo_children():
+            child.destroy()
+        UpdateBox(self.update_slot, self.pal, self.fonts, self.s, self.t, info).pack(
+            fill="x", pady=(0, self.px(14))
+        )
+
+    def _weekly_check(self) -> None:
+        """Раз в неделю спокойная сводка у часов: «всё хорошо» тоже важно знать."""
+        if self._closing:
+            return
+        self.root.after(3600_000, self._weekly_check)
+        try:
+            weekly_summary(self.history, self.tray, self.t, time.time(), self.rules)
+        except Exception:
+            log.exception("Недельная сводка")
+
     # ----- тема -----
 
     def _set_dark(self, dark: bool) -> None:
@@ -608,6 +941,11 @@ class App:
         settings.put("theme", mode)
         self.theme_mode = mode
         self.pal = theme.current_palette(mode)
+        self._rebuild()
+
+    def _set_big_text(self, on: bool) -> None:
+        settings.put("big_text", bool(on))
+        self.fonts = theme.make_fonts(self._families, _zoom())
         self._rebuild()
 
     def _rebuild(self) -> None:
@@ -699,10 +1037,11 @@ class App:
         host = tk.Frame(outer, bg=p.bg)
         host.pack(fill="both", expand=True)
         for key in PAGES:
-            self.pages[key] = Page(host, p)
+            self.pages[key] = Page(host, p, self.s)
         self._build_overview(self.pages["overview"].body)
         self._build_history(self.pages["history"].body)
         self._build_journal(self.pages["journal"].body)
+        self._build_care(self.pages["care"].body)
         self._build_help(self.pages["help"].body)
         self.pages["overview"].pack(fill="both", expand=True)
 
@@ -715,6 +1054,10 @@ class App:
         gap = px(14)
         self.status_box = StatusBox(body, p, f, self.s, self.t)
         self.status_box.pack(fill="x", pady=(px(16), gap))
+        self.update_slot = tk.Frame(body, bg=p.bg)  # сюда встанет «Есть новая версия»
+        self.update_slot.pack(fill="x")
+        if getattr(self, "update_info", None) is not None:
+            self._update_found(self.update_info)
         grid = tk.Frame(body, bg=p.bg)
         grid.pack(fill="x")
         t = self.t
@@ -731,18 +1074,25 @@ class App:
                                     t("cards.disk_health.hint"), t("app.info.health"))  # fmt: skip
         self.card_uptime = ListCard(grid, p, f, s, t("app.uptime.title"), t("cards.uptime.hint"),
                                     t("app.info.uptime"))  # fmt: skip
-        self.cards = (
-            self.card_cpu,
-            self.card_ram,
-            self.card_gpu,
-            self.card_disks,
-            self.card_health,
-            self.card_uptime,
-        )
+        self.card_net = ListCard(grid, p, f, s, t("app.net.title"), t("app.net.hint"),
+                                 t("app.info.net"))  # fmt: skip
+        self.card_net.configure(cursor="hand2")
+        self.card_net.bind("<Button-1>", lambda e: _click_unless_info(e, "network"))
+        self.card_battery = None
+        if _has_battery():
+            self.card_battery = ListCard(grid, p, f, s, t("app.battery.title"),
+                                         t("app.battery.hint"), t("app.info.battery"))  # fmt: skip
+        cards = [self.card_cpu, self.card_ram, self.card_gpu]
+        if self.card_battery is not None:
+            cards.append(self.card_battery)
+        cards += [self.card_disks, self.card_health, self.card_uptime, self.card_net]
+        self.cards = tuple(cards)
         self._card_cols = 0
         self._card_grid = grid
         self._layout_cards(3)
         grid.bind("<Configure>", self._on_grid_resize)
+        self.apps_box = AppsBox(body, p, f, self.s, self.t)
+        self.apps_box.pack(fill="x", pady=(px(2), px(4)))
         self._section_title(body, self.t("app.findings.title"), self.t("app.info.findings"))
         self.findings_box = tk.Frame(body, bg=p.bg)
         self.findings_box.pack(fill="x", pady=(0, px(6)))
@@ -825,8 +1175,53 @@ class App:
         )
         self.past_box = tk.Frame(body, bg=p.bg)
 
+    def _setting_row(self, box: tk.Frame, key: str, value: bool, on_change) -> None:
+        """Строка настроек: переключатель и пояснение под ним."""
+        p, f, px = self.pal, self.fonts, self.px
+        row = tk.Frame(box, bg=p.surface)
+        row.pack(fill="x", pady=(0, px(10)))
+        Switch(row, p, f, self.s, self.t(f"app.settings.{key}"), value, on_change,
+               bg=p.surface).pack(anchor="w")  # fmt: skip
+        tk.Label(row, text=self.t(f"app.settings.{key}_hint"), font=f.small(9), bg=p.surface,
+                 fg=p.muted, justify="left", wraplength=px(820)).pack(anchor="w")  # fmt: skip
+
+    def _build_care(self, body: tk.Frame) -> None:
+        p, f, px = self.pal, self.fonts, self.px
+        self._section_title(body, self.t("app.care.space.title"), self.t("app.info.space"), 16)
+        tk.Label(body, text=self.t("app.care.space.intro"), font=f.small(9), bg=p.bg,
+                 fg=p.muted, justify="left").pack(anchor="w", pady=(0, px(10)))  # fmt: skip
+        self.space_box = SpaceBox(body, p, f, self.s, self.t)
+        self.space_box.pack(fill="x")
+        self._section_title(body, self.t("app.care.startup.title"), self.t("app.info.startup"), 18)
+        self.startup_box = StartupBox(body, p, f, self.s, self.t)
+        self.startup_box.pack(fill="x", pady=(0, px(16)))
+        self.care_loaded_at = 0.0
+        self._care_busy = False
+
+    def _load_care(self) -> None:
+        if self._care_busy or time.monotonic() - self.care_loaded_at < CARE_EVERY:
+            return
+        self._care_busy = True
+        threading.Thread(target=_care_worker, args=(self._calls,), name="care",
+                         daemon=True).start()  # fmt: skip
+
+    def _care_done(self, space, startup) -> None:
+        self._care_busy = False
+        self.care_loaded_at = time.monotonic()
+        self.space_box.set(space or [])
+        self.startup_box.set(startup or [])
+
     def _build_help(self, body: tk.Frame) -> None:
         p, f, px = self.pal, self.fonts, self.px
+        self._section_title(body, self.t("app.settings.title"), self.t("app.info.settings"), 16)
+        self.settings_box = tk.Frame(body, bg=p.surface, padx=px(20), pady=px(14))
+        self.settings_box.pack(fill="x")
+        self._setting_row(self.settings_box, "big_text", bool(settings.get("big_text", False)),
+                          self._set_big_text)  # fmt: skip
+        self._setting_row(self.settings_box, "weekly", bool(settings.get("weekly", True)),
+                          lambda on: settings.put("weekly", bool(on)))  # fmt: skip
+        self._setting_row(self.settings_box, "updates", bool(settings.get("updates", True)),
+                          lambda on: settings.put("updates", bool(on)))  # fmt: skip
         tk.Label(body, text=self.t("app.help.faq"), font=f.heading(13), bg=p.bg,
                  fg=p.text).pack(anchor="w", pady=(px(16), px(8)))  # fmt: skip
         for question, answer in self.t.raw("app.help.items"):
@@ -842,6 +1237,7 @@ class App:
     def show_page(self, key: str) -> None:
         if key == self.page:
             return
+        Tooltip.hide()
         self.pages[self.page].pack_forget()
         self.page = key
         self.pages[key].pack(fill="both", expand=True)
@@ -850,6 +1246,8 @@ class App:
             self._load_charts()
         elif key == "journal":
             self._render_journal()
+        elif key == "care":
+            self._load_care()
         self._visibility(True)
 
     def _visibility(self, shown: bool) -> None:
@@ -866,7 +1264,16 @@ class App:
         self._visibility(shown)
 
     def _wheel(self, e) -> None:
-        self.pages[self.page].scroll(-1 if e.delta > 0 else 1)
+        Tooltip.hide()
+        self._last_scroll = time.monotonic()
+        self.pages[self.page].scroll_wheel(e.delta)
+
+    def _key_scroll(self, e, action) -> None:
+        if isinstance(e.widget, (tk.Entry, tk.Text)):
+            return
+        Tooltip.hide()
+        self._last_scroll = time.monotonic()
+        action(self.pages[self.page])
 
     # ----- живые показания -----
 
@@ -875,7 +1282,9 @@ class App:
             return
         try:
             self._sync_live()
-            if self.page == "overview" and not self.live.paused:
+            # пока страницу крутят, карточки не перерисовываем — прокрутка остаётся плавной
+            scrolling = time.monotonic() - self._last_scroll < 0.4
+            if self.page == "overview" and not self.live.paused and not scrolling:
                 self._render_live()
         finally:
             self.root.after(LIVE_MS, self._tick_live)
@@ -974,6 +1383,11 @@ class App:
             )
         self.card_disks.set("", rows, "", worst, self._level_word(worst))
 
+        if self.card_battery is not None:
+            self._render_battery(tick.battery)
+        self.apps_box.set(tick.apps)
+        self._render_net(tick.net)
+
         days = (tick.uptime_s or 0) / 86400
         yellow = int(self.rules.get("uptime", "yellow_days"))
         lvl = "yellow" if days >= yellow else "ok"  # считаем сами: время работы видно сразу
@@ -981,6 +1395,49 @@ class App:
         self.card_uptime.set(
             head, [], self.t("cards.uptime.note", y=yellow), lvl, self._level_word(lvl)
         )
+
+    def _render_net(self, state: str | None) -> None:
+        if state is None:
+            self.card_net.set("—", [], self.t("app.net.unknown"), "none", "")
+            return
+        level = {"online": "ok", "local": "yellow", "offline": "yellow"}[state]
+        self.card_net.set(self.t(f"app.net.{state}"), [], self.t(f"app.net.{state}_note"),
+                          level, self._level_word(level))  # fmt: skip
+
+    def _duration(self, seconds: int) -> str:
+        h, m = seconds // 3600, (seconds % 3600) // 60
+        return self.t("app.time.hm", h=h, m=m) if h else self.t("app.time.m", m=max(1, m))
+
+    def _render_battery(self, b) -> None:
+        card = self.card_battery
+        if b is None:
+            card.set("—", [], self.t("app.battery.health_unknown"), "none", "")
+            return
+        percent = b.percent or 0
+        if b.plugged:
+            state = self.t("app.battery.full" if percent >= 99 else "app.battery.charging")
+        elif b.seconds_left:
+            state = self.t("app.battery.left", time=self._duration(b.seconds_left))
+        else:
+            state = self.t("app.battery.on_battery")
+        level = "ok"
+        notes = []
+        if not b.plugged and percent < 15:
+            level = "yellow"
+            notes.append(self.t("app.battery.low"))
+        health = b.health_percent
+        if health is not None:
+            notes.append(self.t("app.battery.health", v=num(health)))
+            # тот же порог, что у находки «батарея износилась»; износ — не срочно, не красный
+            if health < self.rules.get("battery", "health_yellow"):
+                level = "yellow"
+            if b.cycles:
+                notes.append(self.t("app.battery.cycles", n=b.cycles))
+        else:
+            notes.append(self.t("app.battery.health_unknown"))
+        row = {"label": state, "right": "", "bar": percent / 100,
+               "level": "yellow" if level == "yellow" and percent < 15 else "ok"}  # fmt: skip
+        card.set(f"{num(percent)} %", [row], " · ".join(notes), level, self._level_word(level))
 
     # ----- данные из истории -----
 
@@ -1078,7 +1535,16 @@ class App:
 
     def _render_journal(self, force: bool = False) -> None:
         data = dashboard.build_events(self.history)
-        past = dashboard.build_findings(self.history, time.time(), self.rules, self.t.lang)["past"]
+        found = dashboard.build_findings(self.history, time.time(), self.rules, self.t.lang)
+        past = found["past"]
+        # цвет категории — как у находки о ней: синий экран красный и тут, и в «Что найдено»
+        prefix = {"bsod": "events:bsod", "unexpected_shutdown": "events:unexpected",
+                  "whea": "events:whea", "gpu_tdr": "events:gpu", "disk": "events:disk",
+                  "app_crash": "events:app"}  # fmt: skip
+        for cat in data.get("categories", []):
+            levels = [f["severity"] for f in found["current"]
+                      if f["rule_id"].startswith(prefix.get(cat["id"], "-"))]  # fmt: skip
+            cat["level"] = ("red" if "red" in levels else "yellow") if cat["total"] else "ok"
         key = repr((data, past, sorted(self.expanded_events)))
         if not force and getattr(self, "_journal_key", None) == key:
             return
@@ -1366,6 +1832,93 @@ def _background_worker(calls: queue.Queue) -> None:
 
 
 # ---------- вспомогательное ----------
+
+
+def _update_worker(calls: queue.Queue) -> None:
+    from pcdoctor import update
+
+    try:
+        info = update.check()
+    except Exception:
+        log.exception("Проверка обновлений")
+        info = None
+    if info is not None:
+        calls.put(("_update_found", (info,)))
+
+
+def _care_worker(calls: queue.Queue) -> None:
+    """Подсчёт места и список автозагрузки — в своём потоке, окно не ждёт."""
+    space = startup = None
+    try:
+        from pcdoctor.sources.space import read_space
+
+        space = read_space()
+    except Exception:
+        log.exception("Подсчёт места")
+    try:
+        from pcdoctor.sources.apps import friendly_name
+        from pcdoctor.sources.startup import read_startup
+
+        startup = read_startup(friendly_name)
+    except Exception:
+        log.exception("Список автозагрузки")
+    calls.put(("_care_done", (space, startup)))
+
+
+WEEK = 7 * 86400
+
+
+def weekly_summary(history, tray, t, now: float, rules=None) -> str | None:
+    """Показать сводку, если с прошлой прошла неделя. Возвращает текст (для тестов)."""
+    if tray is None or not settings.get("weekly", True):
+        return None
+    last = settings.get("weekly_last")
+    if not isinstance(last, (int, float)):
+        settings.put("weekly_last", now)  # первая неделя — отсчёт с сегодняшнего дня
+        return None
+    if now - last < WEEK:
+        return None
+    settings.put("weekly_last", now)
+    current = dashboard.build_findings(history, now, rules, t.lang)["current"]
+    if not current:
+        text = t("app.weekly.ok")
+    else:
+        text = t("app.weekly.some", n=t.plural("things", len(current)), first=current[0]["title"])
+    tray.notify(t("app.weekly.title"), text, False)
+    return text
+
+
+def _zoom() -> float:
+    return theme.BIG_TEXT_ZOOM if settings.get("big_text", False) else 1.0
+
+
+def _click_unless_info(e, action: str) -> None:
+    """Щелчок по карточке открывает окно Windows — но не щелчок по её значку «i»."""
+    if "info" not in e.widget.gettags("current"):
+        run_action(action)
+
+
+def _has_battery() -> bool:
+    try:
+        import psutil
+
+        return psutil.sensors_battery() is not None
+    except Exception:
+        return False
+
+
+def _hide_tooltip_unless_info(e) -> None:
+    """Щелчок мимо значка «i» закрывает подсказку. Щелчок по самому значку — нет:
+    у Tk «break» в привязке элемента холста не останавливает привязки окна."""
+    w = e.widget
+    try:
+        if isinstance(w, InfoButton):
+            return
+        if isinstance(w, tk.Canvas) and "info" in w.gettags("current"):
+            return
+    except tk.TclError:
+        pass
+    Tooltip.hide()
 
 
 def _work_area() -> tuple[int, int, int, int] | None:

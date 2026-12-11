@@ -56,6 +56,9 @@ class LiveTick:
     gpus: list[LiveGpu] = field(default_factory=list)
     disks: list[LiveDisk] = field(default_factory=list)
     uptime_s: float | None = None
+    battery: object | None = None  # sources.battery.BatteryInfo; None — батареи нет
+    apps: list = field(default_factory=list)  # sources.apps.AppUsage, самые «тяжёлые»
+    net: str | None = None  # sources.network: online / local / offline; None — неизвестно
 
 
 class LiveSampler:
@@ -85,11 +88,24 @@ class LiveSampler:
         except Unavailable:
             self.adapters = []
         self._next_slow = 0.0
-        self._slow: dict = {"cpu_temp": None, "nvidia": {}, "asleep": set(), "disks": []}
+        self._slow: dict = {"cpu_temp": None, "nvidia": {}, "asleep": set(), "disks": [],
+                            "battery": None, "apps": []}  # fmt: skip
+        self._health_at = 0.0  # износ батареи меняется медленно — читаем раз в 10 минут
+        self._health: tuple | None = None
+        try:
+            from pcdoctor.sources.apps import AppsSampler
+
+            self.apps: object | None = AppsSampler()
+        except Exception:
+            log.exception("Список программ недоступен")
+            self.apps = None
 
     def close(self) -> None:
         if self.pdh:
             self.pdh.close()
+        from pcdoctor.sources import network
+
+        network.close()
 
     def read(self) -> LiveTick:
         from pcdoctor.sources.pdh import gpu_load_by_luid, tenths_kelvin_to_celsius
@@ -122,6 +138,9 @@ class LiveSampler:
             self._read_slow()
         t.cpu_temp = self._slow["cpu_temp"]
         t.disks = self._slow["disks"]
+        t.battery = self._slow["battery"]
+        t.apps = self._slow["apps"]
+        t.net = self._slow.get("net")
         for name, _vendor, _vram, luid in self.adapters:
             g = LiveGpu(name=name, load=loads.get(luid, 0.0) if data.get(engine) else None)
             if name in self._slow["asleep"]:
@@ -174,6 +193,37 @@ class LiveSampler:
                 continue
             disks.append(LiveDisk(part.device.rstrip("\\"), usage.free / GB, usage.total / GB))
         self._slow["disks"] = disks
+        self._slow["battery"] = self._read_battery()
+        try:
+            from pcdoctor.sources.network import read_connectivity
+
+            self._slow["net"] = read_connectivity()
+        except Unavailable:
+            self._slow["net"] = None
+        if self.apps is not None:
+            try:
+                self._slow["apps"] = self.apps.read()
+            except Exception:
+                log.exception("Живой замер: список программ")
+
+    def _read_battery(self):
+        from pcdoctor.sources.battery import read_battery
+
+        now = time.monotonic()
+        fresh = now - self._health_at > 600 or self._health is None
+        try:
+            info = read_battery(with_health=fresh)
+        except Unavailable:
+            return None
+        except Exception:
+            log.exception("Живой замер: батарея")
+            return None
+        if fresh:
+            self._health_at = now
+            self._health = (info.design_mwh, info.full_mwh, info.cycles)
+        elif self._health:
+            info.design_mwh, info.full_mwh, info.cycles = self._health
+        return info
 
 
 def _match_temp(name: str, temps: dict[str, float]) -> float | None:

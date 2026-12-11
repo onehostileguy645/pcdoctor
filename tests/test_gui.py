@@ -417,7 +417,7 @@ def test_close_button_without_tray_quits(root, tmp_path):
 def test_real_tray_icon_appears_and_goes_away():
     import ctypes
 
-    from pcdoctor.gui.tray import WINDOW_CLASS, Tray
+    from pcdoctor.gui.tray import Tray
     from pcdoctor.gui.window import _asset, icon_path
 
     opened = []
@@ -426,9 +426,161 @@ def test_real_tray_icon_appears_and_goes_away():
                     {"open": "Открыть", "quit": "Выйти"}, opened.append, opened.append)  # fmt: skip
         tray.start()
         assert tray.ready.wait(5) and tray.ok
-        assert ctypes.windll.user32.FindWindowW(WINDOW_CLASS, None)
+        hwnd = tray.hwnd
+        assert hwnd and ctypes.windll.user32.IsWindow(hwnd)
+        # (FindWindowW тут не годится: установленная pcdoctor может сидеть у часов)
         tray.set_status("red", "pcdoctor — есть проблема")
         time.sleep(0.2)
         tray.stop()
         assert not tray.is_alive()
-        assert not ctypes.windll.user32.FindWindowW(WINDOW_CLASS, None)
+        assert not ctypes.windll.user32.IsWindow(hwnd)
+
+
+# ---------- подсказки, прокрутка, батарея, программы ----------
+
+
+def test_tooltip_survives_card_redraw(root):
+    """Карточка перерисовывается каждую секунду — подсказка у того же значка не мигает."""
+    from pcdoctor.gui import theme
+    from pcdoctor.gui.widgets import Tooltip, show_tooltip
+
+    pal, fonts = theme.LIGHT, theme.make_fonts(set(root.tk.call("font", "families")))
+    root.deiconify()
+    c = tk.Canvas(root, width=200, height=100)
+    c.pack()
+    root.update()
+    show_tooltip(c, "Процессор — это мозг", pal, fonts, 1.0, (10, 10, 24, 24))
+    first = Tooltip.current
+    assert first is not None
+    for _ in range(3):  # «перерисовка»: тот же значок снова сообщает «мышь над ним»
+        show_tooltip(c, "Процессор — это мозг", pal, fonts, 1.0, (10, 10, 24, 24))
+    assert Tooltip.current is first
+    show_tooltip(c, "Процессор — это мозг", pal, fonts, 1.0, (10, 10, 24, 24), pinned=True)
+    assert Tooltip.current is first and first.pinned
+    show_tooltip(c, "Память — это стол", pal, fonts, 1.0, (60, 10, 74, 24))
+    assert Tooltip.current is not first
+    Tooltip.hide()
+    assert Tooltip.current is None
+
+
+def test_page_scrolls_smoothly_by_pixels(root):
+    from pcdoctor.gui import theme
+    from pcdoctor.gui.window import Page
+
+    root.deiconify()
+    root.geometry("400x300")
+    page = Page(root, theme.LIGHT, 1.0)
+    page.pack(fill="both", expand=True)
+    tk.Frame(page.body, height=2000, width=300).pack()
+    pump(root, 0.2)
+    page.scroll_wheel(-120)  # одна «защёлка» колеса вниз
+    pump(root, 0.4)
+    assert 100 <= page._top() <= 160
+    page.scroll_wheel(-12)  # тачпад: маленький шаг — маленький сдвиг
+    pump(root, 0.3)
+    assert 0 < page._top() - 130 <= 20
+    page.to_edge(True)
+    pump(root, 0.6)
+    assert page._top() == page._limit()
+    page.scroll_wheel(120 * 50)  # далеко за край — останавливается в начале
+    pump(root, 0.8)
+    assert page._top() == 0
+    assert root.errors == []
+
+
+def test_battery_card_and_apps_list(root, tmp_path, monkeypatch):
+    from pcdoctor.gui import window
+    from pcdoctor.sources.apps import AppUsage
+    from pcdoctor.sources.battery import BatteryInfo
+
+    class LaptopSampler(FakeSampler):
+        def read(self) -> LiveTick:
+            tick = super().read()
+            tick.battery = BatteryInfo(12.0, False, 50 * 60, 68000, 30000, 820)
+            tick.apps = [
+                AppUsage("Google Chrome", 23.4, 2300.0, 14),
+                AppUsage("Microsoft Defender Antimalware Service", 4.0, 250.0, 1),
+            ]
+            return tick
+
+    monkeypatch.setattr(window, "_has_battery", lambda: True)
+    app = window.App(root, db_path=tmp_path / "h.db", live_factory=LaptopSampler,
+                     observe=False, tray=False)  # fmt: skip
+    root.deiconify()
+    root.geometry("1100x800")
+    app.live.interval = 0.05
+    pump(root, 1.6)
+    battery = texts_on(app.card_battery)
+    assert "12 %" in battery and "50 мин" in battery and "44 %" in battery
+    apps = texts_on(app.apps_box)
+    assert "Google Chrome" in apps and "23 %" in apps and "2,2 ГБ" in apps
+    assert "Антивирус Windows" in apps
+    assert root.errors == []
+    app.close()
+
+
+def test_apps_sampler_merges_same_names(monkeypatch):
+    from pcdoctor.sources import apps
+
+    snaps = iter([
+        {10: ("python.exe", 0, 10 * apps.MB), 11: ("pythonw.exe", 0, 20 * apps.MB),
+         12: ("svchost.exe", 0, 99 * apps.MB)},
+        {10: ("python.exe", 10_000_000, 10 * apps.MB), 11: ("pythonw.exe", 0, 20 * apps.MB),
+         12: ("svchost.exe", 0, 99 * apps.MB)},
+    ])  # fmt: skip
+    monkeypatch.setattr(apps, "snapshot", lambda: next(snaps))
+    monkeypatch.setattr(apps, "friendly_name", lambda exe, fallback: "Python")
+    sampler = apps.AppsSampler()
+    sampler._own = set()
+    sampler._exe_of = lambda pid: ""
+    sampler.read()
+    sampler._prev_at -= 1.0  # будто прошла секунда
+    rows = sampler.read()
+    assert [r.name for r in rows] == ["Python"]  # svchost скрыт, две части слиты
+    assert rows[0].processes == 2 and round(rows[0].memory_mb) == 30
+    assert rows[0].cpu > 0
+
+
+def test_care_page_internet_card_and_update_banner(root, tmp_path, monkeypatch):
+    from pcdoctor.gui import window
+    from pcdoctor.sources.space import FolderSize
+    from pcdoctor.sources.startup import StartupItem
+    from pcdoctor.update import UpdateInfo
+
+    class NetSampler(FakeSampler):
+        def read(self) -> LiveTick:
+            tick = super().read()
+            tick.net = "local"
+            return tick
+
+    def fake_care(calls):
+        space = [FolderSize("downloads", 3 * 1024**3, 900), FolderSize("bin", 5 * 1024**2, 2),
+                 FolderSize("temp", 700 * 1024**2, 40, complete=False)]  # fmt: skip
+        items = [StartupItem("Telegram Desktop", True, ""), StartupItem("Steam", False, "")]
+        calls.put(("_care_done", (space, items)))
+
+    monkeypatch.setattr(window, "_care_worker", fake_care)
+    monkeypatch.setattr(window.settings, "settings_path", lambda: tmp_path / "settings.json")
+    app = window.App(root, db_path=tmp_path / "h.db", live_factory=NetSampler, observe=False,
+                     tray=False)  # fmt: skip
+    root.deiconify()
+    root.geometry("1100x800")
+    app.live.interval = 0.05
+    pump(root, 1.6)
+    assert "Без интернета" in texts_on(app.card_net)
+    app._update_found(UpdateInfo("9.0", "https://example.vercel.app/", {"ru": "Новое"}))
+    pump(root, 0.2)
+    banner = app.update_slot.winfo_children()[0]
+    assert "9.0" in texts_on(banner) and "Новое" in texts_on(banner)
+    app.show_page("care")
+    pump(root, 0.5)
+    care = texts_on(app.space_box)
+    assert "3,0 ГБ" in care and "не меньше 700 МБ" in care
+    startup = texts_on(app.startup_box)
+    assert "1 программа" in startup and "Steam" in startup and "выключено" in startup
+    app._set_big_text(True)
+    pump(root, 0.5)
+    assert app.fonts.zoom > 1 and app.page == "care"
+    app._set_big_text(False)
+    assert root.errors == []
+    app.close()

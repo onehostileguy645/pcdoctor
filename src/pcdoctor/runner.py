@@ -14,6 +14,7 @@ from pathlib import Path
 
 import psutil
 
+from pcdoctor import metrics as m
 from pcdoctor.config import app_dir
 from pcdoctor.findings import SEVERITY_RU, Context, Finding, evaluate
 from pcdoctor.history import History
@@ -24,6 +25,7 @@ from pcdoctor.sources.chassis import detect_form
 log = logging.getLogger(__name__)
 
 DISK_HEALTH_EVERY = 6 * 3600
+BATTERY_EVERY = 3600
 EVENTS_EVERY = 3600
 MAINTAIN_EVERY = 3600
 
@@ -92,7 +94,7 @@ class Runner:
         spec = self.rules.tjmax_for(cpu_name())
         self.spec_tjmax = (spec.tjmax, spec.source) if spec else None
         self.active: dict[str, str] = {}  # rule_id -> severity
-        self.next_disk = self.next_events = self.next_maintain = 0.0
+        self.next_disk = self.next_events = self.next_maintain = self.next_battery = 0.0
         self._wake = threading.Event()  # «пересчитай находки сейчас» (сменили язык)
         self._stopping = False
 
@@ -133,6 +135,7 @@ class Runner:
                 "tjmax_source": self.ctx.tjmax_source,
                 "gpu_names": self.ctx.gpu_names,
                 "gpu_limits": self.ctx.gpu_limits,
+                "battery": self.ctx.battery,
                 "system_drive": self.ctx.system_drive,
                 "form": self.ctx.form,
                 "interval": self.interval,
@@ -158,6 +161,13 @@ class Runner:
                 )
             except Unavailable as e:
                 log.info("Здоровье дисков: %s", e)
+        if now >= self.next_battery:
+            self.next_battery = now + BATTERY_EVERY
+            self.ctx.battery = _battery_state()
+            b = self.ctx.battery
+            if b:
+                health = min(100.0, b["full_mwh"] / b["design_mwh"] * 100)
+                self.history.add(int(now), {m.BATTERY_HEALTH: health})
         if now >= self.next_events:
             self.next_events = now + EVENTS_EVERY
             from pcdoctor.events import collect_events
@@ -234,3 +244,18 @@ def run(interval: float = 60) -> int:
         runner.close()
         lock.release()
     return 0
+
+
+def _battery_state() -> dict | None:
+    """Ёмкость батареи ноутбука (только чтение у самой батареи). Нет батареи — None."""
+    from pcdoctor.sources.base import Unavailable
+    from pcdoctor.sources.battery import read_battery
+
+    try:
+        b = read_battery()
+    except (Unavailable, OSError) as e:
+        log.debug("Батарея: %s", e)
+        return None
+    if not b.design_mwh or not b.full_mwh:
+        return None
+    return {"design_mwh": b.design_mwh, "full_mwh": b.full_mwh, "cycles": b.cycles}

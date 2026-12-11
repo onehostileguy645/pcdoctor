@@ -8,3 +8,8 @@ dist/
 .ruff_cache/
 *.log
 backups/
+
+# сайт для Vercel: архив и version.json кладёт tools/build.py site
+site/pcdoctor.zip
+site/version.json
+.vercel/

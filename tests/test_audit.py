@@ -141,8 +141,8 @@ def _imports(path: Path) -> set[str]:
 
 
 def test_network_code_only_where_expected():
-    """Сетевые модули есть только в LHM (127.0.0.1) и панели (сервер на 127.0.0.1)."""
-    allowed = {"sources/lhm.py", "panel.py"}
+    """Сеть: LHM (127.0.0.1), панель (127.0.0.1) и проверка обновлений (только чтение)."""
+    allowed = {"sources/lhm.py", "panel.py", "update.py"}
     net = {"urllib.request", "http.client", "socket", "requests", "httpx", "smtplib", "ftplib"}
     found = {p.relative_to(SRC).as_posix() for p in SRC.rglob("*.py") if _imports(p) & net}
     assert found <= allowed, found

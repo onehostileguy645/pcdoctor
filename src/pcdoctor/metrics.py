@@ -11,6 +11,8 @@ PASSIVE_LIMIT = "thermal.passive_min"  # минимальный % Passive Limit 
 PERF_LIMIT = "cpu.perf_limit"
 RAM = "ram.percent"
 SWAP = "swap.percent"
+BATTERY = "battery.percent"  # заряд батареи ноутбука
+BATTERY_HEALTH = "battery.health"  # ёмкость относительно новой, %; раз в час
 
 DISK_PREFIX = "disk."
 GPU_PREFIX = "gpu."

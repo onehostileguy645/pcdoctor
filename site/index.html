@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>pcdoctor — здоров’я комп’ютера</title>
+<style>
+  :root { color-scheme: light dark; --bg:#f4f3f0; --card:#fff; --text:#1d1d1f; --muted:#6b6b70; --accent:#2a7de1; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#1b1b1d; --card:#262629; --text:#ececef; --muted:#a0a0a8; } }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.55 "Segoe UI", system-ui, sans-serif; }
+  main { max-width:720px; margin:0 auto; padding:40px 20px 60px; }
+  h1 { font-size:34px; margin:0 0 4px; } .sub { color:var(--muted); margin:0 0 28px; }
+  .card { background:var(--card); border-radius:14px; padding:22px 24px; margin-bottom:16px; }
+  .btn { display:inline-block; background:var(--accent); color:#fff; text-decoration:none; font-weight:600;
+         padding:14px 26px; border-radius:10px; font-size:18px; }
+  .ver { color:var(--muted); font-size:14px; margin-left:12px; }
+  ol { padding-left:22px; margin:8px 0 0; } li { margin:6px 0; }
+  nav { margin-bottom:24px; } nav button { background:none; border:1px solid var(--muted); color:var(--text);
+        border-radius:8px; padding:4px 12px; margin-right:6px; cursor:pointer; font:inherit; font-size:14px; }
+  nav button.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+  [data-l] { display:none; } body.uk [data-l=uk], body.ru [data-l=ru], body.en [data-l=en] { display:block; }
+  small { color:var(--muted); }
+</style>
+</head>
+<body class="uk">
+<main>
+  <nav><button data-set="uk" class="on">Українська</button><button data-set="ru">Русский</button><button data-set="en">English</button></nav>
+  <h1>pcdoctor</h1>
+
+  <div data-l="uk">
+    <p class="sub">Стежить за станом комп’ютера й пояснює все простими словами. Нічого не змінює й нікуди не надсилає.</p>
+    <div class="card"><a class="btn" href="pcdoctor.zip">Завантажити pcdoctor</a><span class="ver" id="v-uk"></span></div>
+    <div class="card"><b>Як встановити</b><ol>
+      <li>Натисніть «Завантажити pcdoctor» — файл <b>pcdoctor.zip</b> потрапить у «Завантаження».</li>
+      <li>Відкрийте його подвійним клацанням і двічі клацніть <b>«Встановити pcdoctor (Установить, Install).cmd»</b>.</li>
+      <li>Якщо Windows спитає «Запустити цей файл?» — натисніть «Запустити».</li>
+      <li>Виберіть мову й натисніть «Встановити», потім «Відкрити pcdoctor».</li></ol>
+      <p><small>Права адміністратора не потрібні. Оновлення встановлюється так само — історія зберігається.</small></p></div>
+  </div>
+
+  <div data-l="ru">
+    <p class="sub">Следит за состоянием компьютера и объясняет всё простыми словами. Ничего не меняет и никуда не отправляет.</p>
+    <div class="card"><a class="btn" href="pcdoctor.zip">Скачать pcdoctor</a><span class="ver" id="v-ru"></span></div>
+    <div class="card"><b>Как установить</b><ol>
+      <li>Нажмите «Скачать pcdoctor» — файл <b>pcdoctor.zip</b> окажется в «Загрузках».</li>
+      <li>Откройте его двойным щелчком и дважды щёлкните <b>«Встановити pcdoctor (Установить, Install).cmd»</b>.</li>
+      <li>Если Windows спросит «Запустить этот файл?» — нажмите «Запустить».</li>
+      <li>Выберите язык и нажмите «Установить», потом «Открыть pcdoctor».</li></ol>
+      <p><small>Права администратора не нужны. Обновление ставится так же — история сохраняется.</small></p></div>
+  </div>
+
+  <div data-l="en">
+    <p class="sub">Watches the health of your computer and explains it in plain words. Changes nothing, sends nothing.</p>
+    <div class="card"><a class="btn" href="pcdoctor.zip">Download pcdoctor</a><span class="ver" id="v-en"></span></div>
+    <div class="card"><b>How to install</b><ol>
+      <li>Click «Download pcdoctor» — <b>pcdoctor.zip</b> lands in Downloads.</li>
+      <li>Open it with a double-click and double-click <b>«Встановити pcdoctor (Установить, Install).cmd»</b>.</li>
+      <li>If Windows asks «Do you want to run this file?» — choose «Run».</li>
+      <li>Pick a language, press «Install», then «Open pcdoctor».</li></ol>
+      <p><small>No admin rights needed. Updates install the same way — history is kept.</small></p></div>
+  </div>
+</main>
+<script>
+  const pick = (l) => { document.body.className = l;
+    document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.set === l)); };
+  document.querySelectorAll("nav button").forEach(b => b.onclick = () => pick(b.dataset.set));
+  const nav = (navigator.language || "uk").slice(0, 2); pick(nav === "ru" ? "ru" : nav === "en" ? "en" : "uk");
+  fetch("version.json").then(r => r.json()).then(v => {
+    for (const l of ["uk", "ru", "en"]) document.getElementById("v-" + l).textContent = "v" + v.version + " · Windows 10/11";
+  }).catch(() => {});
+</script>
+</body>
+</html>

@@ -206,6 +206,7 @@ def build_series(h: History, rules: RulesConfig, period: str, now: float) -> dic
         if m.split(name) and m.split(name)[2] == "load"
     ]
     chart("gpu_load", "%", gpus, {"max": 100})
+    chart("battery", "%", [line(m.BATTERY)], {"max": 100})
     return {"period": period, "from": int(since), "to": int(now), "bucket": bucket,
             "charts": charts}  # fmt: skip
 
@@ -258,6 +259,7 @@ def local_findings(h: History, rules: RulesConfig, now: float, lang: str) -> lis
         disk_health=[DiskHealth(**d) for d in health] if health else None,
         events=events,
         lang=lang,
+        battery=ctx_state.get("battery"),
     )
     return [asdict(f) for f in evaluate(h, ctx, rules, now)]
 

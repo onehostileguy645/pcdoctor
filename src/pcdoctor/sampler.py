@@ -85,6 +85,9 @@ class Sampler:
         t.metrics[m.CPU_LOAD] = psutil.cpu_percent()
         t.metrics[m.RAM] = psutil.virtual_memory().percent
         t.metrics[m.SWAP] = psutil.swap_memory().percent
+        battery = psutil.sensors_battery()
+        if battery is not None and battery.percent is not None:
+            t.metrics[m.BATTERY] = float(battery.percent)
 
     def _disks(self, t: Tick) -> None:
         for part in psutil.disk_partitions(all=False):

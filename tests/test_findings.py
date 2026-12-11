@@ -264,3 +264,30 @@ def test_runner_reports_new_and_resolved_findings(history, rules):
     ).fetchall()
     # Остывание видно по среднему за 5 минут: красный → жёлтый → прошло.
     assert [row[0] for row in log] == ["red", "yellow", "ok"]
+
+
+def test_battery_worn_only_below_threshold():
+    from pcdoctor.findings import Context, evaluate
+    from pcdoctor.rules_config import load_rules
+
+    rules = load_rules()
+
+    class Empty:
+        def window(self, metric, since_ts):
+            return []
+
+        def latest(self, metric):
+            return None
+
+        def metrics(self, prefix, since_ts):
+            return []
+
+    def ids(battery, lang="ru"):
+        ctx = Context(battery=battery, lang=lang)
+        return {f.rule_id: f for f in evaluate(Empty(), ctx, rules, 0)}
+
+    assert "battery_worn" not in ids(None)
+    assert "battery_worn" not in ids({"design_mwh": 68000, "full_mwh": 67010, "cycles": 9})
+    found = ids({"design_mwh": 68000, "full_mwh": 30000, "cycles": 820}, "uk")["battery_worn"]
+    assert found.severity == "yellow"
+    assert "44 %" in found.explanation and "820" in found.evidence

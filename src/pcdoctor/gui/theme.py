@@ -150,25 +150,32 @@ class Fonts:
     display: str
     text: str
     semibold: str
+    zoom: float = 1.0  # «Крупный текст»: все размеры шрифта умножаются
+
+    def _z(self, size: int) -> int:
+        return round(size * self.zoom)
 
     def big(self, size: int = 30) -> tuple:
-        return (self.display, size, "bold")
+        return (self.display, self._z(size), "bold")
 
     def title(self, size: int = 20) -> tuple:
-        return (self.display, size, "bold")
+        return (self.display, self._z(size), "bold")
 
     def heading(self, size: int = 12) -> tuple:
-        return (self.semibold, size)
+        return (self.semibold, self._z(size))
 
     def body(self, size: int = 10) -> tuple:
-        return (self.text, size)
+        return (self.text, self._z(size))
 
     def small(self, size: int = 9) -> tuple:
-        return (self.text, size)
+        return (self.text, self._z(size))
 
 
-def make_fonts(families: set[str]) -> Fonts:
+BIG_TEXT_ZOOM = 1.2
+
+
+def make_fonts(families: set[str], zoom: float = 1.0) -> Fonts:
     display = pick_font(families, "Segoe UI Variable Display", "Segoe UI")
     text = pick_font(families, "Segoe UI Variable Text", "Segoe UI")
     semibold = pick_font(families, "Segoe UI Variable Display Semibold", "Segoe UI Semibold", text)
-    return Fonts(display, text, semibold)
+    return Fonts(display, text, semibold, zoom)

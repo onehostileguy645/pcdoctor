@@ -34,7 +34,7 @@ function ago(seconds) {
   if (m < 1) return t("ago.now");
   if (m < 60) return t("ago.min", { n: m });
   if (m < 48 * 60) return t("ago.hour", { n: Math.floor(m / 60) });
-  return t("ago.day", { n: Math.floor(m / 1440) });
+  return t("ago.day", { days: plural("days", Math.floor(m / 1440)) });
 }
 
 // ---------- DOM ----------
