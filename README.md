@@ -43,7 +43,9 @@ The large picture at the top uses synthetic demo data (overheating, almost full 
 
 ### Install
 
-1. Download `pcdoctor-portable.zip` and extract it (right click → *Extract All*).
+1. Download `pcdoctor-portable.zip` and extract it (right click → *Extract All*). Running
+   the files straight from inside the zip does not work: the launcher then explains how to
+   extract it.
 2. Open the `pcdoctor` folder and double-click **`Установить pcdoctor.cmd`** ("Install").
 3. In the window, choose whether you want a desktop shortcut and background watching, and
    press **Установить**. Then **Открыть pcdoctor**.
@@ -238,7 +240,9 @@ hidden `--db` flag reads a separate history file and does not start background w
 
 ### Установка
 
-1. Скачайте `pcdoctor-portable.zip` и распакуйте (правой кнопкой → «Извлечь все»).
+1. Скачайте `pcdoctor-portable.zip` и распакуйте (правой кнопкой → «Извлечь все»). Прямо из
+   архива, без распаковки, программа не запустится: запускалка в этом случае сама объяснит,
+   как распаковать.
 2. Откройте папку `pcdoctor` и дважды щёлкните **«Установить pcdoctor.cmd»**.
 3. В окне отметьте, нужен ли ярлык на рабочем столе и наблюдение в фоне, и нажмите
    **«Установить»**, потом **«Открыть pcdoctor»**.

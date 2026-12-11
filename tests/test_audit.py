@@ -207,3 +207,17 @@ def test_portable_build_has_no_dev_packages():
     names = {d.metadata["Name"].lower() for d in build.runtime_distributions()}
     assert {"fastapi", "uvicorn", "psutil", "nvidia-ml-py"} <= names
     assert not names & {"pytest", "ruff", "pyinstaller", "httpx2", "pip"}
+
+
+def test_launchers_explain_unextracted_zip():
+    """Запуск .cmd прямо из zip: Python рядом нет — запускалка просит распаковать архив."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("build", SRC.parents[1] / "tools" / "build.py")
+    build = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(build)
+    for launcher in (build.LAUNCH_SETUP, build.LAUNCH_APP):
+        check = launcher.index(r'if exist "%~dp0python\pythonw.exe" goto ok')
+        assert check < launcher.index("start ")
+        assert "распакуйте архив" in launcher and "chcp 65001" in launcher
+        assert "\r\n" in launcher

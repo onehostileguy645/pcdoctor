@@ -107,14 +107,42 @@ def _copy_distribution(dist: md.Distribution, app: Path) -> None:
             shutil.copy2(src, dst)
 
 
-LAUNCH_SETUP = r"""@echo off
-rem pcdoctor: install as an app (Start menu, desktop shortcut, Settings > Apps).
-start "" "%~dp0python\pythonw.exe" -m pcdoctor setup
+# Запускалки. Если .cmd открыли прямо из zip, Проводник распаковывает во временную папку
+# только его самого, Python остаётся в архиве. Тогда объясняем, что сначала нужно
+# распаковать. Файлы в UTF-8 с chcp 65001, чтобы русский текст не превратился в кракозябры.
+NOT_EXTRACTED = r"""
+if exist "%~dp0python\pythonw.exe" goto ok
+chcp 65001 >nul
+echo.
+echo   Сначала распакуйте архив pcdoctor.
+echo.
+echo   1. Закройте это окно.
+echo   2. Найдите скачанный файл pcdoctor-portable.zip.
+echo   3. Щёлкните по нему правой кнопкой мыши и выберите «Извлечь все...».
+echo   4. Нажмите «Извлечь», откройте появившуюся папку pcdoctor
+echo      и дважды щёлкните «{name}».
+echo.
+pause
+exit /b 1
+:ok
 """
-LAUNCH_APP = r"""@echo off
-rem pcdoctor: open the app window without installing.
-start "" "%~dp0python\pythonw.exe" -m pcdoctor app
-"""
+
+
+def _launcher(name: str, command: str) -> str:
+    return (
+        "@echo off\r\n"
+        + NOT_EXTRACTED.replace("{name}", name).replace("\n", "\r\n")
+        + command
+        + "\r\n"
+    )
+
+
+LAUNCH_SETUP = _launcher(
+    "Установить pcdoctor", r'start "" "%~dp0python\pythonw.exe" -m pcdoctor setup'
+)
+LAUNCH_APP = _launcher(
+    "Открыть без установки", r'start "" "%~dp0python\pythonw.exe" -m pcdoctor app'
+)
 LAUNCH_CLI = r"""@echo off
 rem pcdoctor command line: pcdoctor.cmd report --copy, pcdoctor.cmd autostart on, ...
 "%~dp0python\python.exe" -m pcdoctor %*
@@ -156,8 +184,8 @@ def build_portable() -> Path:
     for dist in runtime_distributions():
         _copy_distribution(dist, app)
 
-    (out / "Установить pcdoctor.cmd").write_text(LAUNCH_SETUP, encoding="ascii")
-    (out / "Открыть без установки.cmd").write_text(LAUNCH_APP, encoding="ascii")
+    (out / "Установить pcdoctor.cmd").write_bytes(LAUNCH_SETUP.encode("utf-8"))
+    (out / "Открыть без установки.cmd").write_bytes(LAUNCH_APP.encode("utf-8"))
     (out / "pcdoctor.cmd").write_text(LAUNCH_CLI, encoding="ascii")
     shutil.copy2(ROOT / "README.md", out / "README.md")
 
