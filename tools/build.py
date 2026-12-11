@@ -11,6 +11,7 @@ portable: копия установленного Python (python.exe подпи�
 from __future__ import annotations
 
 import importlib.metadata as md
+import os
 import shutil
 import subprocess
 import sys
@@ -60,6 +61,32 @@ def build_exe() -> Path:
     ]  # fmt: skip
     subprocess.run(cmd, check=True, cwd=ROOT)
     return DIST / "pcdoctor.exe"
+
+
+# ---------- setup exe ----------
+
+SETUP_EXE = "pcdoctor-setup.exe"
+
+
+def build_setup_exe() -> Path:
+    """Маленький pcdoctor-setup.exe (≈20 КБ): качает свежий архив с сайта и открывает установку.
+    Компилятор C# есть в каждой Windows 10/11 (.NET Framework 4.8), ставить ничего не нужно."""
+    windir = Path(os.environ.get("SystemRoot", r"C:\Windows"))
+    fw = windir / "Microsoft.NET" / "Framework64" / "v4.0.30319"
+    here = ROOT / "tools" / "setup_exe"
+    DIST.mkdir(parents=True, exist_ok=True)
+    out = DIST / SETUP_EXE
+    cmd = [
+        str(fw / "csc.exe"), "/nologo", "/optimize+", "/target:winexe", "/platform:anycpu",
+        f"/out:{out}", f"/win32icon:{SRC / 'assets' / 'pcdoctor.ico'}",
+        f"/win32manifest:{here / 'app.manifest'}",
+        "/r:System.dll", "/r:System.Drawing.dll", "/r:System.Windows.Forms.dll",
+        f"/r:{fw / 'System.IO.Compression.dll'}",
+        f"/r:{fw / 'System.IO.Compression.FileSystem.dll'}",
+        str(here / "Setup.cs"),
+    ]  # fmt: skip
+    subprocess.run(cmd, check=True, cwd=ROOT)
+    return out
 
 
 # ---------- portable ----------
@@ -235,23 +262,29 @@ def build_site() -> Path:
     site = ROOT / "site"
     zip_path = build_portable()
     shutil.copy2(zip_path, site / ZIP_NAME)
-    notes = {
-        "uk": "Батарея, інтернет, «Порядок» (місце й автозавантаження), великий текст.",
-        "ru": "Батарея, интернет, «Порядок» (место и автозагрузка), крупный текст.",
-        "en": "Battery, internet, «Tidy up» (disk space and startup), larger text.",
+    from pcdoctor.whatsnew import items
+
+    notes = {lang: " ".join(items(__version__, lang)) for lang in ("uk", "ru", "en")}
+    import hashlib
+
+    data = (site / ZIP_NAME).read_bytes()
+    doc = {
+        "version": __version__,
+        "page": "./",
+        "notes": notes,
+        "zip": ZIP_NAME,
+        "sha256": hashlib.sha256(data).hexdigest(),
+        "size": len(data),
     }
-    (site / "version.json").write_text(
-        json.dumps(
-            {"version": __version__, "page": "./", "notes": notes}, ensure_ascii=False, indent=2
-        ),  # fmt: skip
-        encoding="utf-8",
-    )
+    text = json.dumps(doc, ensure_ascii=False, indent=2)
+    (site / "version.json").write_text(text, encoding="utf-8")
+    shutil.copy2(build_setup_exe(), site / SETUP_EXE)
     return site / ZIP_NAME
 
 
 if __name__ == "__main__":
     what = sys.argv[1] if len(sys.argv) > 1 else "portable"
-    builders = {"exe": build_exe, "site": build_site}
+    builders = {"exe": build_exe, "site": build_site, "setup-exe": build_setup_exe}
     result = builders.get(what, build_portable)()
     size = result.stat().st_size / 2**20
     print(f"Готово: {result} ({size:.1f} МБ)")

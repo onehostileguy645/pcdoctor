@@ -273,7 +273,7 @@
     },
     "history": {
       "title": "How it changed",
-      "hint": "Line — average, light band — peaks. Point with the mouse to see a value."
+      "hint": "Line — average, light band — peaks. Point with the mouse to see a value. Click a chart to enlarge it; click again to put it back."
     },
     "journal": {
       "title": "Windows log for 7 days",
@@ -310,10 +310,12 @@
       "open": "Open pcdoctor",
       "quit": "Quit",
       "tooltip": "pcdoctor — {status}",
-      "hint_title": "pcdoctor keeps watching the computer",
+      "hint_title": "pcdoctor is running in the background",
       "hint": "It is here, next to the clock. Click the icon to open the window. To close it completely — right click → «Quit».",
       "problem_title": "pcdoctor: there is a problem",
-      "problem": "Open pcdoctor to see what to do."
+      "problem": "Open pcdoctor to see what to do.",
+      "min_title": "pcdoctor is running in the background",
+      "min": "The window is minimized, but the program keeps watching the computer. Open it from the taskbar."
     },
     "language": {
       "label": "Language",
@@ -503,8 +505,8 @@
       "big_text_hint": "All text becomes about a fifth larger — easier to read on a laptop.",
       "weekly": "Weekly summary",
       "weekly_hint": "Once a week a short message appears next to the clock: all good, or something worth a look.",
-      "updates": "Tell me about new versions",
-      "updates_hint": "Once a day the program asks its website whether a new version is out. Nothing about the computer is sent, nothing is downloaded by itself."
+      "updates": "Update automatically",
+      "updates_hint": "A few times a day the program asks its website for a new version and installs it by itself. Nothing about the computer is sent."
     },
     "weekly": {
       "title": "pcdoctor: your week",
@@ -514,7 +516,16 @@
     "update": {
       "title": "pcdoctor {v} is out",
       "hint": "Press «Download», get pcdoctor.zip and install it the same way as the first time. History is kept.",
-      "button": "Download"
+      "button": "Download",
+      "apply": "Update now",
+      "ready_hint": "The new version is downloaded and checked. The program closes for a few seconds and opens again — nothing else to do. Or just hide the window with X: the update installs by itself.",
+      "done_title": "pcdoctor updated",
+      "done": "You now have version {v}. All data and settings are kept."
+    },
+    "whatsnew": {
+      "title": "What's new in version {v}",
+      "sub": "pcdoctor updated itself. Your history and settings are kept.",
+      "ok": "OK"
     }
   },
   "rules": {

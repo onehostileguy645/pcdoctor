@@ -584,3 +584,163 @@ def test_care_page_internet_card_and_update_banner(root, tmp_path, monkeypatch):
     app._set_big_text(False)
     assert root.errors == []
     app.close()
+
+
+def test_update_apply_installs_and_restarts(fake_system, monkeypatch):
+    """Новая версия ставит себя поверх старой и запускает pcdoctor снова (без настоящей
+    установки: папки, реестр и ярлыки ненастоящие)."""
+    from pcdoctor import settings, update
+
+    started: list = []
+    monkeypatch.setattr(update.subprocess, "Popen", lambda args, **kw: started.append(args))
+    monkeypatch.setattr(update.time, "sleep", lambda s: None)
+    assert update.apply(wait_pid=2**31 - 7, start="tray") == 0  # такого процесса нет
+    target = install.install_dir()
+    assert (target / "app" / "pcdoctor" / "__init__.py").is_file()
+    assert fake_system["stopped"]  # перед заменой файлов закрыл старые копии
+    assert started and started[0][-2:] == ["app", "--tray"]
+    assert started[0][0] == str(target / "python" / "pythonw.exe")
+    assert settings.get("just_updated")
+    assert fake_system["reg"].keys[install.UNINSTALL_KEY]["DisplayVersion"]
+
+
+def test_ready_update_banner_and_quiet_apply(root, tmp_path, monkeypatch):
+    from pcdoctor import update
+    from pcdoctor.gui import window
+    from pcdoctor.update import UpdateInfo
+
+    launched: list = []
+    monkeypatch.setattr(update, "launch_apply", lambda path, start: launched.append(start))
+    app = window.App(root, db_path=tmp_path / "h.db", live_factory=FakeSampler, observe=False,
+                     tray=False)  # fmt: skip
+    pump(root, 0.3)
+    app._update_ready(UpdateInfo("9.0", "https://x.vercel.app/", {}), tmp_path)
+    pump(root, 0.2)
+    banner = texts_on(app.update_slot.winfo_children()[0])
+    assert "9.0" in banner and "уже скачана" in banner
+    assert launched == []  # окно открыто — сама не перезапускается
+    app._apply_update("app")
+    assert launched == ["app"] and app._closing
+    assert root.errors == []
+
+
+def test_chart_grows_on_click_and_goes_back(root, tmp_path):
+    from pcdoctor.gui import window
+
+    db = tmp_path / "h.db"
+    fill_history(db, time.time())
+    app = window.App(root, db_path=db, live_factory=FakeSampler, observe=False, tray=False)
+    root.deiconify()
+    root.geometry("1100x800")
+    app.show_page("history")
+    pump(root, 0.4)
+    ids = list(app.charts)
+    assert len(ids) >= 2
+    first, second = app.charts[ids[0]], app.charts[ids[1]]
+    small_w, small_h = first.winfo_width(), first.winfo_height()
+    assert first.grid_info()["row"] == second.grid_info()["row"]  # пара в одной строке
+    clock = [time.monotonic()]
+    real = window.time.monotonic
+    window.time.monotonic = lambda: clock[0]  # своё время: нагрузка на ПК не влияет на кадры
+    try:
+        first.event_generate("<Button-1>", x=40, y=200)
+        widths = []
+        for _ in range(12):
+            clock[0] += 0.03
+            pump(root, 0.03)
+            widths.append(first.winfo_width())
+    finally:
+        window.time.monotonic = real
+    full = app.charts_grid.winfo_width()
+    assert any(small_w + 20 < w < full - 20 for w in widths), (small_w, full, widths)
+    assert widths == sorted(widths)  # только растёт, без скачков назад
+    assert app.chart_big == ids[0]
+    assert first.winfo_width() >= app.charts_grid.winfo_width() - 2
+    assert first.winfo_height() > small_h * 1.3
+    assert int(second.grid_info()["row"]) > int(first.grid_info()["row"])
+    first.event_generate("<Button-1>", x=40, y=200)
+    pump(root, 0.8)
+    assert app.chart_big is None
+    assert abs(first.winfo_width() - small_w) <= 2 and first.winfo_height() == small_h
+    assert first.grid_info()["row"] == second.grid_info()["row"]
+    assert root.errors == []
+    app.close()
+
+
+def test_page_scroll_keeps_moving_between_wheel_notches(root, tmp_path):
+    """Щелчки колеса раз в 90 мс: страница не должна останавливаться между ними."""
+    from pcdoctor.gui import window
+
+    app = window.App(root, db_path=tmp_path / "h.db", live_factory=FakeSampler, observe=False,
+                     tray=False)  # fmt: skip
+    root.deiconify()
+    root.geometry("1100x600")
+    app.show_page("help")
+    pump(root, 0.3)
+    page = app.pages["help"]
+    assert page._limit() > 600
+    tops, end = [], time.monotonic() + 0.9
+    next_notch = 0.0
+    start = time.monotonic()
+    while time.monotonic() < end:
+        if time.monotonic() - start >= next_notch and next_notch < 0.5:
+            page.scroll_wheel(-120)
+            next_notch += 0.09
+        root.update()
+        tops.append((time.monotonic() - start, page._top()))
+        time.sleep(0.004)
+    moving = [t for t, _ in tops if t < 0.5]
+    # в каждом окне по 40 мс за время прокрутки страница сдвинулась
+    for w0 in [x / 100 for x in range(2, 50, 4)]:
+        seg = [top for t, top in tops if w0 <= t < w0 + 0.04]
+        assert seg and seg[-1] > seg[0], (w0, seg)
+    assert moving
+    assert root.errors == []
+    app.close()
+
+
+def test_background_notice_and_whats_new(root, tmp_path, monkeypatch):
+    from pcdoctor import settings
+    from pcdoctor.gui import window
+
+    class Tray:
+        def __init__(self):
+            self.notes = []
+
+        def notify(self, title, text, warning=False):
+            self.notes.append(title)
+
+        def stop(self):
+            pass
+
+    app = window.App(root, db_path=tmp_path / "h.db", live_factory=FakeSampler, observe=False,
+                     tray=False)  # fmt: skip
+    app.tray = Tray()
+    root.deiconify()
+    pump(root, 0.2)
+    app.hide_to_tray()
+    assert app.tray.notes == ["pcdoctor работает в фоне"]
+    app.show_window()
+    app.hide_to_tray()  # сразу ещё раз — без второго уведомления
+    assert len(app.tray.notes) == 1
+    app._notice_at -= 60
+    app.show_window()
+    root.iconify()
+    pump(root, 0.4)
+    assert len(app.tray.notes) == 2
+    root.deiconify()
+    pump(root, 0.2)
+
+    settings.put("just_updated", "2.4.0")
+    app._greet_update()
+    pump(root, 0.4)
+    dialogs = [w for w in root.winfo_children() if isinstance(w, window.WhatsNewDialog)]
+    assert dialogs and settings.get("just_updated") is None
+    text = " ".join(
+        str(w.cget("text")) for w in dialogs[0].winfo_children()[0].winfo_children()
+        if isinstance(w, tk.Label)
+    )  # fmt: skip
+    assert "Что нового в версии" in text
+    dialogs[0].close()
+    assert root.errors == []
+    app.close()

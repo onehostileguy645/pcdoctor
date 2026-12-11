@@ -21,6 +21,11 @@
 3. Виберіть мову, залиште галочки як є й натисніть **«Встановити»**, потім **«Відкрити pcdoctor»**.
 
 Права адміністратора не потрібні. Програма з’явиться в меню «Пуск» і на робочому столі.
+Встановлювати треба лише раз: нові версії програма завантажує й ставить сама.
+
+Сторінка завантаження: **https://pcdoctor-delta.vercel.app**
+
+Найпростіше — один файл **pcdoctor-setup.exe** (60 КБ) з цієї сторінки: він сам завантажить програму й відкриє встановлення. Якщо Windows покаже «Windows захистила ваш ПК» — «Докладніше» → «Усе одно запустити».
 
 ### Що вона вміє
 
@@ -132,11 +137,12 @@ Build the zip: `.venv\Scripts\python.exe tools\build.py portable` (→ `dist\pcd
 Icon: `tools\make_icon.py`. Checks: `.venv\Scripts\python.exe -m pytest` and
 `.venv\Scripts\python.exe -m ruff check .`
 
-**Download site (Vercel, free).** `.venv\Scripts\python.exe tools\build.py site` puts a fresh
-`pcdoctor.zip` and `version.json` into `site\`. Deploy that folder: `npx vercel --prod` from
-`site\`, or drag the folder into vercel.com → *Add New → Project*. Then put
-`https://<your-site>.vercel.app/version.json` into `UPDATE_URL` in `src\pcdoctor\update.py` and
-rebuild, so installed copies can see new versions.
+**Releasing a new version** (site: https://pcdoctor-delta.vercel.app, Vercel project
+`pcdoctor`): raise `__version__` in `src\pcdoctor\__init__.py`, add the changes to
+`src\pcdoctor\whatsnew.py` (shown in a window after the update and on the site), run
+`.venv\Scripts\python.exe tools\build.py site` (fresh `pcdoctor.zip` and `version.json` with
+SHA-256 in `site\`), then `vercel deploy --prod` from `site\`. Installed copies pick it up
+within 6 hours.
 
 ### Uninstall
 
@@ -176,7 +182,7 @@ to the clock. Turning it off deletes the task.
 | Network List Manager (COM, `GetConnectivity`) | Whether there is internet, as Windows reports it; pcdoctor sends nothing | no |
 | Registry `...\CurrentVersion\Run`, Startup folders, `StartupApproved` (read) | Programs that start with Windows and whether they are turned off | no |
 | `os.scandir`, `SHQueryRecycleBinW` | Size of Downloads, temporary files and the Recycle Bin (sizes only, time-limited) | no |
-| `version.json` on the program's site (HTTPS GET, once a day, can be turned off) | Whether a new version is out | no |
+| `version.json` and `pcdoctor.zip` on https://pcdoctor-delta.vercel.app (HTTPS, every 6 h, can be turned off) | New version; self-update checked by SHA-256 | no |
 | `NtQuerySystemInformation` (process list) | Which programs use the most CPU and memory; program names from the file's own description | no |
 | NVIDIA NVML (driver) | NVIDIA temperature, load and limits, only while the GPU is awake | no |
 | LibreHardwareMonitor web server on `127.0.0.1:8085` | Exact CPU/GPU temperatures, **only if you run it yourself** | LHM needs it |
@@ -195,10 +201,12 @@ Scheduler task is created only after you confirm background watching.
 ### What pcdoctor does NOT do
 
 - Does not fix, clean, delete, optimize, update drivers or change settings.
-- Does not send anything anywhere: no telemetry, no accounts. The only time it goes online
-  by itself is a once-a-day read of a small `version.json` from the program's own site to
-  say «a new version is out» (switch *Tell me about new versions* in *Help → Settings* turns
-  it off). It downloads nothing by itself. The app window opens no network port.
+- Does not send anything anywhere: no telemetry, no accounts. It goes online by itself only to
+  update: every 6 hours it reads a small `version.json` from https://pcdoctor-delta.vercel.app;
+  if a newer version is out, an installed copy downloads `pcdoctor.zip` from the same site,
+  checks its SHA-256 and installs it over itself when the window is hidden (or on *Update
+  now*), keeping history and settings. *Help → Settings → Update automatically* turns it off.
+  The app window opens no network port.
 - Does not call an AI by itself. You copy the report and decide where to paste it.
 - Does not wake a sleeping NVIDIA GPU to read it.
 - Does not need or ask for admin rights.
@@ -366,11 +374,12 @@ py -3.12 -m venv .venv
 Значок: `tools\make_icon.py`. Проверки: `.venv\Scripts\python.exe -m pytest` и
 `.venv\Scripts\python.exe -m ruff check .`
 
-**Сайт для скачивания (Vercel, бесплатно).** `.venv\Scripts\python.exe tools\build.py site`
-кладёт свежий `pcdoctor.zip` и `version.json` в `site\`. Выложите эту папку: `npx vercel --prod`
-из `site\` или перетащите папку на vercel.com → «Add New → Project». Потом впишите
-`https://<ваш-сайт>.vercel.app/version.json` в `UPDATE_URL` в `src\pcdoctor\update.py` и
-пересоберите — установленные копии начнут видеть новые версии.
+**Выпуск новой версии** (сайт: https://pcdoctor-delta.vercel.app, проект Vercel `pcdoctor`):
+поднимите `__version__` в `src\pcdoctor\__init__.py`, допишите новинки в
+`src\pcdoctor\whatsnew.py` (их покажет окошко после обновления и сайт), выполните
+`.venv\Scripts\python.exe tools\build.py site` (свежие `pcdoctor.zip` и `version.json` с
+SHA-256 в `site\`), затем `vercel deploy --prod` из `site\`. Установленные копии подхватят её
+в течение 6 часов.
 
 ### Удаление
 
@@ -410,7 +419,7 @@ py -3.12 -m venv .venv
 | Network List Manager (COM, `GetConnectivity`) | Есть ли интернет, со слов Windows; pcdoctor сам ничего не отправляет | нет |
 | Реестр `...\CurrentVersion\Run`, папки «Автозагрузка», `StartupApproved` (чтение) | Что запускается вместе с Windows и выключено ли | нет |
 | `os.scandir`, `SHQueryRecycleBinW` | Размер «Загрузок», временных файлов и корзины (только размеры, с ограничением по времени) | нет |
-| `version.json` на сайте программы (HTTPS GET раз в сутки, отключается) | Вышла ли новая версия | нет |
+| `version.json` и `pcdoctor.zip` на https://pcdoctor-delta.vercel.app (HTTPS, раз в 6 ч, отключается) | Новая версия; самообновление с проверкой SHA-256 | нет |
 | `NtQuerySystemInformation` (список процессов) | Какие программы больше всего грузят процессор и память; названия — из описания самого файла | нет |
 | NVIDIA NVML (драйвер) | Температура, загрузка и пределы NVIDIA, только пока видеокарта не спит | нет |
 | Веб-сервер LibreHardwareMonitor на `127.0.0.1:8085` | Точные температуры, **только если вы сами его запустили** | нужны для LHM |
@@ -430,9 +439,11 @@ py -3.12 -m venv .venv
 - Не исправляет, не чистит, не удаляет, не «оптимизирует», не обновляет драйверы и не меняет
   настройки.
 - Ничего никуда не отправляет: нет телеметрии и учётных записей. Сам в интернет выходит
-  только раз в сутки — прочитать маленький `version.json` с сайта программы, чтобы сказать
-  «вышла новая версия» (выключается в «Помощь → Настройки»). Сам ничего не скачивает. Окно
-  приложения не открывает сетевых портов.
+  только ради обновлений: раз в 6 часов читает маленький `version.json` с
+  https://pcdoctor-delta.vercel.app; если вышла новая версия, установленная копия скачивает
+  `pcdoctor.zip` с того же сайта, сверяет SHA-256 и ставит его поверх себя, когда окно спрятано
+  (или по кнопке «Обновить сейчас»). История и настройки остаются. Выключается в «Помощь →
+  Настройки → Обновляться автоматически». Окно приложения не открывает сетевых портов.
 - Не обращается к ИИ сам: вы копируете отчёт и сами решаете, куда его вставить.
 - Не будит спящую видеокарту NVIDIA ради замера.
 - Не требует и не просит прав администратора.

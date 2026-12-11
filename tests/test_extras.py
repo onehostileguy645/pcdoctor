@@ -113,3 +113,73 @@ def test_weekly_summary_once_a_week(tmp_settings, tmp_path):
     assert weekly_summary(h, tray, t, now + 4 * WEEK) is None
     assert weekly_summary(h, None, t, now + 5 * WEEK) is None
     h.close()
+
+
+# ---------- самообновление ----------
+
+
+class _Resp:
+    def __init__(self, data: bytes, url: str):
+        import io
+
+        self._buf, self._url = io.BytesIO(data), url
+
+    def read(self, n=-1):
+        return self._buf.read(n)
+
+    def geturl(self):
+        return self._url
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+
+def _zip_bytes(names: dict) -> bytes:
+    import io
+    import zipfile
+
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        for name, data in names.items():
+            z.writestr(name, data)
+    return buf.getvalue()
+
+
+def test_update_download_checks_hash_and_size(tmp_path, monkeypatch):
+    import hashlib
+
+    base = "https://pcdoctor-x.vercel.app/version.json"
+    data = _zip_bytes(
+        {"pcdoctor/python/pythonw.exe": b"MZ", "pcdoctor/app/pcdoctor/__init__.py": b""}
+    )
+    doc = {"version": "99.0", "zip": "pcdoctor.zip", "size": len(data),
+           "sha256": hashlib.sha256(data).hexdigest()}  # fmt: skip
+    info = update.parse(json.dumps(doc).encode(), base)
+    assert info.zip == "https://pcdoctor-x.vercel.app/pcdoctor.zip"
+    served = {"body": data, "url": info.zip}
+    monkeypatch.setattr(update.urllib.request, "urlopen",
+                        lambda req, timeout: _Resp(served["body"], served["url"]))  # fmt: skip
+    root = update.extract(update.download(info, tmp_path / "u"))
+    assert (root / "python" / "pythonw.exe").read_bytes() == b"MZ"
+    served["body"] = data[:-1] + b"X"  # испорчен
+    with pytest.raises(ValueError):
+        update.download(info, tmp_path / "u2")
+    assert not list((tmp_path / "u2").glob("*.zip"))
+    served["body"], served["url"] = data, "https://evil.example/pcdoctor.zip"
+    with pytest.raises(ValueError):
+        update.download(info, tmp_path / "u3")
+    bad = dict(doc, zip="https://evil.example/pcdoctor.zip")
+    assert update.parse(json.dumps(bad).encode(), base).zip == ""  # чужой архив не принимаем
+
+
+def test_update_extract_rejects_escape(tmp_path):
+    archive = tmp_path / "a.zip"
+    archive.write_bytes(_zip_bytes({"../../evil.txt": b"x"}))
+    with pytest.raises(ValueError):
+        update.extract(archive)
+    archive.write_bytes(_zip_bytes({"something/else.txt": b"x"}))
+    with pytest.raises(ValueError):
+        update.extract(archive)

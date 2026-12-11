@@ -24,6 +24,7 @@ COMMANDS = {
     "autostart": "автозапуск наблюдения при входе в Windows: on, off или status",
     "setup": "установить pcdoctor как приложение (окно установки)",
     "uninstall": "удалить установленный pcdoctor (окно удаления)",
+    "update-apply": "служебная: поставить скачанное обновление (запускает сама программа)",
 }
 
 
@@ -56,6 +57,9 @@ def build_parser() -> argparse.ArgumentParser:
     subparsers["run"].add_argument("--hidden", action="store_true", help=argparse.SUPPRESS)
     auto = subparsers["autostart"]
     auto.add_argument("action", choices=["on", "off", "status"])
+    apply = subparsers["update-apply"]
+    apply.add_argument("--wait-pid", type=int, required=True)
+    apply.add_argument("--start", choices=["app", "tray", "none"], default="app")
     auto.add_argument("--yes", action="store_true", help="не спрашивать подтверждение")
     return parser
 
@@ -114,6 +118,11 @@ def _dispatch(args: argparse.Namespace, cfg) -> int:
         from pcdoctor.gui.main import run_app
 
         return run_app(db_path=args.db, tray_only=args.tray)
+
+    if args.command == "update-apply":
+        from pcdoctor.update import apply
+
+        return apply(args.wait_pid, args.start)
 
     if args.command in ("setup", "uninstall"):
         from pcdoctor.gui.setup import run_setup, run_uninstall

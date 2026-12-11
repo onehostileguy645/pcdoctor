@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import logging
+import math
 import os
 import queue
 import subprocess
@@ -508,12 +509,15 @@ class StartupBox(Box):
 class UpdateBox(Box):
     """«Есть новая версия» — с кнопкой, которая открывает страницу загрузки в браузере."""
 
-    def __init__(self, master, pal, fonts, scale, texts, info):
+    def __init__(self, master, pal, fonts, scale, texts, info, apply_now=None):
         super().__init__(master, pal, fonts, scale)
-        self.t, self.info = texts, info
+        self.t, self.info, self.ready = texts, info, apply_now is not None
         self.fill = pal.ok_soft
-        self.button = Button(self, pal, fonts, scale, texts("app.update.button"),
-                             lambda: webbrowser.open(info.page), primary=True,
+        if self.ready:  # уже скачано и проверено — одна кнопка, всё остальное сделает программа
+            label, action = texts("app.update.apply"), apply_now
+        else:
+            label, action = texts("app.update.button"), lambda: webbrowser.open(info.page)
+        self.button = Button(self, pal, fonts, scale, label, action, primary=True,
                              bg=pal.ok_soft)  # fmt: skip
 
     def draw(self, w: int) -> float:
@@ -523,7 +527,8 @@ class UpdateBox(Box):
         y = self.text(pad, pad - px(4), self.t("app.update.title", v=self.info.version),
                       f.heading(12), width=text_w)  # fmt: skip
         note = self.info.notes.get(self.t.lang) or self.info.notes.get("ru") or ""
-        hint = self.t("app.update.hint") + (f" {note}" if note else "")
+        hint = self.t("app.update.ready_hint" if self.ready else "app.update.hint")
+        hint += f" {note}" if note else ""
         y = self.text(pad, y + px(2), hint, f.small(9), fill=p.muted, width=text_w)
         self.create_window(w - pad, pad - px(6), window=self.button, anchor="ne")
         return max(y, pad + int(self.button["height"]) - px(6))
@@ -615,18 +620,76 @@ class ReportDialog(tk.Toplevel):
         self.destroy()
 
 
+class WhatsNewDialog(tk.Toplevel):
+    """Маленькое окошко после обновления: номер версии и что в ней нового."""
+
+    def __init__(self, master, pal, fonts, scale, texts, version: str):
+        from pcdoctor.whatsnew import items
+
+        super().__init__(master, bg=pal.bg)
+        px = lambda v: round(v * scale)  # noqa: E731
+        self.title(texts("app.whatsnew.title", v=version))
+        self.resizable(False, False)
+        self.transient(master)
+        _set_icon(self)
+        frame = tk.Frame(self, bg=pal.bg)
+        frame.pack(padx=px(28), pady=px(22))
+        tk.Label(frame, text="✨ " + texts("app.whatsnew.title", v=version), font=fonts.title(15),
+                 bg=pal.bg, fg=pal.text).pack(anchor="w")  # fmt: skip
+        tk.Label(frame, text=texts("app.whatsnew.sub"), font=fonts.body(10), bg=pal.bg,
+                 fg=pal.muted).pack(anchor="w", pady=(px(4), px(12)))  # fmt: skip
+        for line in items(version, texts.lang):
+            row = tk.Frame(frame, bg=pal.bg)
+            row.pack(fill="x", pady=(0, px(6)))
+            tk.Label(row, text="•", font=fonts.body(11), bg=pal.bg, fg=pal.ok).pack(
+                side="left", anchor="n", padx=(0, px(8)))  # fmt: skip
+            tk.Label(row, text=line, font=fonts.body(10), bg=pal.bg, fg=pal.text,
+                     justify="left", wraplength=px(400)).pack(side="left", anchor="w")  # fmt: skip
+        Button(frame, pal, fonts, scale, texts("app.whatsnew.ok"), self.close,
+               primary=True).pack(anchor="e", pady=(px(12), 0))  # fmt: skip
+        self.bind("<Escape>", lambda e: self.close())
+        self.bind("<Return>", lambda e: self.close())
+        self.update_idletasks()
+        x = master.winfo_rootx() + (master.winfo_width() - self.winfo_reqwidth()) // 2
+        y = master.winfo_rooty() + max(0, (master.winfo_height() - self.winfo_reqheight()) // 3)
+        self.geometry(f"+{max(0, x)}+{max(0, y)}")
+        try:
+            theme.style_title_bar(_hwnd(self), pal.dark)
+        except Exception:
+            pass
+        self._fade(0.0)
+        self.lift()
+        self.focus_force()
+
+    def _fade(self, a: float) -> None:
+        """Мягкое появление за ~0.2 с."""
+        try:
+            self.attributes("-alpha", min(1.0, a))
+        except tk.TclError:
+            return
+        if a < 1.0:
+            self.after(15, lambda: self._fade(a + 0.08))
+
+    def close(self) -> None:
+        self.destroy()
+
+
 # ---------- прокручиваемая страница ----------
 
 
 class Page(tk.Frame):
     """Страница с плавной прокруткой. Содержимое кладётся в self.body.
 
-    Колесо и тачпад двигают страницу на пиксели пропорционально силе прокрутки, а не
-    рывками по «строке»; движение доводится короткой анимацией (кадр ~8 мс), события,
-    пришедшие во время анимации, просто увеличивают цель — ничего не копится в очередь.
+    Колесо и тачпад двигают цель на пиксели; страница догоняет цель по времени, а не по
+    кадрам: путь за кадр = остаток × (1 − e^(−dt/TAU)). TAU подобрано так, чтобы движение
+    от одного щелчка колеса ещё шло, когда приходит следующий, — прокрутка идёт непрерывно,
+    без остановок «шаг-пауза-шаг». Позиция хранится дробной, поэтому хвост не «залипает»
+    на округлении до пикселя.
     """
 
-    FRAME_MS = 8
+    FRAME_MS = 7
+    TAU = 0.10  # с: чем больше, тем мягче и «длиннее» движение
+    MIN_SPEED = 600  # пикселей в секунду: хвост не тянется бесконечно
 
     def __init__(self, master, pal, scale: float = 1.0):
         super().__init__(master, bg=pal.bg)
@@ -638,6 +701,8 @@ class Page(tk.Frame):
         self.canvas.bind("<Configure>", self._fit)
         self.body.bind("<Configure>", lambda e: self._update_region())
         self._target: float | None = None
+        self._pos = 0.0
+        self._last_t = 0.0
         self._anim = None
 
     def _fit(self, e) -> None:
@@ -678,25 +743,40 @@ class Page(tk.Frame):
 
     def _start(self) -> None:
         if self._anim is None:
+            self._pos = float(self._top())
+            self._last_t = time.monotonic() - self.FRAME_MS / 1000
             self._step()
 
     def _step(self) -> None:
         self._anim = None
         if self._target is None:
             return
+        now = time.monotonic()
+        dt = min(0.05, max(0.001, now - self._last_t))
+        self._last_t = now
+        diff = self._target - self._pos
+        if abs(diff) < 0.5:
+            self._finish()
+            return
+        move = diff * (1 - math.exp(-dt / self.TAU))
+        floor = min(abs(diff), self.MIN_SPEED * self.s * dt)
+        if abs(move) < floor:
+            move = math.copysign(floor, diff)
+        self._pos += move
         top = self._top()
-        diff = self._target - top
-        if abs(diff) < 1:
-            self._target = None
-            return
-        # каждый кадр проходим ~40 % оставшегося пути: быстро в начале, мягко в конце
-        move = diff * 0.4
-        move = max(1, round(move)) if diff > 0 else min(-1, round(move))
-        self.canvas.yview_scroll(move, "units")
-        if self._top() == top:  # упёрлись в край
-            self._target = None
-            return
+        shift = round(self._pos) - top
+        if shift:
+            self.canvas.yview_scroll(shift, "units")
+            if self._top() == top:  # упёрлись в край
+                self._target = None
+                return
         self._anim = self.after(self.FRAME_MS, self._step)
+
+    def _finish(self) -> None:
+        shift = round(self._target) - self._top()
+        if shift:
+            self.canvas.yview_scroll(shift, "units")
+        self._target = None
 
     def reset(self) -> None:
         if self._anim is not None:
@@ -756,6 +836,7 @@ class App:
         self.observer = _Observer(db_path) if observe else None
 
         root.bind("<Unmap>", lambda e: self._visibility(False) if e.widget is root else None)
+        root.bind("<Unmap>", lambda e: self._on_unmap() if e.widget is root else None, add="+")
         root.bind("<Map>", lambda e: self._visibility(True) if e.widget is root else None)
         root.bind_all("<MouseWheel>", self._wheel)
         for key, action in (
@@ -782,6 +863,7 @@ class App:
         self._drain_calls()
         self.root.after(60_000, self._weekly_check)
         self.root.after(30_000, self._update_check)
+        self.root.after(5_000, self._greet_update)
         self._start_background_check()
         if not self.hidden and lang is None and not i18n.language_chosen():
             self._ask_language()
@@ -865,12 +947,33 @@ class App:
         if self.tray is None:
             self.close()
             return
+        if getattr(self, "update_ready", None) is not None:
+            self._apply_update("tray")  # ушла из окна — самое время тихо обновиться
+            return
         self.root.withdraw()
         self.hidden = True
         self._visibility(False)
-        if not settings.get("tray_hint_shown"):
-            self.tray.notify(self.t("app.tray.hint_title"), self.t("app.tray.hint"))
-            settings.put("tray_hint_shown", True)
+        self._background_notice("hint")
+
+    NOTICE_GAP = 20  # с: не засыпать уведомлениями, если окно прячут и открывают подряд
+
+    def _on_unmap(self) -> None:
+        def check() -> None:
+            if not self._closing and self.root.state() == "iconic":
+                self._background_notice("min")
+
+        self.root.after(50, check)
+
+    def _background_notice(self, kind: str) -> None:
+        """Уведомление Windows: окно убрано, а pcdoctor продолжает следить в фоне."""
+        if self.tray is None or self._closing:
+            return
+        now = time.monotonic()
+        if now - getattr(self, "_notice_at", -1e9) < self.NOTICE_GAP:
+            return
+        self._notice_at = now
+        self.tray.notify(self.t(f"app.tray.{kind}_title"), self.t(f"app.tray.{kind}"))
+        settings.put("tray_hint_shown", True)
 
     def show_window(self) -> None:
         if self._closing:
@@ -923,6 +1026,49 @@ class App:
         UpdateBox(self.update_slot, self.pal, self.fonts, self.s, self.t, info).pack(
             fill="x", pady=(0, self.px(14))
         )
+
+    def _update_ready(self, info, root) -> None:
+        """Новая версия скачана и проверена. Спрятан в значке — обновляемся сразу и тихо;
+        окно открыто — кнопка «Обновить», а если человек спрячет окно, обновимся сами."""
+        self.update_ready = (info, root)
+        if self.hidden:
+            self._apply_update("tray")
+            return
+        for child in self.update_slot.winfo_children():
+            child.destroy()
+        UpdateBox(self.update_slot, self.pal, self.fonts, self.s, self.t, info,
+                  apply_now=lambda: self._apply_update("app")).pack(
+            fill="x", pady=(0, self.px(14)))  # fmt: skip
+
+    def _apply_update(self, start: str) -> None:
+        from pcdoctor import update
+
+        if getattr(self, "update_ready", None) is None:
+            return
+        _info, root = self.update_ready
+        self.update_ready = None
+        try:
+            update.launch_apply(root, start)
+        except OSError:
+            log.exception("Обновление не запустилось")
+            return
+        self.close()
+
+    def _greet_update(self) -> None:
+        """Первый запуск после самообновления: окошко «что нового» (или, если окно спрятано,
+        уведомление у часов, а окошко — когда человек откроет окно)."""
+        from pcdoctor import __version__
+
+        if not settings.get("just_updated") or self._closing:
+            return
+        if self.hidden or self.root.state() != "normal":
+            if self.tray is not None and not getattr(self, "_update_toast", False):
+                self._update_toast = True
+                self.tray.notify(self.t("app.update.done_title"),
+                                 self.t("app.update.done", v=__version__))  # fmt: skip
+            return
+        settings.put("just_updated", None)
+        WhatsNewDialog(self.root, self.pal, self.fonts, self.s, self.t, __version__)
 
     def _weekly_check(self) -> None:
         """Раз в неделю спокойная сводка у часов: «всё хорошо» тоже важно знать."""
@@ -1056,7 +1202,9 @@ class App:
         self.status_box.pack(fill="x", pady=(px(16), gap))
         self.update_slot = tk.Frame(body, bg=p.bg)  # сюда встанет «Есть новая версия»
         self.update_slot.pack(fill="x")
-        if getattr(self, "update_info", None) is not None:
+        if getattr(self, "update_ready", None) is not None:
+            self._update_ready(*self.update_ready)
+        elif getattr(self, "update_info", None) is not None:
             self._update_found(self.update_info)
         grid = tk.Frame(body, bg=p.bg)
         grid.pack(fill="x")
@@ -1160,6 +1308,8 @@ class App:
         for col in range(2):
             self.charts_grid.columnconfigure(col, weight=1, uniform="charts")
         self.charts: dict[str, Chart] = {}
+        self.chart_big: str | None = None
+        self._chart_anim = None
         self.charts_loaded_at = 0.0
 
     def _build_journal(self, body: tk.Frame) -> None:
@@ -1251,6 +1401,8 @@ class App:
         self._visibility(True)
 
     def _visibility(self, shown: bool) -> None:
+        if shown and settings.get("just_updated"):
+            self.root.after(400, self._greet_update)
         """Живой замер — только когда «Обзор» открыт и окно не свёрнуто."""
         if shown and self.page == "overview" and self.root.state() == "normal":
             self.live.resume()
@@ -1283,7 +1435,8 @@ class App:
         try:
             self._sync_live()
             # пока страницу крутят, карточки не перерисовываем — прокрутка остаётся плавной
-            scrolling = time.monotonic() - self._last_scroll < 0.4
+            scrolling = (time.monotonic() - self._last_scroll < 0.4
+                         or self.pages[self.page]._anim is not None)  # fmt: skip
             if self.page == "overview" and not self.live.paused and not scrolling:
                 self._render_live()
         finally:
@@ -1603,24 +1756,122 @@ class App:
             for w in self.charts_grid.winfo_children():
                 w.destroy()
             self.charts = {}
-            gap = self.px(14)
-            for i, cid in enumerate(wanted):
+            self.chart_big = None
+            for cid in wanted:
                 title, hint = self.t.pair(f"charts.{cid}")
                 chart = Chart(self.charts_grid, self.pal, self.fonts, self.s, title, hint, self.t)
-                chart.grid(
-                    row=i // 2,
-                    column=i % 2,
-                    sticky="nsew",
-                    padx=(0 if i % 2 == 0 else gap // 2, gap // 2 if i % 2 == 0 else 0),
-                    pady=(0, gap),
-                )
+                chart.configure(cursor="hand2")
+                chart.bind("<Button-1>", lambda e, cid=cid: self._chart_click(e, cid), add="+")
                 self.charts[cid] = chart
+            self._layout_charts()
         for c in data["charts"]:
             self.charts[c["id"]].set(c, (data["from"], data["to"]), data["bucket"])
         if not data["charts"]:
             _OkLine(self.charts_grid, self.pal, self.fonts, self.s, self.t("charts.empty")).grid(
                 row=0, column=0, columnspan=2, sticky="ew"
             )
+
+    # ----- графики: щелчок — крупно, ещё щелчок — обратно -----
+
+    CHART_ANIM_S = 0.28
+
+    def _layout_charts(self, animating: str | None = None) -> None:
+        """Пары графиков в два столбца; увеличенный занимает целую строку на своём месте."""
+        gap = self.px(14)
+        row = col = 0
+        for cid, chart in self.charts.items():
+            if cid == self.chart_big:
+                if col:
+                    row, col = row + 1, 0
+                sticky = "nw" if cid == animating else "nsew"
+                chart.grid(row=row, column=0, columnspan=2, sticky=sticky, padx=0, pady=(0, gap))
+                row += 1
+                continue
+            padx = (0, gap // 2) if col == 0 else (gap // 2, 0)
+            chart.grid(row=row, column=col, columnspan=1, sticky="nsew", padx=padx, pady=(0, gap))
+            if col:
+                row += 1
+            col = 1 - col
+
+    def _chart_sizes(self) -> tuple[int, int, int, int]:
+        """(ширина малого, высота малого, ширина большого, высота большого)."""
+        full = max(self.px(300), self.charts_grid.winfo_width())
+        small_h = round(300 * self.s)
+        view = self.pages["history"].canvas.winfo_height()
+        big_h = max(small_h, min(round(560 * self.s), view - self.px(40)))
+        return (full - self.px(14)) // 2, small_h, full, big_h
+
+    def _chart_click(self, e, cid: str) -> None:
+        if "info" in e.widget.gettags("current") or getattr(self, "_chart_anim", None):
+            return
+        Tooltip.hide()
+        sw, sh, bw, bh = self._chart_sizes()
+        if self.chart_big == cid:  # уменьшить на место
+            chart = self.charts[cid]
+            self._layout_charts(animating=cid)
+            self._animate_chart(chart, (chart.winfo_width(), chart.winfo_height()), (sw, sh),
+                                lambda: self._chart_small_done(cid))  # fmt: skip
+            return
+        if self.chart_big in self.charts:  # другой был большим — вернуть его сразу
+            old = self.charts[self.chart_big]
+            old.fixed_height = sh
+            old.configure(height=sh)
+            old.redraw()
+        chart = self.charts[cid]
+        start = (chart.winfo_width(), chart.winfo_height())
+        self.chart_big = cid
+        self._layout_charts(animating=cid)
+        chart.configure(width=start[0], height=start[1])
+        self._animate_chart(chart, start, (bw, bh), lambda: self._chart_big_done(cid))
+
+    def _chart_big_done(self, cid: str) -> None:
+        chart = self.charts.get(cid)
+        if chart is None:
+            return
+        chart.configure(width=self.px(200))  # дальше ширину задаёт сетка (окно могут сузить)
+        self._layout_charts()
+        # если увеличенный график вылез за экран — плавно подкрутить к нему
+        page = self.pages["history"]
+        self.root.update_idletasks()
+        y0 = chart.winfo_rooty() - page.canvas.winfo_rooty()
+        y1 = y0 + chart.winfo_height()
+        view = page.canvas.winfo_height()
+        if y1 > view:
+            page.scroll_pixels(min(y0 - self.px(12), y1 - view + self.px(12)))
+        elif y0 < 0:
+            page.scroll_pixels(y0 - self.px(12))
+
+    def _chart_small_done(self, cid: str) -> None:
+        self.chart_big = None
+        if cid in self.charts:
+            self.charts[cid].configure(width=self.px(200))
+        self._layout_charts()
+
+    def _animate_chart(self, chart, start, end, done) -> None:
+        """Плавно поменять размер графика: начало и конец мягкие (ease-in-out)."""
+        t0 = time.monotonic()
+        self._chart_anim = True
+
+        def frame():
+            if self._closing or not chart.winfo_exists():
+                self._chart_anim = None
+                return
+            k = min(1.0, (time.monotonic() - t0) / self.CHART_ANIM_S)
+            e = 4 * k**3 if k < 0.5 else 1 - (-2 * k + 2) ** 3 / 2
+            w = round(start[0] + (end[0] - start[0]) * e)
+            h = round(start[1] + (end[1] - start[1]) * e)
+            width_same = w == chart.winfo_width()
+            chart.fixed_height = h
+            chart.configure(width=w, height=h)
+            if width_same:
+                chart.redraw()
+            if k < 1:
+                self.root.after(10, frame)
+            else:
+                self._chart_anim = None
+                done()
+
+        frame()
 
     # ----- отчёт для ИИ -----
 
@@ -1714,6 +1965,13 @@ class App:
         if self._closing:
             return
         self._closing = True
+        if getattr(self, "update_ready", None) is not None:  # выход — поставить тихо, не открывая
+            from pcdoctor import update
+
+            try:
+                update.launch_apply(self.update_ready[1], "none")
+            except OSError:
+                log.exception("Обновление при выходе не запустилось")
         self.live.stop()
         if self.tray:
             self.tray.stop()
@@ -1835,6 +2093,7 @@ def _background_worker(calls: queue.Queue) -> None:
 
 
 def _update_worker(calls: queue.Queue) -> None:
+    """Проверить; если pcdoctor установлен — сразу скачать, проверить и распаковать."""
     from pcdoctor import update
 
     try:
@@ -1842,8 +2101,15 @@ def _update_worker(calls: queue.Queue) -> None:
     except Exception:
         log.exception("Проверка обновлений")
         info = None
-    if info is not None:
-        calls.put(("_update_found", (info,)))
+    if info is None:
+        return
+    if info.zip and update.running_installed():
+        try:
+            calls.put(("_update_ready", (info, update.prepare(info))))
+            return
+        except Exception:
+            log.exception("Обновление не скачалось — покажу ссылку на сайт")
+    calls.put(("_update_found", (info,)))
 
 
 def _care_worker(calls: queue.Queue) -> None:

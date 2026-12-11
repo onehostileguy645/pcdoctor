@@ -13,3 +13,4 @@ backups/
 site/pcdoctor.zip
 site/version.json
 .vercel/
+site/pcdoctor-setup.exe

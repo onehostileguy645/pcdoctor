@@ -1,6 +1,7 @@
 {
   "headers": [
     { "source": "/version.json", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
-    { "source": "/pcdoctor.zip", "headers": [{ "key": "Content-Disposition", "value": "attachment; filename=pcdoctor.zip" }] }
+    { "source": "/pcdoctor.zip", "headers": [{ "key": "Content-Disposition", "value": "attachment; filename=pcdoctor.zip" }] },
+    { "source": "/pcdoctor-setup.exe", "headers": [{ "key": "Content-Disposition", "value": "attachment; filename=pcdoctor-setup.exe" }, { "key": "Cache-Control", "value": "no-cache" }] }
   ]
 }
