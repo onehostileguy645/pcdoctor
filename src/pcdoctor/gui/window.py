@@ -1,7 +1,8 @@
 """Главное окно pcdoctor.
 
-Три вкладки: «Обзор» (живые показания раз в секунду и находки), «История» (графики за
-24 часа и 7 дней), «Журнал» (сбои Windows). Пока окно свёрнуто, живой замер спит.
+Четыре вкладки: «Обзор» (живые показания раз в секунду и находки), «История» (графики за
+24 часа и 7 дней), «Журнал» (сбои Windows), «Помощь» (вопросы и словарик). У каждого
+термина — значок «i» с объяснением простыми словами. Пока окно свёрнуто, живой замер спит.
 Фоновое наблюдение (Runner, раз в минуту, пишет историю) работает в этом же процессе,
 если оно не запущено отдельно автозапуском.
 """
@@ -9,25 +10,32 @@
 from __future__ import annotations
 
 import logging
+import os
 import queue
+import subprocess
 import threading
 import time
 import tkinter as tk
+import webbrowser
 from importlib import resources
 from pathlib import Path
 
-from pcdoctor import dashboard, settings
+from pcdoctor import dashboard, i18n, settings
 from pcdoctor.gui import theme
 from pcdoctor.gui.texts import Texts, num
 from pcdoctor.gui.widgets import (
     Box,
     Button,
     Chart,
+    InfoButton,
     ListCard,
     MetricCard,
     Segmented,
     Switch,
     Tabs,
+    Tooltip,
+    attach_tooltip,
+    info_icon,
 )
 from pcdoctor.history import History
 from pcdoctor.live import LiveSampler, LiveThread
@@ -39,6 +47,43 @@ TITLE = "pcdoctor"
 LIVE_MS = 1000
 DB_MS = 15_000
 CHARTS_MS = 60_000
+PAGES = ("overview", "history", "journal", "help")
+
+# Кнопки в находках: открыть нужное окно Windows. Сами они ничего не меняют.
+ACTIONS = {
+    "cpu_temp_idle": ("taskmgr",),
+    "cpu_temp_load": ("taskmgr",),
+    "throttling": ("taskmgr",),
+    "ram": ("taskmgr",),
+    "disk_free": ("storage",),
+    "events:bsod": ("update",),
+    "events:gpu": ("update",),
+}
+CHATS = (
+    ("ChatGPT", "https://chatgpt.com/"),
+    ("Claude", "https://claude.ai/new"),
+    ("Gemini", "https://gemini.google.com/app"),
+)
+
+
+def actions_for(rule_id: str) -> tuple[str, ...]:
+    if rule_id in ACTIONS:
+        return ACTIONS[rule_id]
+    return ACTIONS.get(rule_id.split(":")[0], ())
+
+
+def run_action(kind: str) -> None:
+    """Открыть окно Windows. Только открыть — решать и нажимать будет человек."""
+    try:
+        if kind == "taskmgr":
+            system = os.environ.get("SystemRoot", r"C:\Windows")
+            subprocess.Popen([os.path.join(system, "System32", "Taskmgr.exe")])
+        elif kind == "storage":
+            os.startfile("ms-settings:storagesense")  # noqa: S606 — адрес Параметров Windows
+        elif kind == "update":
+            os.startfile("ms-settings:windowsupdate")  # noqa: S606
+    except OSError:
+        log.exception("Не удалось открыть %s", kind)
 
 
 # ---------- плашки обзора ----------
@@ -84,7 +129,11 @@ class StatusBox(Box):
             title, sub = self.t.pair(f"status.{self.status}")
         x = cx + r + px(18)
         right_w = px(190)
-        y = self.text(x, pad - px(2), title, f.title(20), width=w - x - right_w)
+        item = self.create_text(x, pad - px(2), text=title, font=f.title(20), fill=p.text,
+                                anchor="nw", width=w - x - right_w - px(30))  # fmt: skip
+        box = self.bbox(item)
+        y = box[3]
+        info_icon(self, box[2] + px(10), (box[1] + box[3]) / 2, self.t("app.info.status"))
         y = self.text(x, y + px(2), sub, f.body(10), fill=p.muted, width=w - x - right_w)
         # справа: «в реальном времени» и время последней проверки
         dot = p.ok if self.live else p.faint
@@ -131,7 +180,11 @@ class BackgroundBox(Box):
         pad = px(20)
         bw = int(self.button["width"])
         self.create_window(w - pad, pad - px(4), window=self.button, anchor="ne")
-        y = self.text(pad, pad, self.t("app.background.title"), f.heading(11))
+        item = self.create_text(pad, pad, text=self.t("app.background.title"),
+                                font=f.heading(11), fill=p.text, anchor="nw")  # fmt: skip
+        box = self.bbox(item)
+        y = box[3]
+        info_icon(self, box[2] + px(8), (box[1] + box[3]) / 2, self.t("app.info.background"))
         if self.enabled is not None:
             key = "app.background.on" if self.enabled else "app.background.off"
             y = self.text(pad, y + px(4), self.t(key), f.body(10), fill=p.muted,
@@ -147,6 +200,18 @@ class FindingBox(Box):
         self.t, self.f_data, self.expanded = texts, finding, expanded
         self.configure(cursor="hand2")
         self.bind("<Button-1>", lambda e: toggle(finding["rule_id"]))
+        self.action_buttons = [
+            Button(
+                self,
+                pal,
+                fonts,
+                scale,
+                texts(f"app.actions.{kind}"),
+                lambda kind=kind: run_action(kind),
+                bg=pal.surface,
+            )  # fmt: skip
+            for kind in actions_for(finding["rule_id"])
+        ]
 
     def draw(self, w: int) -> float:
         p, f, px = self.pal, self.fonts, self.px
@@ -169,11 +234,17 @@ class FindingBox(Box):
             for i, step in enumerate(d["check_first"], 1):
                 self.text(x, y + px(6), f"{i}.", f.body(10), fill=p.muted)
                 y = self.text(x + px(22), y + px(6), step, f.body(10), width=w - x - pad - px(22))
+            bx = x
+            for button in self.action_buttons:
+                self.create_window(bx, y + px(12), window=button, anchor="nw")
+                bx += int(button["width"]) + px(10)
+            if self.action_buttons:
+                y += px(12) + int(self.action_buttons[0]["height"])
             if d.get("evidence"):
                 y = self.text(
                     x,
-                    y + px(10),
-                    self.t("findings.evidence", v=d["evidence"]),
+                    y + px(12),
+                    self.t("app.findings.details", v=d["evidence"]),
                     f.small(9),
                     fill=p.faint,
                     width=w - x - pad,
@@ -217,7 +288,7 @@ class EventBox(Box):
                 when = g["last"][:16].replace("T", " ") if isinstance(g["last"], str) else ""
                 line = self.t(
                     "events.item",
-                    subject=g["subject"],
+                    subject=self.t.subject(g["subject"]),
                     times=self.t.plural("times", g["count"]),
                     when=when,
                 )
@@ -232,6 +303,92 @@ class EventBox(Box):
                         width=w - x - pad - px(14),
                     )
         return y
+
+
+class HelpBox(Box):
+    """Вопрос и ответ (или словарик: термин — объяснение) на вкладке «Помощь»."""
+
+    def __init__(self, master, pal, fonts, scale, pairs, compact: bool = False):
+        super().__init__(master, pal, fonts, scale)
+        self.pairs, self.compact = pairs, compact
+
+    def draw(self, w: int) -> float:
+        p, f, px = self.pal, self.fonts, self.px
+        pad = px(20)
+        y = pad - px(4)
+        for i, (head, text) in enumerate(self.pairs):
+            if i:
+                y += px(10 if self.compact else 14)
+            y = self.text(pad, y, head, f.heading(11), width=w - 2 * pad)
+            y = self.text(pad, y + px(3), text, f.body(10), fill=p.muted, width=w - 2 * pad)
+        return y
+
+
+class LanguagePicker(tk.Frame):
+    """Первый запуск: выбор языка крупными кнопками поверх окна."""
+
+    def __init__(self, master, pal, fonts, scale, on_pick):
+        super().__init__(master, bg=pal.bg)
+        px = lambda v: round(v * scale)  # noqa: E731
+        box = tk.Frame(self, bg=pal.bg)
+        box.place(relx=0.5, rely=0.42, anchor="center")
+        tk.Label(box, text="pcdoctor", font=fonts.title(26), bg=pal.bg, fg=pal.text).pack()
+        tk.Label(
+            box, text="Выберите язык  ·  Оберіть мову  ·  Choose your language",
+            font=fonts.body(12), bg=pal.bg, fg=pal.muted,
+        ).pack(pady=(px(8), px(28)))  # fmt: skip
+        row = tk.Frame(box, bg=pal.bg)
+        row.pack()
+        for code in ("uk", "ru", "en"):
+            Button(row, pal, fonts, scale, "   " + i18n.NAMES[code] + "   ",
+                   lambda code=code: on_pick(code), primary=True).pack(
+                side="left", padx=px(8)
+            )  # fmt: skip
+        tk.Label(
+            box, text="Язык можно поменять потом вверху окна · Мову можна змінити згодом "
+            "угорі вікна · You can change it later at the top of the window",
+            font=fonts.small(9), bg=pal.bg, fg=pal.faint,
+        ).pack(pady=(px(28), 0))  # fmt: skip
+
+
+class ReportDialog(tk.Toplevel):
+    """Отчёт скопирован: что делать дальше и кнопки, открывающие чаты с ИИ."""
+
+    def __init__(self, master, pal, fonts, scale, texts):
+        super().__init__(master, bg=pal.bg)
+        px = lambda v: round(v * scale)  # noqa: E731
+        self.title(texts("app.report.dialog_title"))
+        self.resizable(False, False)
+        self.transient(master)
+        _set_icon(self)
+        frame = tk.Frame(self, bg=pal.bg)
+        frame.pack(padx=px(28), pady=px(24))
+        tk.Label(frame, text="✓ " + texts("app.report.dialog_title"), font=fonts.title(16),
+                 bg=pal.bg, fg=pal.text).pack(anchor="w")  # fmt: skip
+        tk.Label(frame, text=texts("app.report.dialog_text"), font=fonts.body(10), bg=pal.bg,
+                 fg=pal.muted, justify="left", wraplength=px(440)).pack(
+            anchor="w", pady=(px(10), px(18))
+        )  # fmt: skip
+        row = tk.Frame(frame, bg=pal.bg)
+        row.pack(fill="x")
+        for name, url in CHATS:
+            Button(row, pal, fonts, scale, name, lambda url=url: self._open(url),
+                   primary=True).pack(side="left", padx=(0, px(10)))  # fmt: skip
+        Button(row, pal, fonts, scale, texts("app.report.close"), self.destroy).pack(side="right")
+        self.update_idletasks()
+        x = master.winfo_rootx() + (master.winfo_width() - self.winfo_reqwidth()) // 2
+        y = master.winfo_rooty() + max(0, (master.winfo_height() - self.winfo_reqheight()) // 3)
+        self.geometry(f"+{max(0, x)}+{max(0, y)}")
+        try:
+            theme.style_title_bar(_hwnd(self), pal.dark)
+        except Exception:
+            pass
+        self.lift()
+        self.focus_force()
+
+    def _open(self, url: str) -> None:
+        webbrowser.open(url)  # открывает только сайт; отчёт вставляет сам человек
+        self.destroy()
 
 
 # ---------- прокручиваемая страница ----------
@@ -272,12 +429,12 @@ class App:
         db_path: Path | None = None,
         live_factory=LiveSampler,
         observe: bool = True,
-        lang: str = "ru",
+        lang: str | None = None,
         start_hidden: bool = False,
         tray: bool = True,
     ) -> None:
         self.root = root
-        self.t = Texts(lang)
+        self.t = Texts(lang or i18n.current_language())
         self.theme_mode = settings.theme()
         self.pal = theme.current_palette(self.theme_mode)
         self.fonts = theme.make_fonts(set(_families(root)))
@@ -299,8 +456,7 @@ class App:
 
         root.title(TITLE)
         root.configure(bg=self.pal.bg)
-        root.geometry(f"{self.px(1080)}x{self.px(780)}")
-        root.minsize(self.px(820), self.px(600))
+        self._fit_to_screen()
         _set_icon(root)
         root.report_callback_exception = self._tk_error
         root.update_idletasks()
@@ -325,6 +481,49 @@ class App:
         self._tick_live()
         self._drain_calls()
         self._start_background_check()
+        if not self.hidden and lang is None and not i18n.language_chosen():
+            self._ask_language()
+
+    def _fit_to_screen(self) -> None:
+        """Окно не больше рабочей области экрана: на ноутбуке 1366×768 с масштабом 125 %
+        обычные 1080×780 просто не помещаются."""
+        want_w, want_h = self.px(1080), self.px(780)
+        area = _work_area() or (0, 0, self.root.winfo_screenwidth(),
+                                self.root.winfo_screenheight() - self.px(48))  # fmt: skip
+        left, top, right, bottom = area
+        aw, ah = right - left, bottom - top
+        w, h = min(want_w, int(aw * 0.94)), min(want_h, int(ah * 0.92))
+        x, y = left + (aw - w) // 2, top + max(0, (ah - h) // 3)
+        self.root.geometry(f"{w}x{h}+{x}+{y}")
+        self.root.minsize(min(self.px(680), w), min(self.px(460), h))
+
+    # ----- язык -----
+
+    def _ask_language(self) -> None:
+        """Первый запуск: крупно три языка. Потом язык меняется вверху окна."""
+        picker = LanguagePicker(self.root, self.pal, self.fonts, self.s, self._picked_language)
+        picker.place(relx=0, rely=0, relwidth=1, relheight=1)
+        picker.lift()
+
+    def _picked_language(self, lang: str) -> None:
+        settings.put("lang", lang)
+        self._set_lang(lang)
+
+    def _set_lang(self, lang: str) -> None:
+        if lang == self.t.lang and i18n.language_chosen():
+            for w in self.root.winfo_children():
+                if isinstance(w, LanguagePicker):
+                    w.destroy()
+            return
+        settings.put("lang", lang)
+        self.t = Texts(lang)
+        if self.tray is not None:
+            self.tray.menu.update(
+                {"open": self.t("app.tray.open"), "quit": self.t("app.tray.quit")}
+            )
+        self._rebuild()
+        if self.observer is not None:
+            self.observer.refresh()  # находки перепишутся на новом языке за пару секунд
 
     def _style_title_bar(self) -> None:
         try:
@@ -408,7 +607,8 @@ class App:
         self._rebuild()
 
     def _rebuild(self) -> None:
-        """Перерисовать окно в новых цветах: проще и надёжнее, чем перекрашивать по одному."""
+        """Перерисовать окно (новые цвета или язык): проще и надёжнее, чем менять по одному."""
+        Tooltip.hide()
         page = self.page
         for w in self.root.winfo_children():
             if not isinstance(w, tk.Toplevel):
@@ -468,19 +668,24 @@ class App:
             header, p, f, self.s, self.t("app.report.button"), self._copy_report, primary=True
         )
         self.report_btn.pack(side="right")
+        attach_tooltip(self.report_btn, self.t("app.info.report"), p, f, self.s)
         self.theme_switch = Switch(
             header, p, f, self.s, self.t("app.theme.label"), p.dark, self._set_dark
         )
-        self.theme_switch.pack(side="right", padx=(0, px(20)))
-        self.report_note = tk.Label(header, text="", font=f.small(9), bg=p.bg, fg=p.muted)
-        self.report_note.pack(side="right", padx=px(12))
+        self.theme_switch.pack(side="right", padx=(0, px(18)))
+        self.lang_switch = Segmented(
+            header, p, f, self.s, [(code, i18n.SHORT[code]) for code in i18n.LANGS],
+            self._set_lang, seg_width=48,
+        )  # fmt: skip
+        self.lang_switch.select(self.t.lang)
+        self.lang_switch.pack(side="right", padx=(0, px(18)))
 
         self.tabs = Tabs(
             outer,
             p,
             f,
             self.s,
-            [(k, self.t(f"app.tabs.{k}")) for k in ("overview", "history", "journal")],
+            [(k, self.t(f"app.tabs.{k}")) for k in PAGES],
             self.show_page,
         )
         self.tabs.pack(anchor="w", pady=(px(14), px(6)))
@@ -489,11 +694,12 @@ class App:
         self.pages: dict[str, Page] = {}
         host = tk.Frame(outer, bg=p.bg)
         host.pack(fill="both", expand=True)
-        for key in ("overview", "history", "journal"):
+        for key in PAGES:
             self.pages[key] = Page(host, p)
         self._build_overview(self.pages["overview"].body)
         self._build_history(self.pages["history"].body)
         self._build_journal(self.pages["journal"].body)
+        self._build_help(self.pages["help"].body)
         self.pages["overview"].pack(fill="both", expand=True)
 
         tk.Label(self.root, text=self.t("app.footer"), font=f.small(8), bg=p.bg, fg=p.faint).pack(
@@ -507,15 +713,21 @@ class App:
         self.status_box.pack(fill="x", pady=(px(16), gap))
         grid = tk.Frame(body, bg=p.bg)
         grid.pack(fill="x")
-        for col in range(3):
-            grid.columnconfigure(col, weight=1, uniform="cards")
-        self.card_cpu = MetricCard(grid, p, f, self.s, self.t("app.cpu.title"), series=0)
-        self.card_ram = MetricCard(grid, p, f, self.s, self.t("app.ram.title"), series=2)
-        self.card_gpu = MetricCard(grid, p, f, self.s, self.t("app.gpu.title"), series=1)
-        self.card_disks = ListCard(grid, p, f, self.s, self.t("app.disks.title"))
-        self.card_health = ListCard(grid, p, f, self.s, self.t("app.health.title"))
-        self.card_uptime = ListCard(grid, p, f, self.s, self.t("app.uptime.title"))
-        cards = (
+        t = self.t
+        s = self.s
+        self.card_cpu = MetricCard(grid, p, f, s, t("app.cpu.title"), 0, t("cards.cpu.hint"),
+                                   t("app.info.cpu"))  # fmt: skip
+        self.card_ram = MetricCard(grid, p, f, s, t("app.ram.title"), 2, t("cards.ram.hint"),
+                                   t("app.info.ram"))  # fmt: skip
+        self.card_gpu = MetricCard(grid, p, f, s, t("app.gpu.title"), 1, t("cards.gpu.hint"),
+                                   t("app.info.gpu"))  # fmt: skip
+        self.card_disks = ListCard(grid, p, f, s, t("app.disks.title"), t("cards.disk.hint"),
+                                   t("app.info.disks"))  # fmt: skip
+        self.card_health = ListCard(grid, p, f, s, t("app.health.title"),
+                                    t("cards.disk_health.hint"), t("app.info.health"))  # fmt: skip
+        self.card_uptime = ListCard(grid, p, f, s, t("app.uptime.title"), t("cards.uptime.hint"),
+                                    t("app.info.uptime"))  # fmt: skip
+        self.cards = (
             self.card_cpu,
             self.card_ram,
             self.card_gpu,
@@ -523,21 +735,49 @@ class App:
             self.card_health,
             self.card_uptime,
         )
-        for i, card in enumerate(cards):
-            card.grid(
-                row=i // 3,
-                column=i % 3,
-                sticky="nsew",
-                padx=(0 if i % 3 == 0 else gap // 2, 0 if i % 3 == 2 else gap // 2),
-                pady=(0, gap),
-            )
-        tk.Label(
-            body, text=self.t("app.findings.title"), font=f.heading(13), bg=p.bg, fg=p.text
-        ).pack(anchor="w", pady=(px(10), px(8)))
+        self._card_cols = 0
+        self._card_grid = grid
+        self._layout_cards(3)
+        grid.bind("<Configure>", self._on_grid_resize)
+        self._section_title(body, self.t("app.findings.title"), self.t("app.info.findings"))
         self.findings_box = tk.Frame(body, bg=p.bg)
         self.findings_box.pack(fill="x", pady=(0, px(6)))
         self.background_box = BackgroundBox(body, p, f, self.s, self.t, self._toggle_background)
         self.background_box.pack(fill="x", pady=(px(10), px(16)))
+
+    def _section_title(self, body: tk.Frame, text: str, info: str, top: int = 10) -> tk.Frame:
+        """Заголовок раздела со значком «i» рядом."""
+        p, f, px = self.pal, self.fonts, self.px
+        row = tk.Frame(body, bg=p.bg)
+        row.pack(anchor="w", fill="x", pady=(px(top), px(8)))
+        tk.Label(row, text=text, font=f.heading(13), bg=p.bg, fg=p.text).pack(side="left")
+        InfoButton(row, p, f, self.s, info).pack(side="left", padx=(px(8), 0), pady=(px(3), 0))
+        return row
+
+    def _layout_cards(self, cols: int) -> None:
+        if cols == self._card_cols:
+            return
+        self._card_cols = cols
+        gap = self.px(14)
+        grid = self._card_grid
+        for col in range(3):
+            grid.columnconfigure(col, weight=1 if col < cols else 0,
+                                 uniform="cards" if col < cols else "")  # fmt: skip
+        for i, card in enumerate(self.cards):
+            col = i % cols
+            card.grid(
+                row=i // cols,
+                column=col,
+                sticky="nsew",
+                padx=(0 if col == 0 else gap // 2, 0 if col == cols - 1 else gap // 2),
+                pady=(0, gap),
+            )
+
+    def _on_grid_resize(self, e) -> None:
+        """Узкое окно (ноутбук, крупный масштаб) — две колонки карточек вместо трёх."""
+        cols = 3 if e.width >= self.px(840) else 2 if e.width >= self.px(520) else 1
+        if cols != self._card_cols:
+            self.root.after_idle(self._layout_cards, cols)
 
     def _build_history(self, body: tk.Frame) -> None:
         p, f, px = self.pal, self.fonts, self.px
@@ -546,6 +786,9 @@ class App:
         tk.Label(
             top, text=self.t("app.history.title"), font=f.heading(13), bg=p.bg, fg=p.text
         ).pack(side="left")
+        InfoButton(top, p, f, self.s, self.t("app.info.history")).pack(
+            side="left", padx=(px(8), 0), pady=(px(3), 0)
+        )
         self.period_switch = Segmented(
             top,
             p,
@@ -567,9 +810,7 @@ class App:
 
     def _build_journal(self, body: tk.Frame) -> None:
         p, f, px = self.pal, self.fonts, self.px
-        tk.Label(
-            body, text=self.t("app.journal.title"), font=f.heading(13), bg=p.bg, fg=p.text
-        ).pack(anchor="w", pady=(px(16), px(2)))
+        self._section_title(body, self.t("app.journal.title"), self.t("app.info.journal"), 16)
         tk.Label(
             body, text=self.t("events.hint"), font=f.small(9), bg=p.bg, fg=p.muted, justify="left"
         ).pack(anchor="w", pady=(0, px(10)))
@@ -579,6 +820,18 @@ class App:
             body, text=self.t("app.journal.past"), font=f.heading(13), bg=p.bg, fg=p.text
         )
         self.past_box = tk.Frame(body, bg=p.bg)
+
+    def _build_help(self, body: tk.Frame) -> None:
+        p, f, px = self.pal, self.fonts, self.px
+        tk.Label(body, text=self.t("app.help.faq"), font=f.heading(13), bg=p.bg,
+                 fg=p.text).pack(anchor="w", pady=(px(16), px(8)))  # fmt: skip
+        for question, answer in self.t.raw("app.help.items"):
+            HelpBox(body, p, f, self.s, [(question, answer)]).pack(fill="x", pady=(0, px(8)))
+        tk.Label(body, text=self.t("app.help.glossary"), font=f.heading(13), bg=p.bg,
+                 fg=p.text).pack(anchor="w", pady=(px(16), px(8)))  # fmt: skip
+        HelpBox(body, p, f, self.s, self.t.raw("app.help.terms"), compact=True).pack(
+            fill="x", pady=(0, px(16))
+        )
 
     # ----- переключение и видимость -----
 
@@ -756,7 +1009,9 @@ class App:
                 self.status.get("counts", {}),
             )
             self._render_health()
-            self._render_findings(dashboard.build_findings(self.history, now))
+            self._render_findings(
+                dashboard.build_findings(self.history, now, self.rules, self.t.lang)
+            )
             if self.page == "journal":
                 self._render_journal()
             if self.page == "history" and now - self.charts_loaded_at > CHARTS_MS / 1000:
@@ -785,7 +1040,9 @@ class App:
 
     def _toggle_finding(self, rule_id: str) -> None:
         self.expanded_findings ^= {rule_id}
-        self._render_findings(dashboard.build_findings(self.history, time.time()))
+        self._render_findings(
+            dashboard.build_findings(self.history, time.time(), self.rules, self.t.lang)
+        )
 
     def _render_findings(self, data: dict) -> None:
         key = repr((data["current"], sorted(self.expanded_findings)))
@@ -817,7 +1074,7 @@ class App:
 
     def _render_journal(self, force: bool = False) -> None:
         data = dashboard.build_events(self.history)
-        past = dashboard.build_findings(self.history, time.time())["past"]
+        past = dashboard.build_findings(self.history, time.time(), self.rules, self.t.lang)["past"]
         key = repr((data, past, sorted(self.expanded_events)))
         if not force and getattr(self, "_journal_key", None) == key:
             return
@@ -900,30 +1157,25 @@ class App:
     def _copy_report(self) -> None:
         if self._report_busy:
             return
+        Tooltip.hide()
         self._report_busy = True
         self.report_btn.set_text(self.t("app.report.busy"), enabled=False)
-        self.report_note.configure(text="")
         threading.Thread(
             target=_report_worker, args=(self.t.lang, self._calls), name="report", daemon=True
         ).start()
 
     def _report_done(self, text, ok, err) -> None:
         self._report_busy = False
-        if ok:
-            self.report_btn.set_text(self.t("app.report.done"))
-            self.report_note.configure(text=self.t("report.done"))
-            self.root.after(8000, self._report_reset)
-            return
         self.report_btn.set_text(self.t("app.report.button"))
+        if ok:
+            ReportDialog(self.root, self.pal, self.fonts, self.s, self.t)
+            return
         if text:
             self._show_report_text(text)
         else:
-            self.report_note.configure(text=self.t("report.failed"), fg=self.pal.crit)
+            from tkinter import messagebox
 
-    def _report_reset(self) -> None:
-        if not self._closing and not self._report_busy:
-            self.report_btn.set_text(self.t("app.report.button"))
-            self.report_note.configure(text="", fg=self.pal.muted)
+            messagebox.showerror(TITLE, self.t("report.failed"), parent=self.root)
 
     def _show_report_text(self, text: str) -> None:
         win = tk.Toplevel(self.root, bg=self.pal.bg)
@@ -1035,6 +1287,7 @@ class _Observer:
         from pcdoctor.runner import SingleInstance
 
         self.stop_event = threading.Event()
+        self.runner = None
         self.lock = None
         self.thread = None
         if db_path is not None:
@@ -1052,6 +1305,7 @@ class _Observer:
 
         try:
             runner = Runner(out=lambda text: log.info(text.strip()))
+            self.runner = runner
         except Exception:
             log.exception("Фоновое наблюдение не запустилось")
             return
@@ -1060,8 +1314,15 @@ class _Observer:
         finally:
             runner.close()
 
+    def refresh(self) -> None:
+        """Пересчитать находки сейчас (например, после смены языка)."""
+        if self.runner is not None:
+            self.runner.wake()
+
     def stop(self) -> None:
         self.stop_event.set()
+        if self.runner is not None:
+            self.runner.wake()
         if self.thread is not None:
             self.thread.join(timeout=5)
         if self.lock is not None:
@@ -1101,6 +1362,20 @@ def _background_worker(calls: queue.Queue) -> None:
 
 
 # ---------- вспомогательное ----------
+
+
+def _work_area() -> tuple[int, int, int, int] | None:
+    """Рабочая область главного экрана без панели задач."""
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        rect = wintypes.RECT()
+        if ctypes.windll.user32.SystemParametersInfoW(0x30, 0, ctypes.byref(rect), 0):
+            return rect.left, rect.top, rect.right, rect.bottom
+    except (OSError, AttributeError):
+        pass
+    return None
 
 
 def _families(root: tk.Tk) -> list[str]:

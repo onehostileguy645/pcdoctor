@@ -7,47 +7,16 @@ import subprocess
 import threading
 import tkinter as tk
 
-from pcdoctor import install
+from pcdoctor import i18n, install, settings
 from pcdoctor.gui import theme
 from pcdoctor.gui.widgets import Button
 from pcdoctor.gui.window import _hwnd, _set_icon
 
 log = logging.getLogger(__name__)
 
-TEXT = {
-    "title": "Установка pcdoctor",
-    "head": "Установить pcdoctor",
-    "body": (
-        "pcdoctor следит за здоровьем компьютера и простыми словами объясняет, что не так. "
-        "Он ничего не меняет в системе и никуда не отправляет данные.\n\n"
-        "Программа будет установлена только для вас, права администратора не нужны."
-    ),
-    "update": "pcdoctor уже установлен — он будет обновлён до этой версии.",
-    "desktop": "Ярлык на рабочем столе",
-    "autostart": "Наблюдать в фоне после входа в Windows",
-    "autostart_hint": (
-        "pcdoctor будет сам запускаться при входе в Windows и тихо ждать в значке возле "
-        "часов, раз в минуту записывая состояние компьютера. Так история будет полной."
-    ),
-    "install": "Установить",
-    "copy": "Копирую файлы…",
-    "shortcuts": "Создаю ярлыки…",
-    "register": "Добавляю в список приложений…",
-    "autostart_step": "Включаю наблюдение в фоне…",
-    "done_head": "Готово!",
-    "done_body": "pcdoctor установлен. Он есть в меню «Пуск»{desktop}.",
-    "done_desktop": " и на рабочем столе",
-    "open": "Открыть pcdoctor",
-    "failed": (
-        "Не получилось установить: {e}\nЗакройте pcdoctor, если он открыт, и попробуйте ещё раз."
-    ),
-    "u_title": "Удаление pcdoctor",
-    "u_head": "Удалить pcdoctor?",
-    "u_body": "Будут удалены программа, её ярлыки и фоновое наблюдение.",
-    "u_data": "Удалить и историю наблюдений",
-    "u_button": "Удалить",
-    "u_done": "pcdoctor удалён. Это окно можно закрыть.",
-}
+
+def _texts(lang: str) -> dict:
+    return i18n.load(lang)["setup"]
 
 
 class _Dialog:
@@ -116,15 +85,48 @@ class _Dialog:
 
 
 def run_setup() -> int:
-    d = _Dialog(TEXT["title"])
+    d = _Dialog("pcdoctor")
+    if i18n.language_chosen():
+        _setup_form(d, i18n.current_language())
+    else:
+        _language_step(d, lambda lang: _setup_form(d, lang))
+    d.center()
+    d.root.mainloop()
+    install.cleanup_temp_source()
+    return 0
+
+
+def _language_step(d: _Dialog, then) -> None:
+    """Сначала язык — крупно и на трёх языках сразу."""
     f, p = d.fonts, d.pal
-    d.label(TEXT["head"], f.title(18), pady=(0, d.px(10)))
-    d.label(TEXT["body"], f.body(10), p.muted)
+    d.label("pcdoctor", f.title(20), pady=(0, d.px(6)))
+    d.label("Выберите язык · Оберіть мову · Choose your language", f.body(11), p.muted)
+    row = tk.Frame(d.frame, bg=p.bg)
+    row.pack(fill="x", pady=(d.px(20), d.px(4)))
+
+    def pick(lang: str) -> None:
+        settings.put("lang", lang)
+        for w in d.frame.winfo_children():
+            w.destroy()
+        then(lang)
+        d.center()
+
+    for code in ("uk", "ru", "en"):
+        Button(row, p, f, d.s, "  " + i18n.NAMES[code] + "  ", lambda code=code: pick(code),
+               primary=True).pack(side="left", padx=(0, d.px(10)))  # fmt: skip
+
+
+def _setup_form(d: _Dialog, lang: str) -> None:
+    text = _texts(lang)
+    d.root.title(text["title"])
+    f, p = d.fonts, d.pal
+    d.label(text["head"], f.title(18), pady=(0, d.px(10)))
+    d.label(text["body"], f.body(10), p.muted)
     if install.is_installed() and not install.running_from_install():
-        d.label(TEXT["update"], f.small(9), p.warn, pady=(d.px(8), 0))
+        d.label(text["update"], f.small(9), p.warn, pady=(d.px(8), 0))
     tk.Frame(d.frame, bg=p.bg, height=d.px(12)).pack()
-    desktop = d.check(TEXT["desktop"], True)
-    autostart = d.check(TEXT["autostart"], False, TEXT["autostart_hint"])
+    desktop = d.check(text["desktop"], True)
+    autostart = d.check(text["autostart"], False, text["autostart_hint"])
     status = d.label("", f.small(9), p.muted, pady=(d.px(14), 0))
     row = tk.Frame(d.frame, bg=p.bg)
     row.pack(fill="x", pady=(d.px(16), 0))
@@ -132,14 +134,14 @@ def run_setup() -> int:
 
     def finish() -> None:
         if "error" in result:
-            status.configure(text=TEXT["failed"].format(e=result["error"]), fg=p.crit)
-            button.set_text(TEXT["install"])
+            status.configure(text=text["failed"].format(e=result["error"]), fg=p.crit)
+            button.set_text(text["install"])
             return
         for w in d.frame.winfo_children():
             w.destroy()
-        d.label(TEXT["done_head"], f.title(18), pady=(0, d.px(10)))
-        where = TEXT["done_desktop"] if desktop.get() else ""
-        d.label(TEXT["done_body"].format(desktop=where), f.body(10), p.muted)
+        d.label(text["done_head"], f.title(18), pady=(0, d.px(10)))
+        where = text["done_desktop"] if desktop.get() else ""
+        d.label(text["done_body"].format(desktop=where), f.body(10), p.muted)
         done_row = tk.Frame(d.frame, bg=p.bg)
         done_row.pack(fill="x", pady=(d.px(20), 0))
 
@@ -152,13 +154,13 @@ def run_setup() -> int:
             )
             d.root.destroy()
 
-        Button(done_row, p, f, d.s, TEXT["open"], open_app, primary=True).pack(side="right")
+        Button(done_row, p, f, d.s, text["open"], open_app, primary=True).pack(side="right")
         d.center()
 
     def worker(opts: install.Options) -> None:
         def progress(step: str) -> None:
             key = "autostart_step" if step == "autostart" else step
-            d.root.after(0, lambda: status.configure(text=TEXT[key]))
+            d.root.after(0, lambda: status.configure(text=text[key]))
 
         try:
             result["python"] = install.install(opts, progress)
@@ -168,18 +170,16 @@ def run_setup() -> int:
         d.root.after(0, finish)
 
     def start() -> None:
-        button.set_text(TEXT["copy"], enabled=False)
+        button.set_text(text["copy"], enabled=False)
         opts = install.Options(desktop=desktop.get(), autostart=autostart.get())
         threading.Thread(target=worker, args=(opts,), daemon=True).start()
 
-    button = Button(row, p, f, d.s, TEXT["install"], start, primary=True)
+    button = Button(row, p, f, d.s, text["install"], start, primary=True)
     button.pack(side="right")
-    d.center()
-    d.root.mainloop()
-    return 0
 
 
 def run_uninstall() -> int:
+    TEXT = _texts(i18n.current_language())  # noqa: N806 — как раньше, словарь текстов
     d = _Dialog(TEXT["u_title"])
     f, p = d.fonts, d.pal
     d.label(TEXT["u_head"], f.title(18), pady=(0, d.px(10)))

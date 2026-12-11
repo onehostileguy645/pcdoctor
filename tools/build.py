@@ -107,42 +107,66 @@ def _copy_distribution(dist: md.Distribution, app: Path) -> None:
             shutil.copy2(src, dst)
 
 
-# Запускалки. Если .cmd открыли прямо из zip, Проводник распаковывает во временную папку
-# только его самого, Python остаётся в архиве. Тогда объясняем, что сначала нужно
-# распаковать. Файлы в UTF-8 с chcp 65001, чтобы русский текст не превратился в кракозябры.
-NOT_EXTRACTED = r"""
-if exist "%~dp0python\pythonw.exe" goto ok
+# Запускалки (UTF-8 + chcp 65001, иначе кириллица превратится в кракозябры).
+SETUP_NAME = "Встановити pcdoctor (Установить, Install).cmd"
+APP_NAME = "Открыть без установки.cmd"
+ZIP_NAME = "pcdoctor.zip"
+
+MANUAL = r"""
+:manual
 chcp 65001 >nul
 echo.
-echo   Сначала распакуйте архив pcdoctor.
+echo   UA  Спочатку розпакуйте архів pcdoctor.zip: клацніть по ньому правою кнопкою
+echo       миші, виберіть «Видобути все...», потім відкрийте папку й запустіть цей файл.
 echo.
-echo   1. Закройте это окно.
-echo   2. Найдите скачанный файл pcdoctor-portable.zip.
-echo   3. Щёлкните по нему правой кнопкой мыши и выберите «Извлечь все...».
-echo   4. Нажмите «Извлечь», откройте появившуюся папку pcdoctor
-echo      и дважды щёлкните «{name}».
+echo   RU  Сначала распакуйте архив pcdoctor.zip: щёлкните по нему правой кнопкой
+echo       мыши, выберите «Извлечь все...», потом откройте папку и запустите этот файл.
+echo.
+echo   EN  First extract pcdoctor.zip: right-click it, choose «Extract All...»,
+echo       then open the folder and run this file again.
 echo.
 pause
 exit /b 1
-:ok
 """
 
-
-def _launcher(name: str, command: str) -> str:
-    return (
-        "@echo off\r\n"
-        + NOT_EXTRACTED.replace("{name}", name).replace("\n", "\r\n")
-        + command
-        + "\r\n"
-    )
-
-
-LAUNCH_SETUP = _launcher(
-    "Установить pcdoctor", r'start "" "%~dp0python\pythonw.exe" -m pcdoctor setup'
+# Корневая запускалка установки. Если её открыли прямо из zip (Проводник вынимает только
+# сам .cmd во временную папку), она находит скачанный архив и распаковывает его встроенным
+# в Windows 10/11 tar.exe во временную папку, а потом запускает установку оттуда.
+LAUNCH_SETUP = (
+    r"""@echo off
+setlocal
+set "PY=%~dp0pcdoctor\python\pythonw.exe"
+if exist "%PY%" goto run
+set "ZIP="
+set "U=%USERPROFILE%"
+for %%D in ("%U%\Downloads" "%U%\Downloads\Telegram Desktop" "%U%\Desktop" ^
+ "%U%\OneDrive\Desktop" "%U%\Documents") do (
+  for /f "delims=" %%F in ('dir /b /o:d "%%~D\pcdoctor*.zip" 2^>nul') do set "ZIP=%%~D\%%F"
 )
-LAUNCH_APP = _launcher(
-    "Открыть без установки", r'start "" "%~dp0python\pythonw.exe" -m pcdoctor app'
-)
+if not defined ZIP goto manual
+set "DEST=%TEMP%\pcdoctor-setup"
+if exist "%DEST%" rmdir /s /q "%DEST%"
+mkdir "%DEST%"
+"%SystemRoot%\System32\tar.exe" -xf "%ZIP%" -C "%DEST%"
+if errorlevel 1 goto manual
+set "PY=%DEST%\pcdoctor\python\pythonw.exe"
+if not exist "%PY%" goto manual
+:run
+start "" "%PY%" -m pcdoctor setup
+exit /b 0
+"""
+    + MANUAL
+).replace("\n", "\r\n")
+
+LAUNCH_APP = (
+    r"""@echo off
+if not exist "%~dp0python\pythonw.exe" goto manual
+start "" "%~dp0python\pythonw.exe" -m pcdoctor app
+exit /b 0
+"""
+    + MANUAL
+).replace("\n", "\r\n")
+
 LAUNCH_CLI = r"""@echo off
 rem pcdoctor command line: pcdoctor.cmd report --copy, pcdoctor.cmd autostart on, ...
 "%~dp0python\python.exe" -m pcdoctor %*
@@ -151,8 +175,9 @@ rem pcdoctor command line: pcdoctor.cmd report --copy, pcdoctor.cmd autostart on
 
 def build_portable() -> Path:
     base = Path(sys.base_prefix)
-    out = DIST / "pcdoctor-portable"
-    shutil.rmtree(out, ignore_errors=True)
+    top = DIST / "pcdoctor-portable"  # корень архива: запускалка установки + папка pcdoctor
+    shutil.rmtree(top, ignore_errors=True)
+    out = top / "pcdoctor"
     py = out / "python"
     app = out / "app"
     py.mkdir(parents=True)
@@ -184,17 +209,18 @@ def build_portable() -> Path:
     for dist in runtime_distributions():
         _copy_distribution(dist, app)
 
-    (out / "Установить pcdoctor.cmd").write_bytes(LAUNCH_SETUP.encode("utf-8"))
-    (out / "Открыть без установки.cmd").write_bytes(LAUNCH_APP.encode("utf-8"))
+    (top / SETUP_NAME).write_bytes(LAUNCH_SETUP.encode("utf-8"))
+    (out / APP_NAME).write_bytes(LAUNCH_APP.encode("utf-8"))
     (out / "pcdoctor.cmd").write_text(LAUNCH_CLI, encoding="ascii")
     shutil.copy2(ROOT / "README.md", out / "README.md")
 
-    archive = DIST / "pcdoctor-portable.zip"
-    archive.unlink(missing_ok=True)
+    for old in ("pcdoctor-portable.zip", ZIP_NAME):
+        (DIST / old).unlink(missing_ok=True)
+    archive = DIST / ZIP_NAME
     with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
-        for path in sorted(out.rglob("*")):
+        for path in sorted(top.rglob("*")):
             if path.is_file():
-                z.write(path, Path("pcdoctor") / path.relative_to(out))
+                z.write(path, path.relative_to(top))
     return archive
 
 

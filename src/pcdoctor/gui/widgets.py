@@ -110,6 +110,150 @@ def level_badge(c: Box, x_right: float, y: float, level: str, word: str) -> None
     c.create_oval(cx - r, cy - r, cx + r, cy + r, fill=c.pal.level(level), outline="")
 
 
+def card_title(c: Box, pad: float, w: float, title: str, hint: str, info: str = "") -> float:
+    """Название карточки, значок ⓘ с подробным объяснением и простое пояснение под ним."""
+    p, f, px = c.pal, c.fonts, c.px
+    item = c.create_text(pad, pad, text=title, font=f.heading(11), fill=p.text, anchor="nw")
+    box = c.bbox(item)
+    y = box[3]
+    if info:
+        info_icon(c, box[2] + px(8), (box[1] + box[3]) / 2, info)
+    if hint:
+        y = c.text(pad, y, hint, f.small(8), fill=p.muted, width=w - 2 * pad - px(90))
+    return y
+
+
+# ---------- подсказки «ⓘ» ----------
+
+
+class Tooltip:
+    """Всплывающее объяснение термина. Одно на всё приложение; прячется, когда мышь ушла
+    с значка (проверяем положение мыши сами: карточки перерисовываются каждую секунду)."""
+
+    current: Tooltip | None = None
+
+    def __init__(self, widget: tk.Misc, text: str, pal: Palette, fonts: Fonts, scale: float,
+                 anchor: tuple[int, int, int, int]) -> None:  # fmt: skip
+        Tooltip.hide()
+        Tooltip.current = self
+        self.anchor = anchor  # x0, y0, x1, y1 значка в координатах экрана
+        self.win = tk.Toplevel(widget)
+        self.win.overrideredirect(True)
+        self.win.attributes("-topmost", True)
+        frame = tk.Frame(self.win, bg=pal.border, padx=1, pady=1)
+        frame.pack()
+        label = tk.Label(
+            frame, text=text, justify="left", wraplength=round(340 * scale), font=fonts.body(10),
+            bg=pal.surface, fg=pal.text, padx=round(14 * scale), pady=round(10 * scale),
+        )  # fmt: skip
+        label.pack()
+        self.win.update_idletasks()
+        w, h = self.win.winfo_reqwidth(), self.win.winfo_reqheight()
+        sw, sh = widget.winfo_screenwidth(), widget.winfo_screenheight()
+        x = min(anchor[0], sw - w - 8)
+        y = anchor[3] + 6 if anchor[3] + 6 + h < sh - 40 else anchor[1] - h - 6
+        self.win.geometry(f"+{max(0, x)}+{max(0, y)}")
+        self._poll(widget)
+
+    def _poll(self, widget: tk.Misc) -> None:
+        if Tooltip.current is not self:
+            return
+        try:
+            x, y = widget.winfo_pointerxy()
+        except tk.TclError:
+            Tooltip.hide()
+            return
+        x0, y0, x1, y1 = self.anchor
+        if not (x0 - 6 <= x <= x1 + 6 and y0 - 6 <= y <= y1 + 6):
+            Tooltip.hide()
+            return
+        self.win.after(200, self._poll, widget)
+
+    @staticmethod
+    def hide() -> None:
+        tip = Tooltip.current
+        Tooltip.current = None
+        if tip is not None:
+            try:
+                tip.win.destroy()
+            except tk.TclError:
+                pass
+
+
+def show_tooltip(widget: tk.Misc, text: str, pal: Palette, fonts: Fonts, scale: float,
+                 local_box: tuple[float, float, float, float]) -> None:  # fmt: skip
+    """local_box — прямоугольник значка внутри widget."""
+    ox, oy = widget.winfo_rootx(), widget.winfo_rooty()
+    x0, y0, x1, y1 = local_box
+    Tooltip(widget, text, pal, fonts, scale,
+            (int(ox + x0), int(oy + y0), int(ox + x1), int(oy + y1)))  # fmt: skip
+
+
+def info_icon(c: Box, x: float, cy: float, text: str, tag: str = "info") -> None:
+    """Кружок «i» на холсте c: наведите мышь или нажмите — появится объяснение.
+    Тег постоянный: при перерисовке привязки заменяются, а не копятся."""
+    p, px = c.pal, c.px
+    r = px(8)
+    c.create_oval(x, cy - r, x + 2 * r, cy + r, fill=p.surface_hover, outline=p.faint, tags=tag)
+    c.create_text(x + r, cy, text="i", font=(c.fonts.semibold, 8), fill=p.muted, tags=tag)
+    box = (x, cy - r, x + 2 * r, cy + r)
+
+    def show(_e=None) -> None:
+        show_tooltip(c, text, p, c.fonts, c.s, box)
+
+    c.tag_bind(tag, "<Enter>", show)
+    c.tag_bind(tag, "<Button-1>", lambda e: (show(), "break")[1])
+    c.tag_bind(tag, "<Enter>", lambda e: c.configure(cursor="question_arrow"), add="+")
+    c.tag_bind(tag, "<Leave>", lambda e: c.configure(cursor=""), add="+")
+
+
+class InfoButton(tk.Canvas):
+    """Отдельный значок «i» для заголовков разделов (рядом с обычной надписью)."""
+
+    def __init__(self, master, pal: Palette, fonts: Fonts, scale: float, text: str, bg=None):
+        size = round(18 * scale)
+        super().__init__(master, width=size, height=size, highlightthickness=0, bd=0,
+                         bg=bg or pal.bg, cursor="question_arrow")  # fmt: skip
+        self.pal, self.fonts, self.s, self.text = pal, fonts, scale, text
+        self.create_oval(1, 1, size - 1, size - 1, fill=pal.surface_hover, outline=pal.faint)
+        self.create_text(size / 2, size / 2, text="i", font=(fonts.semibold, 8), fill=pal.muted)
+        box = (0, 0, size, size)
+        self.bind("<Enter>", lambda e: show_tooltip(self, text, pal, fonts, scale, box))
+        self.bind("<Button-1>", lambda e: show_tooltip(self, text, pal, fonts, scale, box))
+
+
+def attach_tooltip(widget: tk.Misc, text: str, pal: Palette, fonts: Fonts, scale: float) -> None:
+    """Подсказка при наведении на целый виджет (например, кнопку)."""
+
+    def show(_e) -> None:
+        widget.after(
+            450,
+            lambda: (
+                Tooltip.current is None
+                and _pointer_inside(widget)
+                and show_tooltip(
+                    widget,
+                    text,
+                    pal,
+                    fonts,
+                    scale,
+                    (0, 0, widget.winfo_width(), widget.winfo_height()),
+                )
+            ),  # fmt: skip
+        )
+
+    widget.bind("<Enter>", show, add="+")
+
+
+def _pointer_inside(widget: tk.Misc) -> bool:
+    try:
+        x, y = widget.winfo_pointerxy()
+        x0, y0 = widget.winfo_rootx(), widget.winfo_rooty()
+        return x0 <= x <= x0 + widget.winfo_width() and y0 <= y <= y0 + widget.winfo_height()
+    except tk.TclError:
+        return False
+
+
 def sparkline(c: Box, x0, y0, x1, y1, values: Sequence[float], color: str, soft: str, top=100.0):
     """Мини-график последних секунд: заливка и линия."""
     if len(values) < 2:
@@ -138,9 +282,11 @@ def sparkline(c: Box, x0, y0, x1, y1, values: Sequence[float], color: str, soft:
 class MetricCard(Box):
     """Карточка: название, цвет состояния, большое число, подпись, мини-график, детали."""
 
-    def __init__(self, master, pal, fonts, scale, title: str, series: int = 0):
-        super().__init__(master, pal, fonts, scale, fixed_height=round(214 * scale))
-        self.title = title
+    def __init__(
+        self, master, pal, fonts, scale, title: str, series: int = 0, hint: str = "", info=""
+    ):
+        super().__init__(master, pal, fonts, scale, fixed_height=round(232 * scale))
+        self.title, self.hint, self.info = title, hint, info
         self.series = series
         self.level, self.level_word = "none", ""
         self.value, self.caption = "—", ""
@@ -159,10 +305,10 @@ class MetricCard(Box):
     def draw(self, w: int) -> float:
         p, f, px = self.pal, self.fonts, self.px
         pad = px(18)
-        self.text(pad, pad, self.title, f.heading(11), fill=p.muted)
+        top = card_title(self, pad, w, self.title, self.hint, self.info)
         if self.level_word:
             level_badge(self, w - pad, pad + px(2), self.level, self.level_word)
-        y = self.text(pad, pad + px(24), self.value, f.big(28))
+        y = self.text(pad, top + px(4), self.value, f.big(28))
         if self.caption:
             self.create_text(
                 pad, y + px(1), text=self.caption, font=f.small(9), fill=p.muted, anchor="nw"
@@ -182,9 +328,9 @@ class MetricCard(Box):
 class ListCard(Box):
     """Карточка со списком строк (диски, здоровье дисков, время работы)."""
 
-    def __init__(self, master, pal, fonts, scale, title: str):
-        super().__init__(master, pal, fonts, scale, fixed_height=round(214 * scale))
-        self.title = title
+    def __init__(self, master, pal, fonts, scale, title: str, hint: str = "", info: str = ""):
+        super().__init__(master, pal, fonts, scale, fixed_height=round(232 * scale))
+        self.title, self.hint, self.info = title, hint, info
         self.level, self.level_word = "none", ""
         self.headline = ""
         self.rows: list[dict] = []
@@ -202,10 +348,9 @@ class ListCard(Box):
     def draw(self, w: int) -> float:
         p, f, px = self.pal, self.fonts, self.px
         pad = px(18)
-        self.text(pad, pad, self.title, f.heading(11), fill=p.muted)
+        y = card_title(self, pad, w, self.title, self.hint, self.info) + px(4)
         if self.level_word:
             level_badge(self, w - pad, pad + px(2), self.level, self.level_word)
-        y = pad + px(24)
         if self.headline:
             y = self.text(pad, y, self.headline, f.big(28)) + px(8)
         else:
@@ -388,14 +533,14 @@ class Switch(tk.Canvas):
 class Segmented(tk.Canvas):
     """Переключатель «24 часа / 7 дней»."""
 
-    def __init__(self, master, pal, fonts, scale, items, on_select, bg=None):
+    def __init__(self, master, pal, fonts, scale, items, on_select, bg=None, seg_width=92):
         super().__init__(
             master, height=round(32 * scale), highlightthickness=0, bd=0, bg=bg or pal.bg
         )
         self.pal, self.fonts, self.s = pal, fonts, scale
         self.items, self.on_select = items, on_select
         self.active = items[0][0]
-        self.seg_w = round(92 * scale)
+        self.seg_w = round(seg_width * scale)
         self.configure(width=self.seg_w * len(items))
         self.draw()
 

@@ -342,7 +342,8 @@ def _events_section(report: EventsReport | None) -> str:
 
 LANGUAGE_LINE = {
     "ru": "Отвечай по-русски.",
-    "uz": "Javobni o'zbek tilida, lotin alifbosida yoz. (Отвечай по-узбекски, латиницей.)",
+    "uk": "Відповідай українською мовою. (Отвечай по-украински.)",
+    "en": "Answer in English. (Отвечай по-английски.)",
 }
 
 AI_INSTRUCTION = """\

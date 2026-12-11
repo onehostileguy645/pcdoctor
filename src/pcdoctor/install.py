@@ -216,3 +216,12 @@ def _stop_installed_copies() -> None:
                 proc.wait(timeout=5)
             except psutil.Error:
                 pass
+
+
+def cleanup_temp_source() -> None:
+    """Если установку запустили из временной распаковки (%TEMP%\\pcdoctor-setup), убрать её
+    после выхода: 50 МБ во временной папке ни к чему."""
+    source = package_root()
+    temp = Path(os.environ.get("TEMP", "")) / "pcdoctor-setup"
+    if source is not None and temp.name and source.parent.resolve() == temp.resolve():
+        _remove_after_exit([source])

@@ -1,0 +1,417 @@
+{
+  "lang": "en",
+  "title": "pcdoctor — computer health",
+  "status": {
+    "ok": ["All good", "No problems found."],
+    "yellow": ["Needs attention", "There is something to check — details below. It is not urgent."],
+    "red": ["There is a problem", "Better deal with it soon. What to do is written below."],
+    "stale": ["No fresh data", "Watching has stopped. Close this page and start the panel again."],
+    "empty": ["No data yet", "The first check will appear in about a minute."],
+    "error": ["The panel is not responding", "The program seems to be closed. Start it again."]
+  },
+  "checked": "Last check: {ago}",
+  "ago": {"now": "just now", "min": "{n} min ago", "hour": "{n} h ago", "day": "{n} d ago"},
+  "level": {"ok": "normal", "yellow": "attention", "red": "problem"},
+  "sections": {
+    "now": "Now",
+    "charts": "How it changed",
+    "findings": "What was found",
+    "events": "Crashes Windows recorded in the last 7 days",
+    "report": "Help from AI"
+  },
+  "cards": {
+    "cpu": {
+      "title": "Processor",
+      "hint": "the computer's «brain»",
+      "load": "{v} % busy",
+      "temp_cpu": "Temperature {v} °C",
+      "temp_board": "About {v} °C inside the case",
+      "temp_board_note": "The program does not know the exact processor temperature: it only sees a sensor on the motherboard.",
+      "no_temp": "Temperature unknown",
+      "no_temp_note": "This computer does not report its temperature by itself — that is not a fault. To see it, the free program LibreHardwareMonitor is needed: ask whoever set up the computer.",
+      "throttled": "Working slower right now to avoid overheating"
+    },
+    "ram": {
+      "title": "Memory (RAM)",
+      "hint": "memory for open programs and tabs",
+      "value": "{v} % used",
+      "note": "Normal while under {y} %. If more — close unneeded programs and browser tabs."
+    },
+    "disk": {
+      "title": "Drive {mount}",
+      "system": "Windows is on it",
+      "hint": "space for files",
+      "value": "{gb} GB free ({v} %)",
+      "note": "Better keep more than {y} % free."
+    },
+    "disk_health": {
+      "title": "Drive health",
+      "hint": "the drive checks itself and reports the result",
+      "health": {"Healthy": "healthy", "Warning": "has warnings", "Unhealthy": "failing", "Unknown": "unknown"},
+      "wear": "wear {v} %"
+    },
+    "gpu": {
+      "title": "Graphics card",
+      "hint": "draws the picture on the screen",
+      "load": "{v} % busy",
+      "temp": "Temperature {v} °C",
+      "asleep": "Asleep to save battery — that is normal"
+    },
+    "uptime": {
+      "title": "Since restart",
+      "hint": "how many days since the computer was restarted",
+      "less_day": "Less than a day",
+      "note": "Restart at least once every {y} days: that installs updates and clears small glitches."
+    }
+  },
+  "charts": {
+    "periods": {"24h": "24 hours", "7d": "7 days"},
+    "legend": "Line — average, light band — peaks.",
+    "empty": "No data for this period yet. It is collected while the program is open or watching is on.",
+    "zone_yellow": "attention",
+    "zone_red": "problem",
+    "zone_limit": "limit",
+    "peak": "peak {v}",
+    "cpu_load": ["Processor load", "How much work the processor has. High load during games and video is normal."],
+    "cpu_temp": ["Processor temperature", "The «attention» and «problem» lines are worrying values when the computer is idle. «Limit» is the maximum according to the manufacturer."],
+    "board_temp": ["Temperature inside the case (approximate)", "A sensor on the motherboard, not in the processor: it shows overall heat."],
+    "ram": ["Memory in use", "If the line is often above «attention», the computer is short of memory."],
+    "disk_free": ["Free space on drives", "The lower the line, the less space."],
+    "gpu_load": ["Graphics card load", "High load in games is normal."]
+  },
+  "findings": {
+    "none": "Nothing found — all is well.",
+    "check": "What to check first:",
+    "evidence": "Details: {v}",
+    "past": "Happened this week and passed",
+    "past_item": "{title} — {times}, last time {when}"
+  },
+  "events": {
+    "hint": "Windows records crashes in its log. Here are only the important entries, in plain words.",
+    "none": "none",
+    "waiting": "The log has not been read yet — wait a minute.",
+    "error": "Could not read the Windows log.",
+    "item": "{subject} — {times}, last time {when}",
+    "categories": {
+      "unexpected_shutdown": ["Unexpected shutdowns and restarts", "The computer turned off or restarted by itself: power was lost, it froze or there was a blue screen."],
+      "bsod": ["Blue screens", "Windows stopped because of a serious error (usually a driver or hardware) and restarted."],
+      "whea": ["Hardware errors", "The processor or memory reported a hardware error. Many of them are an early sign of a failure."],
+      "gpu_tdr": ["Graphics card crashes", "The graphics card stopped responding, the screen flickered or went dark for a couple of seconds."],
+      "disk": ["Drive errors", "The drive could not read or write data. It is worth backing up important files."],
+      "app_crash": ["Program crashes", "A program closed unexpectedly or froze."]
+    }
+  },
+  "report": {
+    "hint": "The program will make a report about the computer without personal data. Paste it into a chat with an AI assistant (for example ChatGPT or Claude) — it will explain in plain words what to do.",
+    "button": "Copy report for AI",
+    "busy": "Making the report… about 10 seconds",
+    "done": "Copied! Open an AI chat, press Ctrl+V, then Enter.",
+    "manual": "Could not copy automatically. Click the text below, then Ctrl+A and Ctrl+C.",
+    "failed": "Could not make the report. Try again in a minute."
+  },
+  "plural": {
+    "times": {"one": "{n} time", "few": "{n} times", "many": "{n} times", "other": "{n} times"},
+    "days": {"one": "{n} day", "few": "{n} days", "many": "{n} days", "other": "{n} days"}
+  },
+  "footer": "The panel works only on this computer and changes nothing by itself — it only watches and advises.",
+  "app": {
+    "name": "pcdoctor",
+    "subtitle": "computer health",
+    "tabs": {"overview": "Overview", "history": "History", "journal": "Log", "help": "Help"},
+    "live": "live",
+    "paused": "paused",
+    "stale": ["Watching has stopped", "Close the app and open it again."],
+    "empty": ["First check…", "The result will appear here in a minute. The readings below are already live."],
+    "cpu": {"title": "Processor", "caption": "busy", "temp": "temperature {v} °C", "board": "inside the case ≈ {v} °C", "no_temp": "temperature unknown", "throttled": "slowing down because of heat"},
+    "ram": {"title": "Memory", "caption": "used", "detail": "{used} of {total} GB"},
+    "gpu": {"title": "Graphics card", "caption": "busy", "asleep": "asleep (saving power)", "none": "no data", "temp": "{v} °C"},
+    "disks": {"title": "Drive space", "free": "{gb} GB free", "system": "Windows"},
+    "health": {"title": "Drive health", "unknown": "not checked yet", "wear": "wear {v} %"},
+    "uptime": {"title": "Since restart"},
+    "findings": {"title": "What was found", "steps": "What to do", "more": "more", "less": "less", "details": "Details for a technician: {v}"},
+    "history": {"title": "How it changed", "hint": "Line — average, light band — peaks. Point with the mouse to see a value."},
+    "journal": {"title": "Windows log for 7 days", "past": "Happened and passed"},
+    "report": {
+      "button": "Report for AI",
+      "busy": "Collecting…",
+      "done": "Copied ✓",
+      "failed": "Did not work",
+      "tip": "Copy a report about the computer without personal data — paste it into an AI chat (Ctrl+V) and it will explain what to do.",
+      "manual_title": "Report for AI",
+      "manual": "Could not copy automatically. Select the text (Ctrl+A) and copy it (Ctrl+C).",
+      "dialog_title": "Report copied",
+      "dialog_text": "The report about the computer is on the clipboard, with no personal data in it.\n\n1. Open a chat with an AI assistant — buttons below.\n2. Click the message box, then press Ctrl+V.\n3. Press Enter. The AI will explain in plain words what to do.",
+      "close": "Close"
+    },
+    "footer": "Works only on this computer. Changes nothing and sends nothing anywhere — it only watches and advises.",
+    "already": "pcdoctor is already open.",
+    "background": {
+      "title": "Background watching",
+      "on": "On: pcdoctor starts by itself when you sign in to Windows and waits in the icon next to the clock.",
+      "off": "Off: pcdoctor works while it is open or hidden in the icon next to the clock. After a restart you need to open it yourself.",
+      "enable": "Turn on",
+      "disable": "Turn off",
+      "confirm_title": "Background watching",
+      "confirm": "pcdoctor will start by itself when you sign in to Windows and quietly wait in the icon next to the clock, recording the computer's state once a minute. It changes nothing and sends nothing anywhere.\n\nTurn it on?",
+      "failed": "Did not work: {e}"
+    },
+    "theme": {"label": "Dark theme"},
+    "tray": {
+      "open": "Open pcdoctor",
+      "quit": "Quit",
+      "tooltip": "pcdoctor — {status}",
+      "hint_title": "pcdoctor keeps watching the computer",
+      "hint": "It is here, next to the clock. Click the icon to open the window. To close it completely — right click → «Quit».",
+      "problem_title": "pcdoctor: there is a problem",
+      "problem": "Open pcdoctor to see what to do."
+    },
+    "language": {"label": "Language", "updating": "The findings will update in a few seconds."},
+    "actions": {
+      "taskmgr": "Open Task Manager",
+      "storage": "Open «Storage» in Settings",
+      "update": "Open Windows Update"
+    },
+    "info": {
+      "status": "The overall verdict about the computer. Green — all good. Yellow — worth checking, but not urgent. Red — better deal with it soon. «Live» means the numbers below update every second.",
+      "cpu": "The processor is the main chip of the computer, its «brain»: it runs every program. «12 % busy» is how much of its power it is using right now. High load in games and video is normal. A hot processor with no load is a sign of dust or poor cooling.",
+      "ram": "Memory (RAM) is fast memory for the programs and tabs that are open now. It is not where files are kept: it is cleared when the computer turns off. If it is constantly more than 85 % used, the computer becomes slow.",
+      "gpu": "The graphics card draws everything you see on the screen: windows, video, games. Many laptops have two: a simple built-in one and a powerful separate one (for example NVIDIA). The powerful one «sleeps» when it is not needed — that saves battery.",
+      "disks": "A drive is where files, programs and Windows itself are kept. Letters C:, D: are the names of drive parts. Windows usually lives on C:: it needs free space for updates, better more than 15 %. The bar shows how much space is already used.",
+      "health": "Drives watch their own health and report to Windows: «healthy», «has warnings» or «failing». Wear is how much of its expected life the drive has already used. SSD is a fast drive with no moving parts, HDD is a classic hard drive.",
+      "uptime": "How long the computer has been running without a restart. A normal «Shut down» in Windows often does not count as a restart because Fast Startup is on. A restart (Start → Power → Restart) installs updates and clears small glitches.",
+      "findings": "What pcdoctor noticed in the readings and the Windows log. Click an item to see the steps, starting with the simplest and safest.",
+      "background": "If turned on, pcdoctor starts by itself when you sign in to Windows and quietly waits in the icon next to the clock. That way the history is always recorded and pcdoctor can warn you about a problem.",
+      "report": "Collects a description of the computer and the problems found — without your name, passwords or other personal data — and copies it. Paste it into a chat with an AI assistant (ChatGPT, Claude, Gemini): it will explain in plain words what to do.",
+      "history": "Charts for a day and a week. The line is the average, the light band behind it shows the highest values. Dashed lines are the «attention» and «problem» limits.",
+      "journal": "Windows itself records crashes: blue screens, sudden shutdowns, drive and program errors. pcdoctor reads only the important entries and retells them in plain words. Click a line with crashes to see the details."
+    },
+    "help": {
+      "title": "Help",
+      "faq": "Common questions",
+      "glossary": "Glossary",
+      "items": [
+        ["What is pcdoctor?", "A program that watches the state of the computer and explains it in plain words. It changes nothing, cleans nothing and sends nothing anywhere — it only looks and advises."],
+        ["What do the colours mean?", "Green — all good. Yellow — worth checking, but not urgent. Red — better deal with it soon. There is always a word next to the colour, so you do not have to tell colours apart."],
+        ["A problem was found. What do I do?", "On the «Overview» tab click the item under «What was found»: it lists the steps, starting with the safest. If it is unclear, press «Report for AI» and paste it into a chat with an AI assistant."],
+        ["The computer is slow. What should I check?", "Look at «Overview»: if memory is more than 85 % used — close unneeded programs and tabs; if drive C: is almost full — free some space; if the processor is hot — check that the air vents are not blocked. A restart often helps too."],
+        ["Where is pcdoctor when the window is closed?", "The X button does not close pcdoctor, it hides it in the icon next to the clock (bottom right). Click the icon to open the window. If you do not see the icon, click the «^» arrow next to the clock. To close it completely — right click the icon → «Quit»."],
+        ["Why is the temperature unknown?", "Many computers do not report their temperature by themselves — that is not a fault. Overheating will still be noticed: Windows slows down when it gets hot, and pcdoctor sees that."],
+        ["How do I send the report to an AI?", "Press «Report for AI» at the top of the window and wait about 10 seconds. A window with ChatGPT, Claude and Gemini buttons opens — pick any, click the message box, then press Ctrl+V and Enter. There is no name, password or personal data in the report."],
+        ["How do I remove pcdoctor?", "Start → Settings → Apps → Installed apps → pcdoctor → Uninstall. The watching history stays unless you tick that it should be deleted too."]
+      ],
+      "terms": [
+        ["Processor (CPU)", "The computer's «brain»: it runs every program. The percentage shows how busy it is right now."],
+        ["Memory (RAM)", "Fast memory for open programs and tabs. It is cleared when the computer turns off. When it runs short, the computer slows down."],
+        ["Graphics card (GPU)", "Draws the picture on the screen. Laptops often have two: a built-in one for everyday work and a powerful one for games."],
+        ["Drive, SSD, HDD", "Where files, programs and Windows are kept. SSD is a fast modern drive, HDD is a slower hard drive."],
+        ["Overheating and throttling", "When the computer gets very hot, it slows itself down to cool off (that is throttling). That is why games and programs lag."],
+        ["Blue screen", "An emergency stop of Windows because of a serious error, after which the computer restarts. Usually a driver or a faulty part is to blame."],
+        ["Driver", "A small program through which Windows controls a device: graphics card, printer, sound."],
+        ["Restart", "Start → Power → Restart. Fully restarts Windows, installs updates and clears small glitches."],
+        ["Task Manager", "A Windows window that shows which programs use what. Opens with Ctrl+Shift+Esc."],
+        ["Notification area", "The icons at the bottom right, next to the clock. pcdoctor lives there when the window is closed."],
+        ["AI assistant", "A chat program like ChatGPT, Claude or Gemini that answers questions in everyday language."],
+        ["LibreHardwareMonitor", "A free program that can read the exact temperature. pcdoctor works without it too."]
+      ]
+    }
+  },
+  "rules": {
+    "gb": "GB",
+    "days": "days",
+    "period": "in the last {days} days",
+    "period_cap": "In the last {days} days",
+    "spec": "specification",
+    "gpu": "Graphics card",
+    "decimal": ".",
+    "cooling": {
+      "laptop": [
+        "Put the laptop on a hard, flat surface: not on a bed, blanket or your lap",
+        "Check that the air vents (underneath and on the sides) are not blocked",
+        "If it keeps happening, take the laptop to a service centre to clean out the dust"
+      ],
+      "desktop": [
+        "Check that the computer case is not pushed against a wall, next to a radiator or inside a closed cabinet: it needs air",
+        "Listen whether the fans are spinning (a quiet hum from the case is normal)",
+        "If it keeps happening, take the computer case to a service centre to clean out the dust"
+      ],
+      "any": [
+        "Check that the air vents on the computer are not blocked",
+        "Do not put the computer on something soft or next to a radiator",
+        "If it keeps happening, take the computer to a service centre to clean out the dust"
+      ]
+    },
+    "power": {
+      "laptop": ["Check the charger and the socket", "Remember whether the battery ran down to zero"],
+      "desktop": ["Check that the plug sits firmly in the socket and the extension lead or power strip does not switch off", "Remember whether the lights flickered at home"],
+      "any": ["Check the power: socket, extension lead, charger", "Remember whether the lights flickered or the battery ran out"]
+    },
+    "device": {"laptop": "the laptop", "other": "the computer"},
+    "backup": "Back up important files (photos, documents) to a USB stick or the cloud",
+    "cpu_temp_idle": {
+      "title": "The processor is hot although the computer is doing almost nothing",
+      "text": "The processor is at {avg} °C with about {load} % load. Its limit is {tj} °C. With no load it should be noticeably cooler: it looks like the cooling cannot keep up or something is running in the background.",
+      "steps": ["Open Task Manager (Ctrl+Shift+Esc) and see which program is using the processor"],
+      "evidence": "temperature over {win} min: {lo}–{hi} °C, average load {load} %, limit {tj} °C ({source})"
+    },
+    "cpu_temp_load": {
+      "title": "Under load the processor runs at its temperature limit",
+      "text": "While the computer is busy, the processor stays at {lo}–{hi} °C with a limit of {tj} °C. This is not a fault: at the limit the processor slows itself down. But there is almost no cooling headroom left."
+    },
+    "throttling": {
+      "title": "The computer is slowing down because of overheating",
+      "text": "In the last {win} min Windows limited the speed {n} times to reduce heat (down to {low} % of normal). That is why programs and games may lag.",
+      "evidence": "the «% Passive Limit» counter dropped to {low} % in {n} of {total} samples"
+    },
+    "gpu_temp": {
+      "title": "The graphics card runs at its temperature limit",
+      "text": "{name} stays at {lo}–{hi} °C, and its own limit is {limit} °C. Above that it slows down and games start to lag.",
+      "steps": ["Close the game or program that loads the graphics card and let {device} cool down"],
+      "evidence": "temperature over the window {lo}–{hi} °C, limit {limit} °C (NVML)"
+    },
+    "ram": {
+      "title": "Not enough memory (RAM)",
+      "text": "For the last {win} min memory was {avg} % used on average. When it runs short, Windows moves data to the drive and everything slows down.",
+      "steps": [
+        "Close unneeded programs and browser tabs",
+        "In Task Manager (Ctrl+Shift+Esc), on the «Processes» tab, sort by the «Memory» column and see what uses the most",
+        "Restart the computer"
+      ],
+      "evidence": "average use over {win} min: {avg} %"
+    },
+    "disk_free": {
+      "title": "Low space on drive {mount}",
+      "text": "Drive {mount} has {free} free ({pct} %). ",
+      "system": "This is the system drive: without free space Windows cannot update and the computer slows down.",
+      "other": "Soon there will be nowhere to save files.",
+      "steps": [
+        "Empty the Recycle Bin",
+        "Delete what you do not need from the «Downloads» folder",
+        "Start → Settings → System → Storage: Windows shows what takes up space there and offers to delete temporary files"
+      ],
+      "evidence": "{pct} % free"
+    },
+    "disk_health": {
+      "title": "Windows thinks something is wrong with drive {name}",
+      "text": "The drive itself reported a problem. The data on it may be at risk.",
+      "steps": ["Show the computer to a technician: the drive may need replacing"],
+      "evidence": "drive status according to Windows: {health}"
+    },
+    "disk_wear": {
+      "title": "Drive {name} is heavily worn",
+      "text": "The drive has used {wear} % of its expected life. At 100 % it may start losing data.",
+      "steps": ["Plan to replace the drive"],
+      "evidence": "wear {wear} % according to the drive"
+    },
+    "disk_temp": {
+      "title": "Drive {name} is overheating",
+      "text": "The drive temperature is {temp} °C, its own limit is {limit} °C.",
+      "evidence": "{temp} °C of {limit} °C"
+    },
+    "disk_errors": {
+      "title": "Drive {name} could not read some data",
+      "text": "The drive reported {n} uncorrectable read errors. This happens before a drive fails.",
+      "steps": ["Show the computer to a technician"],
+      "evidence": "uncorrectable read errors: {n}"
+    },
+    "uptime": {
+      "title": "The computer has not been restarted for a long time",
+      "text": "The computer has been running without a restart for {days} days. A normal shutdown with Windows «Fast Startup» on does not count as a restart. Because of that small glitches pile up and updates are not installed.",
+      "steps": ["Click Start → Power → Restart"],
+      "evidence": "{days} days without a restart"
+    },
+    "bsod": {
+      "title": "There were blue screens",
+      "text": "{period} Windows crashed {n} times. Usually the cause is a driver or faulty hardware.",
+      "steps": [
+        "Remember what you installed before the first crash (a program, driver or update)",
+        "Update Windows and drivers through Windows Update",
+        "If the crashes continue — show the computer to a technician and give them the error code"
+      ]
+    },
+    "unexpected": {
+      "title": "The computer turned off by itself",
+      "text": "{period} the computer turned off or restarted {n} times without being told to: power was lost, it froze or there was a blue screen.",
+      "evidence": "unexpected shutdowns: {n}"
+    },
+    "whea": {
+      "title": "The hardware is reporting errors",
+      "text": "The processor, memory or their connections reported hardware errors ",
+      "fatal": "— including uncorrectable ones.",
+      "corrected": "— so far corrected ones.",
+      "steps": ["Show the computer to a technician: memory and processor need checking"],
+      "evidence": "uncorrectable: {fatal}, corrected: {corrected}"
+    },
+    "gpu_tdr": {
+      "title": "The graphics card stopped responding",
+      "text": "{period} Windows restarted the graphics driver {n} times: the screen flickered or went dark for a couple of seconds.",
+      "steps": ["Update the graphics driver from the {maker} maker's website"],
+      "maker_laptop": "laptop",
+      "maker_other": "graphics card",
+      "evidence": "graphics card crashes: {n}"
+    },
+    "disk_events": {
+      "title": "There were drive errors",
+      "text": "The drive could not read or write data",
+      "serious": ", and Windows found damage in the files.",
+      "plain": ".",
+      "steps": ["If the errors continue — show the computer to a technician"]
+    },
+    "app_crash": {
+      "title": "{app} crashes often",
+      "text": "{period} it closed with an error or froze {n} times.",
+      "steps": ["Update this program", "If that does not help — reinstall it"]
+    }
+  },
+  "setup": {
+    "title": "pcdoctor setup",
+    "head": "Install pcdoctor",
+    "body": "pcdoctor watches the health of the computer and explains in plain words what is wrong. It changes nothing in the system and sends no data anywhere.\n\nIt is installed for you only, no administrator rights needed.",
+    "update": "pcdoctor is already installed — it will be updated to this version.",
+    "desktop": "Desktop shortcut",
+    "autostart": "Watch in the background after signing in to Windows (recommended)",
+    "autostart_hint": "pcdoctor will start by itself when you sign in to Windows and quietly wait in the icon next to the clock, recording the computer's state once a minute. That way the history is complete and it can warn you about a problem.",
+    "install": "Install",
+    "copy": "Copying files…",
+    "shortcuts": "Creating shortcuts…",
+    "register": "Adding to the list of apps…",
+    "autostart_step": "Turning on background watching…",
+    "done_head": "Done!",
+    "done_body": "pcdoctor is installed. It is in the Start menu{desktop}.",
+    "done_desktop": " and on the desktop",
+    "open": "Open pcdoctor",
+    "failed": "Could not install: {e}\nClose pcdoctor if it is open and try again.",
+    "u_title": "Remove pcdoctor",
+    "u_head": "Remove pcdoctor?",
+    "u_body": "The program, its shortcuts and background watching will be removed.",
+    "u_data": "Also delete the watching history",
+    "u_button": "Remove",
+    "u_done": "pcdoctor has been removed. You can close this window."
+  },
+  "event_subjects": {
+    "unexpected": "the computer shut down incorrectly",
+    "tdr": "the graphics card stopped responding, driver restarted",
+    "bsod": "blue screen",
+    "bsod_code": "blue screen, error code {code}",
+    "whea_fatal": "uncorrectable error: {part}",
+    "whea_corrected": "corrected error: {part}",
+    "app_error": "{app} — closed with an error",
+    "app_hang": "{app} — froze and was closed",
+    "disk_suffix": " (drive {n})",
+    "parts": {
+      "оборудование": "hardware",
+      "процессор": "processor",
+      "процессор (AMD)": "processor (AMD)",
+      "память": "memory",
+      "шина PCI Express": "PCI Express bus"
+    },
+    "disk": {
+      "сбойный участок на диске": "bad area on the drive",
+      "ошибка контроллера диска": "drive controller error",
+      "ошибка чтения или записи данных на диск": "error reading or writing data on the drive",
+      "диск ответил не сразу, операцию пришлось повторить": "the drive did not respond at once, the operation had to be retried",
+      "контроллер диска сброшен из-за зависания": "drive controller reset because it froze",
+      "повреждена файловая система": "file system is damaged",
+      "том нужно проверить на ошибки (chkdsk)": "the volume needs an error check (chkdsk)"
+    }
+  }
+}

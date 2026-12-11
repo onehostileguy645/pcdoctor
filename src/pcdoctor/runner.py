@@ -93,6 +93,8 @@ class Runner:
         self.spec_tjmax = (spec.tjmax, spec.source) if spec else None
         self.active: dict[str, str] = {}  # rule_id -> severity
         self.next_disk = self.next_events = self.next_maintain = 0.0
+        self._wake = threading.Event()  # «пересчитай находки сейчас» (сменили язык)
+        self._stopping = False
 
     def step(self, now: float | None = None) -> list[Finding]:
         now = time.time() if now is None else now
@@ -107,10 +109,21 @@ class Runner:
         self.ctx.gpu_names.update(tick.gpu_names)
         self.ctx.uptime_days = (now - psutil.boot_time()) / 86400
         self._slow_checks(now)
-
-        findings = evaluate(self.history, self.ctx, self.rules, now)
+        findings = self.refresh_findings(now)
         self._report_changes(findings, now)
-        # Для панели: она сама ничего не замеряет и не вычисляет, только читает.
+        return findings
+
+    def refresh_findings(self, now: float | None = None) -> list[Finding]:
+        """Пересчитать находки на текущем языке и записать их для окна (без нового замера)."""
+        from pcdoctor.i18n import current_language
+
+        now = time.time() if now is None else now
+        try:
+            self.ctx.lang = current_language()
+        except Exception:
+            log.exception("Язык не определён, оставляю прежний")
+        findings = evaluate(self.history, self.ctx, self.rules, now)
+        # Для окна: оно само ничего не замеряет и не вычисляет, только читает.
         self.history.set_state("findings", int(now), [asdict(f) for f in findings])
         self.history.set_state(
             "context",
@@ -119,12 +132,18 @@ class Runner:
                 "tjmax": self.ctx.tjmax,
                 "tjmax_source": self.ctx.tjmax_source,
                 "gpu_names": self.ctx.gpu_names,
+                "gpu_limits": self.ctx.gpu_limits,
                 "system_drive": self.ctx.system_drive,
                 "form": self.ctx.form,
                 "interval": self.interval,
+                "lang": self.ctx.lang,
             },
         )
         return findings
+
+    def wake(self) -> None:
+        """Из другого потока: пересчитать находки как можно скорее (или выйти из loop)."""
+        self._wake.set()
 
     def _slow_checks(self, now: float) -> None:
         if now >= self.next_disk:
@@ -169,15 +188,24 @@ class Runner:
         ticks = 0
         next_at = time.monotonic()
         while not stop.is_set():
-            try:
-                self.step()
-            except Exception:
-                log.exception("Сбой в фоновом цикле, продолжаю")
-            ticks += 1
-            if max_ticks is not None and ticks >= max_ticks:
-                break
-            next_at += self.interval
-            stop.wait(max(0.0, next_at - time.monotonic()))
+            if time.monotonic() >= next_at:
+                try:
+                    self.step()
+                except Exception:
+                    log.exception("Сбой в фоновом цикле, продолжаю")
+                ticks += 1
+                if max_ticks is not None and ticks >= max_ticks:
+                    break
+                next_at += self.interval
+            # Ждём следующего замера; wake() будит раньше — пересчитать находки или выйти.
+            if self._wake.wait(max(0.0, next_at - time.monotonic())):
+                self._wake.clear()
+                if stop.is_set():
+                    break
+                try:
+                    self.refresh_findings()
+                except Exception:
+                    log.exception("Находки не пересчитаны")
 
     def close(self) -> None:
         self.sampler.close()

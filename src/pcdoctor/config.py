@@ -24,7 +24,7 @@ def default_config_path() -> Path:
 
 @dataclass
 class Config:
-    language: str = ""  # "ru" или "uz"; пусто — спросить при первом запуске
+    language: str = ""  # "ru", "uk" или "en"; обычно язык выбирают в окне (settings.json)
     log_level: str = "INFO"
     log_max_bytes: int = 1_000_000
     log_backup_count: int = 3

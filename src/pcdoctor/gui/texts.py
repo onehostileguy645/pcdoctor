@@ -2,19 +2,18 @@
 
 from __future__ import annotations
 
-import json
 import time
-from importlib import resources
+
+from pcdoctor import i18n
+
+_DECIMAL = [","]  # разделитель дробной части текущего языка (в английском — точка)
 
 
 class Texts:
     def __init__(self, lang: str = "ru") -> None:
-        folder = resources.files("pcdoctor") / "web" / "i18n"
-        path = folder / f"{lang}.json"
-        if not path.is_file():
-            path = folder / "ru.json"
-        self.data = json.loads(path.read_text(encoding="utf-8"))
-        self.lang = self.data.get("lang", "ru")
+        self.lang = lang if lang in i18n.LANGS else "ru"
+        self.data = i18n.load(self.lang)
+        _DECIMAL[0] = self.data.get("rules", {}).get("decimal", ",")
 
     def raw(self, key: str):
         node = self.data
@@ -43,14 +42,11 @@ class Texts:
         forms = self.raw(f"plural.{kind}")
         if not isinstance(forms, dict):
             return str(n)
-        n10, n100 = n % 10, n % 100
-        if n10 == 1 and n100 != 11:
-            form = "one"
-        elif 2 <= n10 <= 4 and not 12 <= n100 <= 14:
-            form = "few"
-        else:
-            form = "many"
+        form = i18n.plural_form(self.lang, n)
         return str(forms.get(form, forms.get("other", "{n}"))).replace("{n}", str(n))
+
+    def subject(self, text: str) -> str:
+        return i18n.translate_subject(text, self.lang)
 
     def ago(self, ts: float | None, now: float | None = None) -> str:
         if ts is None:
@@ -68,4 +64,4 @@ class Texts:
 def num(value: float | None, digits: int = 0) -> str:
     if value is None:
         return "—"
-    return f"{value:.{digits}f}".replace(".", ",")
+    return f"{value:.{digits}f}".replace(".", _DECIMAL[0])

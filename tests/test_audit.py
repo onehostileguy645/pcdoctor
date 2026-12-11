@@ -210,14 +210,14 @@ def test_portable_build_has_no_dev_packages():
 
 
 def test_launchers_explain_unextracted_zip():
-    """Запуск .cmd прямо из zip: Python рядом нет — запускалка просит распаковать архив."""
+    """Запуск .cmd прямо из zip: Python рядом нет — запускалка ищет архив или объясняет."""
     import importlib.util
 
     spec = importlib.util.spec_from_file_location("build", SRC.parents[1] / "tools" / "build.py")
     build = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(build)
     for launcher in (build.LAUNCH_SETUP, build.LAUNCH_APP):
-        check = launcher.index(r'if exist "%~dp0python\pythonw.exe" goto ok')
-        assert check < launcher.index("start ")
-        assert "распакуйте архив" in launcher and "chcp 65001" in launcher
-        assert "\r\n" in launcher
+        assert launcher.index("pythonw.exe") < launcher.index("start ")
+        assert "Спочатку розпакуйте" in launcher and "Сначала распакуйте" in launcher
+        assert "chcp 65001" in launcher and "\r\n" in launcher
+    assert "tar.exe" in build.LAUNCH_SETUP and "Telegram Desktop" in build.LAUNCH_SETUP

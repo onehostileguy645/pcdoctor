@@ -6,12 +6,16 @@
 
 from __future__ import annotations
 
+import logging
+
 import psutil
 
 from pcdoctor import metrics as m
-from pcdoctor.findings import RED, YELLOW, Finding
+from pcdoctor.findings import RED, YELLOW, Finding, title_for
 from pcdoctor.history import History
 from pcdoctor.rules_config import RulesConfig
+
+log = logging.getLogger(__name__)
 
 STALE_AFTER = 5 * 60  # последний замер старше — «нет свежих данных»
 PERIODS = {"24h": (24 * 3600, 300), "7d": (7 * 24 * 3600, 3600)}  # окно, шаг точки
@@ -206,14 +210,79 @@ def build_series(h: History, rules: RulesConfig, period: str, now: float) -> dic
             "charts": charts}  # fmt: skip
 
 
-def build_findings(h: History, now: float) -> dict:
+def local_findings(h: History, rules: RulesConfig, now: float, lang: str) -> list[dict]:
+    """Посчитать находки здесь же, на нужном языке, из истории и сохранённого состояния.
+    Нужно, когда фоновое наблюдение записало их на другом языке (человек сменил язык)."""
+    from dataclasses import asdict
+    from datetime import datetime
+
+    from pcdoctor.events import EventGroup, EventsReport
+    from pcdoctor.findings import Context, evaluate
+    from pcdoctor.sources.base import DiskHealth
+
+    ctx_state = (h.get_state("context") or (0, {}))[1]
+    health = (h.get_state("disk_health") or (0, None))[1]
+    events = None
+    ev = (h.get_state("events") or (0, None))[1]
+    if ev:
+        events = EventsReport(
+            days=ev.get("days", 7),
+            since=datetime.fromisoformat(ev["since"]),
+            groups=[
+                EventGroup(
+                    g["category"],
+                    g["subject"],
+                    g["count"],
+                    datetime.fromisoformat(g["first"]),
+                    datetime.fromisoformat(g["last"]),
+                    g.get("sources", []),
+                    g.get("example", ""),
+                )  # fmt: skip
+                for g in ev.get("groups", [])
+            ],
+            dumps={},
+            error=ev.get("error"),
+        )
+    try:
+        uptime = (now - psutil.boot_time()) / 86400
+    except (psutil.Error, OSError):
+        uptime = None
+    ctx = Context(
+        tjmax=ctx_state.get("tjmax"),
+        tjmax_source=ctx_state.get("tjmax_source"),
+        gpu_limits=ctx_state.get("gpu_limits", {}),
+        gpu_names=ctx_state.get("gpu_names", {}),
+        system_drive=ctx_state.get("system_drive", "C:"),
+        form=ctx_state.get("form"),
+        uptime_days=uptime,
+        disk_health=[DiskHealth(**d) for d in health] if health else None,
+        events=events,
+        lang=lang,
+    )
+    return [asdict(f) for f in evaluate(h, ctx, rules, now)]
+
+
+def build_findings(
+    h: History, now: float, rules: RulesConfig | None = None, lang: str | None = None
+) -> dict:
     from pcdoctor.report import past_findings
 
     state = h.get_state("findings")
     current = state[1] if state else []
+    ctx_lang = ((h.get_state("context") or (0, {}))[1]).get("lang", "ru")
+    if state and rules is not None and lang and lang != ctx_lang:
+        try:
+            current = local_findings(h, rules, now, lang)
+        except Exception:
+            log.exception("Находки на другом языке не пересчитаны")
     as_findings = [Finding(**f) for f in current]
     past = [
-        {"title": p.title, "severity": p.worst, "times": p.times, "last": p.last.timestamp()}
+        {
+            "title": (title_for(p.rule_id, lang) if lang else None) or p.title,
+            "severity": p.worst,
+            "times": p.times,
+            "last": p.last.timestamp(),
+        }
         for p in past_findings(h, now, as_findings)
     ]
     return {"updated": state[0] if state else None, "current": current, "past": past}

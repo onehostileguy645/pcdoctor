@@ -38,7 +38,7 @@ log = logging.getLogger(__name__)
 
 HOST = "127.0.0.1"
 DEFAULT_PORT = 8765
-LANGUAGES = ("ru",)  # новый язык: добавить web/i18n/<код>.json и код сюда
+LANGUAGES = ("ru", "uk", "en")  # новый язык: добавить web/i18n/<код>.json и код сюда
 
 WEB = resources.files("pcdoctor") / "web"
 # FastAPI умеет отправлять телеметрию (OpenTelemetry), если её включить переменной среды.

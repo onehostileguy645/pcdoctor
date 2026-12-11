@@ -232,7 +232,8 @@ def test_sections_in_order_and_instruction_last():
 
 
 def test_uzbek_language_line():
-    assert "o'zbek" in render(leaky_data(language="uz"))
+    assert "українською" in render(leaky_data(language="uk"))
+    assert "Answer in English" in render(leaky_data(language="en"))
 
 
 def test_instruction_forbids_data_loss_without_warning():
