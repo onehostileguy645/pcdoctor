@@ -632,8 +632,13 @@ class Chart(Box):
         p, f, px = self.pal, self.fonts, self.px
         pad = px(18)
         h = self.fixed_height
-        y = self.text(pad, pad, self.title, f.heading(11))
-        y = self.text(pad, y + px(2), self.hint, f.small(9), fill=p.muted, width=w - 2 * pad)
+        item = self.create_text(pad, pad, text=self.title, font=f.heading(11), fill=p.text,
+                                anchor="nw")  # fmt: skip
+        box = self.bbox(item)
+        if self.hint:
+            info_icon(self, box[2] + px(8), (box[1] + box[3]) / 2, self.hint)
+        y = self.text(pad, box[3] + px(2), self.hint, f.small(9), fill=p.muted,
+                      width=w - 2 * pad)  # fmt: skip
         c = self.chart
         lines = (c or {}).get("lines", [])
         if len(lines) > 1:

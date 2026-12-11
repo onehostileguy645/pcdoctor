@@ -284,11 +284,12 @@ def fake_system(tmp_path, monkeypatch):
     monkeypatch.setattr(install, "winreg", reg)
     removed: list = []
     monkeypatch.setattr(install, "_remove_after_exit", lambda folders: removed.extend(folders))
-    monkeypatch.setattr(install, "_stop_installed_copies", lambda: None)
+    stopped: list = []
+    monkeypatch.setattr(install, "_stop_installed_copies", lambda: stopped.append(1))
     import pcdoctor.autostart
 
     monkeypatch.setattr(pcdoctor.autostart, "is_enabled", lambda: False)
-    return {"links": links, "reg": reg, "removed": removed, "desk": desk}
+    return {"links": links, "reg": reg, "removed": removed, "desk": desk, "stopped": stopped}
 
 
 def test_install_and_uninstall(fake_system):
@@ -304,8 +305,11 @@ def test_install_and_uninstall(fake_system):
     assert entry["DisplayName"] == "pcdoctor"
     assert entry["UninstallString"].endswith("-m pcdoctor uninstall")
 
+    before = len(fake_system["stopped"])
     install.install(install.Options(desktop=False))  # повторная установка = обновление
     assert install.is_installed()
+    # Обновление сначала закрывает работающий pcdoctor, иначе его файлы заняты.
+    assert len(fake_system["stopped"]) > before
 
     install.uninstall(remove_data=False)
     assert install.UNINSTALL_KEY not in fake_system["reg"].keys

@@ -11,7 +11,7 @@ from typing import Protocol
 
 from pcdoctor import metrics as m
 from pcdoctor.events import APP_CRASH, BSOD, DISK, GPU_TDR, UNEXPECTED, WHEA, EventsReport
-from pcdoctor.i18n import LANGS, translate_subject
+from pcdoctor.i18n import LANGS, plural_form, translate_subject
 from pcdoctor.i18n import load as load_texts
 from pcdoctor.rules_config import RulesConfig
 from pcdoctor.sources.base import DiskHealth
@@ -85,6 +85,11 @@ class _T:
     def subject(self, text: str) -> str:
         """Название события Windows на языке находок."""
         return translate_subject(text, self.lang)
+
+    def times(self, n: int) -> str:
+        """«1 раз», «3 рази», «5 times» — с правильным окончанием."""
+        forms = load_texts(self.lang)["plural"]["times"]
+        return forms[plural_form(self.lang, n)].format(n=n)
 
     def number(self, value: float, digits: int = 1) -> str:
         return f"{value:.{digits}f}".replace(".", self.d["decimal"])
@@ -241,7 +246,7 @@ def _throttling(h, ctx: Context, cfg: RulesConfig, now: float) -> list[Finding]:
             "throttling",
             severity,
             tx("throttling", "title"),
-            tx("throttling", "text", win=_n(window), n=len(limited), low=low),
+            tx("throttling", "text", win=_n(window), times=tx.times(len(limited)), low=low),
             cooling_checks(ctx),
             tx("throttling", "evidence", low=low, n=len(limited), total=len(values)),
         )
@@ -456,7 +461,7 @@ def _events(h, ctx: Context, cfg: RulesConfig, now: float) -> list[Finding]:
                 "events:bsod",
                 RED,
                 tx("bsod", "title"),
-                tx("bsod", "text", period=period, n=n),
+                tx("bsod", "text", period=period, times=tx.times(n)),
                 tx.steps("bsod"),
                 codes,
             )
@@ -467,7 +472,7 @@ def _events(h, ctx: Context, cfg: RulesConfig, now: float) -> list[Finding]:
                 "events:unexpected",
                 RED if n >= cfg.get("events", "unexpected_red") else YELLOW,
                 tx("unexpected", "title"),
-                tx("unexpected", "text", period=period, n=n),
+                tx("unexpected", "text", period=period, times=tx.times(n)),
                 [*power_checks(ctx), *cooling_checks(ctx)[:1]],
                 tx("unexpected", "evidence", n=n),
             )
@@ -494,7 +499,7 @@ def _events(h, ctx: Context, cfg: RulesConfig, now: float) -> list[Finding]:
                 "events:gpu",
                 RED if n >= cfg.get("events", "tdr_red") else YELLOW,
                 tx("gpu_tdr", "title"),
-                tx("gpu_tdr", "text", period=period, n=n),
+                tx("gpu_tdr", "text", period=period, times=tx.times(n)),
                 [*tx.steps("gpu_tdr", maker=maker), *cooling_checks(ctx)[:1]],
                 tx("gpu_tdr", "evidence", n=n),
             )
@@ -520,7 +525,7 @@ def _events(h, ctx: Context, cfg: RulesConfig, now: float) -> list[Finding]:
                     f"events:app:{app}",
                     YELLOW,
                     tx("app_crash", "title", app=app),
-                    tx("app_crash", "text", period=period, n=g.count),
+                    tx("app_crash", "text", period=period, times=tx.times(g.count)),
                     tx.steps("app_crash"),
                     f"{tx.subject(g.subject)}: {g.count}",
                 )

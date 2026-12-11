@@ -280,7 +280,11 @@ class EventBox(Box):
             font=f.body(10),
             fill=p.text if c["total"] else p.faint,
         )
-        y = self.text(x, pad, title, f.heading(11), width=w - x - pad - px(90))
+        item = self.create_text(x, pad, text=title, font=f.heading(11), fill=p.text, anchor="nw",
+                                width=w - x - pad - px(120))  # fmt: skip
+        box = self.bbox(item)
+        y = box[3]
+        info_icon(self, box[2] + px(8), (box[1] + box[3]) / 2, explain)
         if c["total"]:
             y = self.text(x, y + px(4), explain, f.body(10), fill=p.muted, width=w - x - pad)
         if self.expanded:

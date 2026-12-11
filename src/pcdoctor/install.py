@@ -105,12 +105,22 @@ def install(options: Options, progress=lambda text: None) -> Path:
     target = install_dir()
     if source.resolve() != target.resolve():
         progress("copy")
-        for old in ("app", "python"):  # обновление: старую версию заменяем целиком
+        # Обновление: сначала закрыть работающий pcdoctor (окно, значок возле часов), иначе
+        # Windows не даст заменить его файлы и установка оборвётся на середине.
+        _stop_installed_copies()
+        for old in ("app", "python"):  # старую версию убираем целиком, чтобы не было лишнего
             if (target / old).exists():
-                shutil.rmtree(target / old)
+                try:
+                    shutil.rmtree(target / old)
+                except OSError:
+                    log.warning("Старые файлы %s убраны не полностью, копирую поверх", old)
         target.mkdir(parents=True, exist_ok=True)
-        for part in ("python", "app"):
-            shutil.copytree(source / part, target / part, dirs_exist_ok=True)
+        try:
+            for part in ("python", "app"):
+                shutil.copytree(source / part, target / part, dirs_exist_ok=True)
+        except (shutil.Error, OSError) as e:
+            log.exception("Файлы не скопированы")
+            raise RuntimeError("часть файлов занята другой программой") from e
         for extra in ("README.md",):
             if (source / extra).is_file():
                 shutil.copy2(source / extra, target / extra)
