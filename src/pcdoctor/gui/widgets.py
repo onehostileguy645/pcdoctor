@@ -658,7 +658,8 @@ class Segmented(tk.Canvas):
 
 
 class Dropdown(tk.Canvas):
-    """Выпадающий список (например, языки): кнопка «Українська ▾», по щелчку — список.
+    """Выпадающий список (например, языки): кнопка «🌐 Українська ⌄», по щелчку — список.
+    Всё рисуется сглаженными картинками (gui/aa.py): ровные скругления и стрелка.
     Список закрывается выбором, Esc, щелчком мимо или когда окно теряет фокус."""
 
     def __init__(self, master, pal, fonts, scale, items, on_select, bg=None):
@@ -666,7 +667,9 @@ class Dropdown(tk.Canvas):
         self.items, self.on_select = list(items), on_select
         self.active = self.items[0][0]
         self.popup: tk.Toplevel | None = None
+        self.rows: list[tk.Canvas] = []
         self.hover = False
+        self._bg = bg or pal.bg
         self._font = fonts.body(9)
         probe = tk.Label(master, font=self._font)
         widest = 0
@@ -675,12 +678,15 @@ class Dropdown(tk.Canvas):
             widest = max(widest, probe.winfo_reqwidth())
         probe.destroy()
         self._text_w = widest
-        super().__init__(master, width=widest + round(46 * scale), height=round(32 * scale),
-                         highlightthickness=0, bd=0, bg=bg or pal.bg, cursor="hand2")  # fmt: skip
+        px = lambda v: round(v * scale)  # noqa: E731
+        super().__init__(master, width=widest + px(70), height=px(34), highlightthickness=0,
+                         bd=0, bg=self._bg, cursor="hand2")  # fmt: skip
         self.bind("<Enter>", lambda e: self._set_hover(True))
         self.bind("<Leave>", lambda e: self._set_hover(False))
         self.bind("<ButtonRelease-1>", lambda e: self.toggle())
+        self._gx, self._gr = 21 * scale, 6.5 * scale
         self.draw()
+        self.after(1500, self._warm, [(True, False), (True, True), (False, True)])
 
     def _set_hover(self, value: bool) -> None:
         self.hover = value
@@ -693,19 +699,39 @@ class Dropdown(tk.Canvas):
         self.active = key
         self.draw()
 
+    def _pill(self, hover: bool, open_: bool):
+        """Сглаженная картинка кнопки для состояния (из кеша, если уже рисовалась)."""
+        from pcdoctor.gui import aa
+
+        w, h, p, s = int(self["width"]), int(self["height"]), self.pal, self.s
+        hot = hover or open_
+        fill = p.surface_hover if hot else p.surface
+        edge = p.accent if open_ else (p.faint if hover else p.border)
+        icon = p.text if hot else p.muted
+        pill = aa.rounded_rect(0.5, 0.5, w - 0.5, h - 0.5, (h - 1) / 2)
+        stroke = max(1.3, 1.5 * s)
+        layers = [(pill, fill), (aa.ring(pill, max(1.0, s)), edge)]
+        layers += [(g, icon) for g in aa.globe(self._gx, h / 2, self._gr, stroke * 0.85)]
+        layers.append((aa.chevron(w - 17 * s, h / 2, 4 * s, stroke, up=open_), icon))
+        return aa.image(self, w, h, self._bg, layers, ("dropdown", fill, edge, icon, open_, s))
+
+    def _warm(self, states) -> None:
+        """Заранее, по одной, рисует остальные состояния — первое наведение без задержки."""
+        if not states:
+            return
+        try:
+            self._pill(*states[0])
+        except tk.TclError:
+            return
+        self.after(120, self._warm, states[1:])
+
     def draw(self) -> None:
         self.delete("all")
-        w, h = int(self["width"]), int(self["height"])
-        fill = self.pal.border if (self.hover or self.popup) else self.pal.surface
-        round_rect(self, 0, 0, w, h, h / 2, fill=fill, outline=self.pal.border)
-        pad = round(14 * self.s)
-        self.create_text(pad, h / 2, text=self.label(), anchor="w", font=self._font,
-                         fill=self.pal.text)  # fmt: skip
-        ax, ay, a = w - pad, h / 2, round(4 * self.s)  # стрелка ▾ линиями: чётко на любом DPI
-        up = self.popup is not None
-        self.create_line(ax - a, ay + (a / 2 if up else -a / 2), ax, ay + (-a / 2 if up else a / 2),
-                         ax + a, ay + (a / 2 if up else -a / 2), fill=self.pal.muted,
-                         width=max(1, round(1.6 * self.s)), capstyle="round")  # fmt: skip
+        h = int(self["height"])
+        self._img = self._pill(self.hover, self.popup is not None)
+        self.create_image(0, 0, image=self._img, anchor="nw")
+        self.create_text(self._gx + self._gr + 8 * self.s, h / 2, text=self.label(), anchor="w",
+                         font=self._font, fill=self.pal.text)  # fmt: skip
 
     def toggle(self) -> None:
         if self.popup is not None:
@@ -713,33 +739,84 @@ class Dropdown(tk.Canvas):
         else:
             self.open()
 
+    def _draw_row(self, row: tk.Canvas) -> None:
+        from pcdoctor.gui import aa
+
+        row.delete("all")
+        p, s = self.pal, self.s
+        w, h = int(row["width"]), int(row["height"])
+        active = row.key == self.active
+        fill = p.surface_hover if row.hover else p.surface
+        layers = []
+        if row.hover or active:
+            if active and not row.hover:
+                fill = _mix(p.surface, p.accent, 0.12)
+            layers.append((aa.rounded_rect(0, 0, w, h, 8 * s), fill))
+        if active:
+            layers.append((aa.check(16 * s, h / 2, 4.5 * s, max(1.4, 1.7 * s)), p.accent))
+        img = aa.image(row, w, h, p.surface, layers, ("row", fill, active, row.hover, s))
+        row.create_image(0, 0, image=img, anchor="nw")
+        row.img = img
+        row.create_text(32 * s, h / 2, text=row.text, anchor="w", font=self._font,
+                        fill=p.text)  # fmt: skip
+
     def open(self) -> None:
         p, px = self.pal, lambda v: round(v * self.s)
         top = tk.Toplevel(self)
+        top.withdraw()
         top.overrideredirect(True)
         top.attributes("-topmost", True)
         top.configure(bg=p.border)
-        box = tk.Frame(top, bg=p.surface, padx=px(4), pady=px(4))
+        box = tk.Frame(top, bg=p.surface, padx=px(5), pady=px(5))
         box.pack(padx=1, pady=1)
+        width = max(self._text_w + px(60), self.winfo_width() - px(12))
+        self.rows = []
         for key, label in self.items:
-            row = tk.Label(box, text=("✓  " if key == self.active else "     ") + label,
-                           font=self._font, bg=p.surface, fg=p.text, anchor="w",
-                           padx=px(10), pady=px(6), cursor="hand2")  # fmt: skip
+            row = tk.Canvas(box, width=width, height=px(34), bg=p.surface, highlightthickness=0,
+                            bd=0, cursor="hand2")  # fmt: skip
+            row.key, row.text, row.hover = key, label, False
             row.pack(fill="x")
-            row.bind("<Enter>", lambda e, r=row: r.configure(bg=p.border))
-            row.bind("<Leave>", lambda e, r=row: r.configure(bg=p.surface))
+            row.bind("<Enter>", lambda e, r=row: self._row_hover(r, True))
+            row.bind("<Leave>", lambda e, r=row: self._row_hover(r, False))
             row.bind("<ButtonRelease-1>", lambda e, k=key: self._pick(k))
+            self._draw_row(row)
+            self.rows.append(row)
         top.update_idletasks()
-        width = max(top.winfo_reqwidth(), self.winfo_width())
-        x = self.winfo_rootx() + self.winfo_width() - width
-        y = self.winfo_rooty() + self.winfo_height() + px(4)
-        top.geometry(f"{width}x{top.winfo_reqheight()}+{max(0, x)}+{y}")
+        tw = top.winfo_reqwidth()
+        x = self.winfo_rootx() + self.winfo_width() - tw
+        y = self.winfo_rooty() + self.winfo_height() + px(6)
+        top.geometry(f"{tw}x{top.winfo_reqheight()}+{max(0, x)}+{y}")
         top.bind("<Escape>", lambda e: self.close())
         top.bind("<FocusOut>", lambda e: self.after(80, self._close_if_unfocused))
         self.popup = top
         self._outside = self.winfo_toplevel().bind("<Button-1>", self._click_outside, add="+")
+        _round_corners(top)
+        try:
+            top.attributes("-alpha", 0.0)
+        except tk.TclError:
+            pass
+        top.deiconify()
         top.focus_force()
+        self._fade(top, 0)
         self.draw()
+
+    def _fade(self, top: tk.Toplevel, step: int) -> None:
+        """Мягкое появление за ~100 мс."""
+        if self.popup is not top:
+            return
+        try:
+            top.attributes("-alpha", min(1.0, (step + 1) / 6))
+        except tk.TclError:
+            return
+        if step < 5:
+            self.after(16, self._fade, top, step + 1)
+
+    def _row_hover(self, row: tk.Canvas, value: bool) -> None:
+        row.hover = value
+        try:
+            self._draw_row(row)
+        except tk.TclError:
+            pass
 
     def _close_if_unfocused(self) -> None:
         if self.popup is None:
@@ -763,6 +840,7 @@ class Dropdown(tk.Canvas):
 
     def close(self) -> None:
         top, self.popup = self.popup, None
+        self.rows = []
         if top is not None:
             try:
                 self.winfo_toplevel().unbind("<Button-1>", self._outside)
@@ -776,6 +854,19 @@ class Dropdown(tk.Canvas):
             self.draw()
         except tk.TclError:
             pass
+
+
+def _round_corners(top: tk.Toplevel) -> None:
+    """Windows 11: скруглённые углы и тень у всплывающего окна. На Windows 10 — ничего."""
+    try:
+        import ctypes
+
+        top.update_idletasks()
+        hwnd = ctypes.windll.user32.GetParent(top.winfo_id()) or top.winfo_id()
+        pref = ctypes.c_int(3)  # DWMWCP_ROUNDSMALL
+        ctypes.windll.dwmapi.DwmSetWindowAttribute(hwnd, 33, ctypes.byref(pref), 4)
+    except Exception:  # noqa: BLE001 — нет dwmapi или старая Windows: просто прямые углы
+        pass
 
 
 def _mix(a: str, b: str, t: float) -> str:

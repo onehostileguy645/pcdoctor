@@ -4,6 +4,20 @@
 from __future__ import annotations
 
 CHANGES: dict[str, dict[str, list[str]]] = {
+    "2.5.1": {
+        "uk": [
+            "Перемикач мови став охайнішим: рівні заокруглення, значок глобуса і плавний список.",
+        ],
+        "ru": [
+            "Переключатель языка стал аккуратнее: ровные скругления, значок глобуса и плавный список.",
+        ],
+        "en": [
+            "The language switch looks neater: smooth rounded edges, a globe icon and a softly appearing list.",
+        ],
+        "uz": [
+            "Til almashtirgich chiroyliroq bo‘ldi: tekis burchaklar, globus belgisi va yumshoq ochiladigan ro‘yxat.",
+        ],
+    },
     "2.5.0": {
         "uk": [
             "Нова версія тепер помітна одразу: справа внизу вікна з’являється картка «Оновити», а коли вікно сховане — сповіщення Windows, яке можна натиснути.",

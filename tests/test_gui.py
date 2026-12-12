@@ -885,8 +885,10 @@ def test_language_dropdown_and_uzbek(root, tmp_path):
     assert isinstance(dd, Dropdown) and dd.label() == "Русский"
     dd.open()
     pump(root, 0.2)
-    names = [w.cget("text").strip(" ✓") for w in dd.popup.winfo_children()[0].winfo_children()]
-    assert names == [i18n.NAMES[c] for c in i18n.LANGS] and "O‘zbekcha" in names
+    assert [r.key for r in dd.rows] == list(i18n.LANGS)
+    assert [r.text for r in dd.rows] == [i18n.NAMES[c] for c in i18n.LANGS]
+    dd._row_hover(dd.rows[2], True)  # подсветка строки под мышью не падает
+    pump(root, 0.05)
     dd._pick("uz")
     pump(root, 0.8)
     assert app.t.lang == "uz"
@@ -901,3 +903,14 @@ def test_uzbek_report_language_line():
     from pcdoctor.report import LANGUAGE_LINE
 
     assert "O‘zbek" in LANGUAGE_LINE["uz"]
+
+
+def test_smooth_shapes_have_soft_edges(root):
+    from pcdoctor.gui import aa
+
+    pill = aa.rounded_rect(0.5, 0.5, 39.5, 15.5, 7.5)
+    img = aa.image(root, 40, 16, "#000000", [(pill, "#ffffff")], ("t",))
+    corner = {img.get(x, y) for x in range(3) for y in range(3)}
+    assert (0, 0, 0) in corner and any(0 < c[0] < 255 for c in corner)  # полутона на скруглении
+    assert img.get(20, 8) == (255, 255, 255)
+    assert aa.image(root, 40, 16, "#000000", [(pill, "#ffffff")], ("t",)) is img  # из кеша
