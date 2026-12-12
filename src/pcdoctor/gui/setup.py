@@ -100,7 +100,9 @@ def _language_step(d: _Dialog, then) -> None:
     """Сначала язык — крупно и на трёх языках сразу."""
     f, p = d.fonts, d.pal
     d.label("pcdoctor", f.title(20), pady=(0, d.px(6)))
-    d.label("Выберите язык · Оберіть мову · Choose your language", f.body(11), p.muted)
+    d.label(
+        "Выберите язык · Оберіть мову · Choose your language · Tilni tanlang", f.body(11), p.muted
+    )
     row = tk.Frame(d.frame, bg=p.bg)
     row.pack(fill="x", pady=(d.px(20), d.px(4)))
 
@@ -111,7 +113,7 @@ def _language_step(d: _Dialog, then) -> None:
         then(lang)
         d.center()
 
-    for code in ("uk", "ru", "en"):
+    for code in ("uk", "ru", "en", "uz"):
         Button(row, p, f, d.s, "  " + i18n.NAMES[code] + "  ", lambda code=code: pick(code),
                primary=True).pack(side="left", padx=(0, d.px(10)))  # fmt: skip
 

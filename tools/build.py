@@ -264,7 +264,7 @@ def build_site() -> Path:
     shutil.copy2(zip_path, site / ZIP_NAME)
     from pcdoctor.whatsnew import items
 
-    notes = {lang: " ".join(items(__version__, lang)) for lang in ("uk", "ru", "en")}
+    notes = {lang: " ".join(items(__version__, lang)) for lang in ("uk", "ru", "en", "uz")}
     import hashlib
 
     data = (site / ZIP_NAME).read_bytes()

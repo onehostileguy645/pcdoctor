@@ -657,6 +657,127 @@ class Segmented(tk.Canvas):
                 self.tag_bind(item, "<Button-1>", lambda e, k=key: self.on_select(k))
 
 
+class Dropdown(tk.Canvas):
+    """Выпадающий список (например, языки): кнопка «Українська ▾», по щелчку — список.
+    Список закрывается выбором, Esc, щелчком мимо или когда окно теряет фокус."""
+
+    def __init__(self, master, pal, fonts, scale, items, on_select, bg=None):
+        self.pal, self.fonts, self.s = pal, fonts, scale
+        self.items, self.on_select = list(items), on_select
+        self.active = self.items[0][0]
+        self.popup: tk.Toplevel | None = None
+        self.hover = False
+        self._font = fonts.body(9)
+        probe = tk.Label(master, font=self._font)
+        widest = 0
+        for _key, label in self.items:
+            probe.configure(text=label)
+            widest = max(widest, probe.winfo_reqwidth())
+        probe.destroy()
+        self._text_w = widest
+        super().__init__(master, width=widest + round(46 * scale), height=round(32 * scale),
+                         highlightthickness=0, bd=0, bg=bg or pal.bg, cursor="hand2")  # fmt: skip
+        self.bind("<Enter>", lambda e: self._set_hover(True))
+        self.bind("<Leave>", lambda e: self._set_hover(False))
+        self.bind("<ButtonRelease-1>", lambda e: self.toggle())
+        self.draw()
+
+    def _set_hover(self, value: bool) -> None:
+        self.hover = value
+        self.draw()
+
+    def label(self) -> str:
+        return dict(self.items).get(self.active, self.active)
+
+    def select(self, key) -> None:
+        self.active = key
+        self.draw()
+
+    def draw(self) -> None:
+        self.delete("all")
+        w, h = int(self["width"]), int(self["height"])
+        fill = self.pal.border if (self.hover or self.popup) else self.pal.surface
+        round_rect(self, 0, 0, w, h, h / 2, fill=fill, outline=self.pal.border)
+        pad = round(14 * self.s)
+        self.create_text(pad, h / 2, text=self.label(), anchor="w", font=self._font,
+                         fill=self.pal.text)  # fmt: skip
+        ax, ay, a = w - pad, h / 2, round(4 * self.s)  # стрелка ▾ линиями: чётко на любом DPI
+        up = self.popup is not None
+        self.create_line(ax - a, ay + (a / 2 if up else -a / 2), ax, ay + (-a / 2 if up else a / 2),
+                         ax + a, ay + (a / 2 if up else -a / 2), fill=self.pal.muted,
+                         width=max(1, round(1.6 * self.s)), capstyle="round")  # fmt: skip
+
+    def toggle(self) -> None:
+        if self.popup is not None:
+            self.close()
+        else:
+            self.open()
+
+    def open(self) -> None:
+        p, px = self.pal, lambda v: round(v * self.s)
+        top = tk.Toplevel(self)
+        top.overrideredirect(True)
+        top.attributes("-topmost", True)
+        top.configure(bg=p.border)
+        box = tk.Frame(top, bg=p.surface, padx=px(4), pady=px(4))
+        box.pack(padx=1, pady=1)
+        for key, label in self.items:
+            row = tk.Label(box, text=("✓  " if key == self.active else "     ") + label,
+                           font=self._font, bg=p.surface, fg=p.text, anchor="w",
+                           padx=px(10), pady=px(6), cursor="hand2")  # fmt: skip
+            row.pack(fill="x")
+            row.bind("<Enter>", lambda e, r=row: r.configure(bg=p.border))
+            row.bind("<Leave>", lambda e, r=row: r.configure(bg=p.surface))
+            row.bind("<ButtonRelease-1>", lambda e, k=key: self._pick(k))
+        top.update_idletasks()
+        width = max(top.winfo_reqwidth(), self.winfo_width())
+        x = self.winfo_rootx() + self.winfo_width() - width
+        y = self.winfo_rooty() + self.winfo_height() + px(4)
+        top.geometry(f"{width}x{top.winfo_reqheight()}+{max(0, x)}+{y}")
+        top.bind("<Escape>", lambda e: self.close())
+        top.bind("<FocusOut>", lambda e: self.after(80, self._close_if_unfocused))
+        self.popup = top
+        self._outside = self.winfo_toplevel().bind("<Button-1>", self._click_outside, add="+")
+        top.focus_force()
+        self.draw()
+
+    def _close_if_unfocused(self) -> None:
+        if self.popup is None:
+            return
+        try:
+            focus = self.popup.focus_displayof()
+        except (tk.TclError, KeyError):
+            focus = None
+        if focus is None or focus.winfo_toplevel() is not self.popup:
+            self.close()
+
+    def _click_outside(self, e) -> None:
+        if self.popup is not None and e.widget is not self:
+            self.close()
+
+    def _pick(self, key) -> None:
+        self.close()
+        if key != self.active:
+            self.select(key)
+            self.on_select(key)
+
+    def close(self) -> None:
+        top, self.popup = self.popup, None
+        if top is not None:
+            try:
+                self.winfo_toplevel().unbind("<Button-1>", self._outside)
+            except (tk.TclError, AttributeError):
+                pass
+            try:
+                top.destroy()
+            except tk.TclError:
+                pass
+        try:
+            self.draw()
+        except tk.TclError:
+            pass
+
+
 def _mix(a: str, b: str, t: float) -> str:
     ca = [int(a[i : i + 2], 16) for i in (1, 3, 5)]
     cb = [int(b[i : i + 2], 16) for i in (1, 3, 5)]

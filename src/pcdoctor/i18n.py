@@ -1,4 +1,4 @@
-"""Языки интерфейса: русский, украинский, английский.
+"""Языки интерфейса: русский, украинский, английский, узбекский.
 
 Тексты лежат в web/i18n/<язык>.json. Если в переводе чего-то нет, берётся русский текст:
 лучше русская фраза, чем пустое место. Язык выбирает человек при первом запуске
@@ -13,9 +13,9 @@ import re
 from functools import cache
 from importlib import resources
 
-LANGS = ("ru", "uk", "en")
-NAMES = {"ru": "Русский", "uk": "Українська", "en": "English"}
-SHORT = {"ru": "Рус", "uk": "Укр", "en": "Eng"}
+LANGS = ("ru", "uk", "en", "uz")
+NAMES = {"ru": "Русский", "uk": "Українська", "en": "English", "uz": "O‘zbekcha"}
+SHORT = {"ru": "Рус", "uk": "Укр", "en": "Eng", "uz": "O‘zb"}
 
 
 def _folder():
@@ -42,7 +42,10 @@ def load(lang: str) -> dict:
 
 
 def plural_form(lang: str, n: int) -> str:
-    """one / few / many — как в русском и украинском; в английском one / many."""
+    """one / few / many — как в русском и украинском; в английском one / many;
+    в узбекском после числа слово не меняется («3 kun», «5 kun») — одна форма."""
+    if lang == "uz":
+        return "one"
     if lang == "en":
         return "one" if n == 1 else "many"
     n10, n100 = n % 10, n % 100
@@ -59,7 +62,7 @@ def windows_language() -> str:
         lang_id = ctypes.windll.kernel32.GetUserDefaultUILanguage() & 0x3FF
     except (OSError, AttributeError):
         return "en"
-    return {0x19: "ru", 0x22: "uk"}.get(lang_id, "en")
+    return {0x19: "ru", 0x22: "uk", 0x43: "uz"}.get(lang_id, "en")
 
 
 def current_language(config_language: str = "") -> str:

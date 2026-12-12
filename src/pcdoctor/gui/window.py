@@ -28,6 +28,7 @@ from pcdoctor.gui.widgets import (
     Box,
     Button,
     Chart,
+    Dropdown,
     InfoButton,
     ListCard,
     MetricCard,
@@ -563,19 +564,20 @@ class LanguagePicker(tk.Frame):
         box.place(relx=0.5, rely=0.42, anchor="center")
         tk.Label(box, text="pcdoctor", font=fonts.title(26), bg=pal.bg, fg=pal.text).pack()
         tk.Label(
-            box, text="Выберите язык  ·  Оберіть мову  ·  Choose your language",
+            box, text="Выберите язык  ·  Оберіть мову  ·  Choose your language  ·  Tilni tanlang",
             font=fonts.body(12), bg=pal.bg, fg=pal.muted,
         ).pack(pady=(px(8), px(28)))  # fmt: skip
         row = tk.Frame(box, bg=pal.bg)
         row.pack()
-        for code in ("uk", "ru", "en"):
+        for code in ("uk", "ru", "en", "uz"):
             Button(row, pal, fonts, scale, "   " + i18n.NAMES[code] + "   ",
                    lambda code=code: on_pick(code), primary=True).pack(
                 side="left", padx=px(8)
             )  # fmt: skip
         tk.Label(
             box, text="Язык можно поменять потом вверху окна · Мову можна змінити згодом "
-            "угорі вікна · You can change it later at the top of the window",
+            "угорі вікна · You can change it later at the top of the window · Tilni keyin oyna "
+            "tepasida o‘zgartirish mumkin",
             font=fonts.small(9), bg=pal.bg, fg=pal.faint,
         ).pack(pady=(px(28), 0))  # fmt: skip
 
@@ -618,6 +620,67 @@ class ReportDialog(tk.Toplevel):
     def _open(self, url: str) -> None:
         webbrowser.open(url)  # открывает только сайт; отчёт вставляет сам человек
         self.destroy()
+
+
+class UpdateToast(tk.Frame):
+    """Карточка справа внизу окна: «Есть обновление» и кнопки «Обновить» / «Позже».
+    Выезжает снизу и уезжает обратно плавно."""
+
+    ANIM_S = 0.25
+
+    def __init__(self, master, pal, fonts, scale, texts, version, on_update, on_later):
+        super().__init__(master, bg=pal.accent, padx=1, pady=1)  # тонкая рамка
+        px = lambda v: round(v * scale)  # noqa: E731
+        self.px = px
+        inner = tk.Frame(self, bg=pal.surface, padx=px(18), pady=px(14))
+        inner.pack(fill="both", expand=True)
+        top = tk.Frame(inner, bg=pal.surface)
+        top.pack(fill="x")
+        tk.Label(top, text="↑  " + texts("app.update.toast_title", v=version),
+                 font=fonts.heading(11), bg=pal.surface, fg=pal.text).pack(side="left")  # fmt: skip
+        close = tk.Label(top, text="✕", font=fonts.body(10), bg=pal.surface, fg=pal.faint,
+                         cursor="hand2")  # fmt: skip
+        close.pack(side="right")
+        close.bind("<Button-1>", lambda e: on_later())
+        tk.Label(inner, text=texts("app.update.toast_text"), font=fonts.small(9),
+                 bg=pal.surface, fg=pal.muted, justify="left",
+                 wraplength=px(300)).pack(anchor="w", pady=(px(6), px(12)))  # fmt: skip
+        row = tk.Frame(inner, bg=pal.surface)
+        row.pack(fill="x")
+        Button(row, pal, fonts, scale, texts("app.update.apply"), on_update, primary=True,
+               bg=pal.surface).pack(side="left")  # fmt: skip
+        Button(row, pal, fonts, scale, texts("app.update.later"), on_later,
+               bg=pal.surface).pack(side="left", padx=(px(8), 0))  # fmt: skip
+        self.margin = px(18)
+
+    def _place(self, offset: int) -> None:
+        self.place(relx=1.0, rely=1.0, x=-self.margin, y=offset, anchor="se")
+
+    def slide_in(self) -> None:
+        self.update_idletasks()
+        h = self.winfo_reqheight() + self.margin
+        self._animate(h, -self.margin)
+
+    def slide_out(self) -> None:
+        h = self.winfo_height() + self.margin
+        self._animate(-self.margin, h, done=self.destroy)
+
+    def _animate(self, start: int, end: int, done=None) -> None:
+        t0 = time.monotonic()
+        self.lift()
+
+        def frame():
+            if not self.winfo_exists():
+                return
+            k = min(1.0, (time.monotonic() - t0) / self.ANIM_S)
+            e = 1 - (1 - k) ** 3  # быстро в начале, мягко в конце
+            self._place(round(start + (end - start) * e))
+            if k < 1:
+                self.after(10, frame)
+            elif done:
+                done()
+
+        frame()
 
 
 class WhatsNewDialog(tk.Toplevel):
@@ -986,9 +1049,6 @@ class App:
         if self.tray is None:
             self.close()
             return
-        if getattr(self, "update_ready", None) is not None:
-            self._apply_update("tray")  # ушла из окна — самое время тихо обновиться
-            return
         self.root.withdraw()
         self.hidden = True
         self._visibility(False)
@@ -1026,6 +1086,8 @@ class App:
         self.root.focus_force()
         self._visibility(True)
         self._refresh_now()
+        if getattr(self, "update_ready", None) is not None:
+            self._show_update_toast()
 
     def _update_tray(self) -> None:
         if self.tray is None:
@@ -1044,7 +1106,7 @@ class App:
     def _update_check(self) -> None:
         if self._closing:
             return
-        self.root.after(3600_000, self._update_check)
+        self.root.after(600_000, self._update_check)  # раз в 10 минут: не пора ли?
         from pcdoctor import update
 
         if not settings.get("updates", True) or not update.UPDATE_URL:
@@ -1066,18 +1128,54 @@ class App:
             fill="x", pady=(0, self.px(14))
         )
 
+    UPDATE_FALLBACK_MS = 2 * 3600_000  # спрятан и никто не нажал «Обновить» — тихо сами
+
     def _update_ready(self, info, root) -> None:
-        """Новая версия скачана и проверена. Спрятан в значке — обновляемся сразу и тихо;
-        окно открыто — кнопка «Обновить», а если человек спрячет окно, обновимся сами."""
+        """Новая версия скачана и проверена: справа внизу окна — карточка «Обновить»,
+        а если окно спрятано — уведомление Windows, по которому можно нажать. Никто не
+        ответил за 2 часа, пока окно спрятано, — обновляемся тихо; при выходе — тоже."""
+        first = getattr(self, "update_ready", None) is None
         self.update_ready = (info, root)
-        if self.hidden:
-            self._apply_update("tray")
-            return
         for child in self.update_slot.winfo_children():
             child.destroy()
         UpdateBox(self.update_slot, self.pal, self.fonts, self.s, self.t, info,
                   apply_now=lambda: self._apply_update("app")).pack(
             fill="x", pady=(0, self.px(14)))  # fmt: skip
+        if first:
+            self._toast_dismissed = False
+        if not self.hidden:
+            self._show_update_toast()
+        elif self.tray is not None and first:
+            calls = self._calls
+            self.tray.notify(self.t("app.update.toast_title", v=info.version),
+                             self.t("app.update.balloon", v=info.version),
+                             on_click=lambda: calls.put(("_apply_update", ("app",))))  # fmt: skip
+        if first:
+            self.root.after(self.UPDATE_FALLBACK_MS, self._update_fallback)
+
+    def _update_fallback(self) -> None:
+        if getattr(self, "update_ready", None) is not None and self.hidden:
+            self._apply_update("tray")
+
+    def _show_update_toast(self) -> None:
+        if getattr(self, "_toast_dismissed", False) or self._closing:
+            return
+        old = getattr(self, "update_toast", None)
+        if old is not None and old.winfo_exists():
+            old.lift()
+            return
+        info = self.update_ready[0]
+        self.update_toast = UpdateToast(
+            self.root, self.pal, self.fonts, self.s, self.t, info.version,
+            on_update=lambda: self._apply_update("app"), on_later=self._dismiss_toast,
+        )  # fmt: skip
+        self.update_toast.slide_in()
+
+    def _dismiss_toast(self) -> None:
+        self._toast_dismissed = True
+        toast = getattr(self, "update_toast", None)
+        if toast is not None and toast.winfo_exists():
+            toast.slide_out()
 
     def _apply_update(self, start: str) -> None:
         from pcdoctor import update
@@ -1201,9 +1299,9 @@ class App:
             header, p, f, self.s, self.t("app.theme.label"), p.dark, self._set_dark
         )
         self.theme_switch.pack(side="right", padx=(0, px(18)))
-        self.lang_switch = Segmented(
-            header, p, f, self.s, [(code, i18n.SHORT[code]) for code in i18n.LANGS],
-            self._set_lang, seg_width=48,
+        self.lang_switch = Dropdown(
+            header, p, f, self.s, [(code, i18n.NAMES[code]) for code in i18n.LANGS],
+            self._set_lang,
         )  # fmt: skip
         self.lang_switch.select(self.t.lang)
         self.lang_switch.pack(side="right", padx=(0, px(18)))
@@ -1243,6 +1341,9 @@ class App:
         self.update_slot = tk.Frame(body, bg=p.bg)  # сюда встанет «Есть новая версия»
         self.update_slot.pack(fill="x")
         if getattr(self, "update_ready", None) is not None:
+            toast = getattr(self, "update_toast", None)
+            if toast is not None and toast.winfo_exists():
+                toast.destroy()  # новая тема или язык — карточку рисуем заново
             self._update_ready(*self.update_ready)
         elif getattr(self, "update_info", None) is not None:
             self._update_found(self.update_info)

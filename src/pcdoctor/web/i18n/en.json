@@ -524,7 +524,11 @@
       "apply": "Update now",
       "ready_hint": "The new version is downloaded and checked. The program closes for a few seconds and opens again — nothing else to do. Or just hide the window with X: the update installs by itself.",
       "done_title": "pcdoctor updated",
-      "done": "You now have version {v}. All data and settings are kept."
+      "done": "You now have version {v}. All data and settings are kept.",
+      "toast_title": "Update {v} is available",
+      "toast_text": "A new version of pcdoctor is out. Updating takes a few seconds; all data and settings are kept.",
+      "later": "Later",
+      "balloon": "Click here to update pcdoctor. It takes a few seconds."
     },
     "whatsnew": {
       "title": "What's new in version {v}",

@@ -28,6 +28,7 @@ WM_TRAY = WM_APP + 1  # события значка
 WM_SHOW = WM_APP + 2  # «покажи окно» — от второго запуска pcdoctor
 WM_UPDATE = WM_APP + 3  # сменить значок или подсказку
 WM_BALLOON = WM_APP + 4
+NIN_BALLOONTIMEOUT, NIN_BALLOONUSERCLICK = 0x0404, 0x0405  # WM_USER + 4 / + 5
 
 NIM_ADD, NIM_MODIFY, NIM_DELETE = 0, 1, 2
 NIF_MESSAGE, NIF_ICON, NIF_TIP, NIF_INFO = 0x1, 0x2, 0x4, 0x10
@@ -169,9 +170,12 @@ class Tray(threading.Thread):
         if changed and self.hwnd:
             self._user32.PostMessageW(self.hwnd, WM_UPDATE, 0, 0)
 
-    def notify(self, title: str, text: str, warning: bool = False) -> None:
+    def notify(self, title: str, text: str, warning: bool = False, on_click=None) -> None:
+        """Уведомление Windows (справа внизу). on_click — что сделать, если по нему нажмут
+        (вызывается из потока значка)."""
         with self._lock:
             self._balloon = (title[:63], text[:255], warning)
+            self._balloon_click = on_click
         if self.hwnd:
             self._user32.PostMessageW(self.hwnd, WM_BALLOON, 0, 0)
 
@@ -265,7 +269,14 @@ class Tray(threading.Thread):
         try:
             if msg == WM_TRAY:
                 event = lparam & 0xFFFF
-                if event in (WM_LBUTTONUP, WM_LBUTTONDBLCLK):
+                if event == NIN_BALLOONUSERCLICK:
+                    with self._lock:
+                        action, self._balloon_click = getattr(self, "_balloon_click", None), None
+                    (action or self.on_open)()
+                elif event == NIN_BALLOONTIMEOUT:
+                    with self._lock:
+                        self._balloon_click = None
+                elif event in (WM_LBUTTONUP, WM_LBUTTONDBLCLK):
                     self.on_open()
                 elif event in (WM_RBUTTONUP, WM_CONTEXTMENU):
                     self._show_menu()

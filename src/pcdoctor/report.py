@@ -344,6 +344,7 @@ LANGUAGE_LINE = {
     "ru": "Отвечай по-русски.",
     "uk": "Відповідай українською мовою. (Отвечай по-украински.)",
     "en": "Answer in English. (Отвечай по-английски.)",
+    "uz": "O‘zbek tilida (lotin yozuvida) javob ber. (Отвечай по-узбекски, латиницей.)",
 }
 
 AI_INSTRUCTION = """\

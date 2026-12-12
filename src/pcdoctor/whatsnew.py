@@ -4,6 +4,32 @@
 from __future__ import annotations
 
 CHANGES: dict[str, dict[str, list[str]]] = {
+    "2.5.0": {
+        "uk": [
+            "Нова версія тепер помітна одразу: справа внизу вікна з’являється картка «Оновити», а коли вікно сховане — сповіщення Windows, яке можна натиснути.",
+            "Програма перевіряє оновлення кожні пів години.",
+            "Мову тепер вибирають зі списку вгорі вікна.",
+            "Додано узбецьку мову (O‘zbekcha).",
+        ],
+        "ru": [
+            "Новая версия теперь заметна сразу: справа внизу окна появляется карточка «Обновить», а когда окно спрятано — уведомление Windows, на которое можно нажать.",
+            "Программа проверяет обновления каждые полчаса.",
+            "Язык теперь выбирают из списка вверху окна.",
+            "Добавлен узбекский язык (O‘zbekcha).",
+        ],
+        "en": [
+            "A new version is noticed right away: an «Update» card appears at the bottom right of the window, and a clickable Windows notification when the window is hidden.",
+            "The program checks for updates every half hour.",
+            "The language is now picked from a list at the top of the window.",
+            "Uzbek (O‘zbekcha) has been added.",
+        ],
+        "uz": [
+            "Yangi versiya darhol ko‘rinadi: oynaning pastki o‘ng burchagida «Yangilash» kartasi chiqadi, oyna yashirin bo‘lsa — bosish mumkin bo‘lgan Windows bildirishnomasi.",
+            "Dastur yangilanishlarni har yarim soatda tekshiradi.",
+            "Til endi oyna tepasidagi ro‘yxatdan tanlanadi.",
+            "O‘zbek tili qo‘shildi.",
+        ],
+    },
     "2.4.1": {
         "uk": [
             "Збільшений графік тепер один на весь екран: інші плавно ховаються й так само повертаються.",

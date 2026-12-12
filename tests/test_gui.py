@@ -787,20 +787,26 @@ def test_shortcuts_and_window_memory(root, tmp_path):
     root.deiconify()
     root.geometry("1000x700+60+50")
     pump(root, 0.3)
-    root.event_generate("<Control-Key-2>")
+
+    def key(seq):  # синтетические клавиши доходят только до окна в фокусе
+        root.focus_force()
+        pump(root, 0.05)
+        (root.focus_get() or root).event_generate(seq)
+
+    key("<Control-Key-2>")
     pump(root, 0.3)
     assert app.page == "history"
     first = next(iter(app.charts))
     app._chart_toggle(first)
     wait_anim(root, app)
     assert app.chart_big == first
-    root.event_generate("<Escape>")
+    key("<Escape>")
     pump(root, 0.05)
     wait_anim(root, app)
     assert app.chart_big is None
-    root.event_generate("<F5>")
+    key("<F5>")
     pump(root, 0.2)
-    root.event_generate("<Control-Key-5>")
+    key("<Control-Key-5>")
     pump(root, 0.2)
     assert app.page == "help"
     app._remember_window()
@@ -808,3 +814,90 @@ def test_shortcuts_and_window_memory(root, tmp_path):
     assert (w, h, zoomed) == (1000, 700, False) and settings.get("page") == "help"
     assert root.errors == []
     app.close()
+
+
+def test_update_toast_and_clickable_notification(root, tmp_path, monkeypatch):
+    from pcdoctor import update
+    from pcdoctor.gui import window
+    from pcdoctor.update import UpdateInfo
+
+    launched: list = []
+    monkeypatch.setattr(update, "launch_apply", lambda path, start: launched.append(start))
+
+    class Tray:
+        def __init__(self):
+            self.notes = []
+
+        def notify(self, title, text, warning=False, on_click=None):
+            self.notes.append((title, on_click))
+
+        def stop(self):
+            pass
+
+    app = window.App(root, db_path=tmp_path / "h.db", live_factory=FakeSampler, observe=False,
+                     tray=False)  # fmt: skip
+    app.tray = Tray()
+    root.deiconify()
+    root.geometry("1000x700")
+    pump(root, 0.3)
+    info = UpdateInfo("9.1", "https://x.vercel.app/", {})
+    app._update_ready(info, tmp_path)
+    pump(root, 0.5)
+    toast = app.update_toast
+    assert toast.winfo_ismapped()
+    # справа внизу окна
+    assert toast.winfo_rootx() + toast.winfo_width() > root.winfo_rootx() + root.winfo_width() - 60
+    assert (
+        toast.winfo_rooty() + toast.winfo_height() > root.winfo_rooty() + root.winfo_height() - 60
+    )
+    assert "9.1" in " ".join(
+        str(w.cget("text")) for w in toast.winfo_children()[0].winfo_children()[0].winfo_children()
+    )
+    assert launched == [] and app.tray.notes == []  # окно открыто — само не обновляется
+    app._dismiss_toast()
+    pump(root, 0.5)
+    assert not toast.winfo_exists()
+
+    # окно спрятано: уведомление, по нажатию — обновление
+    app.update_ready = None
+    app.hide_to_tray()
+    app._update_ready(info, tmp_path)
+    titles = [t for t, _ in app.tray.notes]
+    assert any("9.1" in t for t in titles)
+    on_click = [c for t, c in app.tray.notes if c][-1]
+    on_click()
+    pump(root, 0.3)
+    assert launched == ["app"]
+    assert root.errors == []
+
+
+def test_language_dropdown_and_uzbek(root, tmp_path):
+    from pcdoctor import i18n
+    from pcdoctor.gui import window
+    from pcdoctor.gui.widgets import Dropdown
+
+    app = window.App(root, db_path=tmp_path / "h.db", live_factory=FakeSampler, observe=False,
+                     tray=False)  # fmt: skip
+    root.deiconify()
+    root.geometry("1100x700")
+    pump(root, 0.3)
+    dd = app.lang_switch
+    assert isinstance(dd, Dropdown) and dd.label() == "Русский"
+    dd.open()
+    pump(root, 0.2)
+    names = [w.cget("text").strip(" ✓") for w in dd.popup.winfo_children()[0].winfo_children()]
+    assert names == [i18n.NAMES[c] for c in i18n.LANGS] and "O‘zbekcha" in names
+    dd._pick("uz")
+    pump(root, 0.8)
+    assert app.t.lang == "uz"
+    assert app.lang_switch.label() == "O‘zbekcha" and app.lang_switch.popup is None
+    assert app.t("app.tabs.history") == "Tarix"
+    assert app.t.plural("days", 3) == "3 kun"
+    assert root.errors == []
+    app.close()
+
+
+def test_uzbek_report_language_line():
+    from pcdoctor.report import LANGUAGE_LINE
+
+    assert "O‘zbek" in LANGUAGE_LINE["uz"]
