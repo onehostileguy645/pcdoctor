@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+import os
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -221,3 +222,11 @@ def test_launchers_explain_unextracted_zip():
         assert "Спочатку розпакуйте" in launcher and "Сначала распакуйте" in launcher
         assert "chcp 65001" in launcher and "\r\n" in launcher
     assert "tar.exe" in build.LAUNCH_SETUP and "Telegram Desktop" in build.LAUNCH_SETUP
+
+
+def test_tests_never_touch_the_real_profile():
+    """Тесты не пишут в настоящий %LOCALAPPDATA%\\pcdoctor (журнал, история, настройки)."""
+    from pcdoctor.config import app_dir
+
+    real = Path(os.path.expandvars(r"%USERPROFILE%\AppData\Local")) / "pcdoctor"
+    assert app_dir().resolve() != real.resolve()

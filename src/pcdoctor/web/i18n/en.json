@@ -382,6 +382,10 @@
         [
           "How do I remove pcdoctor?",
           "Start → Settings → Apps → Installed apps → pcdoctor → Uninstall. The watching history stays unless you tick that it should be deleted too."
+        ],
+        [
+          "Are there keyboard shortcuts?",
+          "Yes. Ctrl+1…5 — switch tabs (1 — «Overview», 5 — «Help»). F5 — refresh the data now. Esc — put an enlarged chart back. Mouse wheel, PageUp/PageDown, Home/End — scroll. The program remembers the window size, position and the last tab."
         ]
       ],
       "terms": [

@@ -118,7 +118,16 @@ def root():
     errors: list = []
     r.report_callback_exception = lambda *exc: errors.append(exc)
     r.errors = errors
-    yield r
+    import gc
+
+    # Мусор от прошлых тестов (сотни окон Tk) убираем до теста, а не посреди него: иначе
+    # сборщик может остановить главный цикл на доли секунды и сбить проверки плавности.
+    gc.collect()
+    gc.disable()
+    try:
+        yield r
+    finally:
+        gc.enable()
     try:
         r.destroy()
     except tk.TclError:
@@ -161,6 +170,15 @@ def texts_on(canvas: tk.Canvas) -> str:
     return " ".join(
         canvas.itemcget(i, "text") for i in canvas.find_all() if canvas.type(i) == "text"
     )
+
+
+def wait_anim(root, app, limit: float = 5.0) -> None:
+    """Дождаться конца анимации графика (под нагрузкой кадры идут реже)."""
+    end = time.monotonic() + limit
+    while getattr(app, "_chart_anim", None) and time.monotonic() < end:
+        root.update()
+        time.sleep(0.01)
+    pump(root, 0.05)
 
 
 def pump(root, seconds: float) -> None:
@@ -644,11 +662,12 @@ def test_chart_grows_on_click_and_goes_back(root, tmp_path):
     window.time.monotonic = lambda: clock[0]  # своё время: нагрузка на ПК не влияет на кадры
     try:
         first.event_generate("<Button-1>", x=40, y=200)
-        widths = []
+        widths, others_h = [], []
         for _ in range(12):
             clock[0] += 0.03
             pump(root, 0.03)
             widths.append(first.winfo_width())
+            others_h.append(second.winfo_height())
     finally:
         window.time.monotonic = real
     full = app.charts_grid.winfo_width()
@@ -657,10 +676,22 @@ def test_chart_grows_on_click_and_goes_back(root, tmp_path):
     assert app.chart_big == ids[0]
     assert first.winfo_width() >= app.charts_grid.winfo_width() - 2
     assert first.winfo_height() > small_h * 1.3
-    assert int(second.grid_info()["row"]) > int(first.grid_info()["row"])
-    first.event_generate("<Button-1>", x=40, y=200)
-    pump(root, 0.8)
+    assert any(1 < h < small_h - 20 for h in others_h)  # остальные сворачивались плавно
+    assert second.grid_info() == {} and not second.winfo_ismapped()  # и спрятались
+    clock = [time.monotonic()]
+    window.time.monotonic = lambda: clock[0]
+    try:
+        first.event_generate("<Button-1>", x=40, y=200)
+        clock[0] += 0.12
+        pump(root, 0.05)
+        assert second.winfo_ismapped() and 1 < second.winfo_height() < small_h  # раскрывается
+        clock[0] += 1.0
+        pump(root, 0.1)
+    finally:
+        window.time.monotonic = real
+    wait_anim(root, app)
     assert app.chart_big is None
+    assert second.winfo_height() == small_h
     assert abs(first.winfo_width() - small_w) <= 2 and first.winfo_height() == small_h
     assert first.grid_info()["row"] == second.grid_info()["row"]
     assert root.errors == []
@@ -742,5 +773,38 @@ def test_background_notice_and_whats_new(root, tmp_path, monkeypatch):
     )  # fmt: skip
     assert "Что нового в версии" in text
     dialogs[0].close()
+    assert root.errors == []
+    app.close()
+
+
+def test_shortcuts_and_window_memory(root, tmp_path):
+    from pcdoctor import settings
+    from pcdoctor.gui import window
+
+    db = tmp_path / "h.db"
+    fill_history(db, time.time())
+    app = window.App(root, db_path=db, live_factory=FakeSampler, observe=False, tray=False)
+    root.deiconify()
+    root.geometry("1000x700+60+50")
+    pump(root, 0.3)
+    root.event_generate("<Control-Key-2>")
+    pump(root, 0.3)
+    assert app.page == "history"
+    first = next(iter(app.charts))
+    app._chart_toggle(first)
+    wait_anim(root, app)
+    assert app.chart_big == first
+    root.event_generate("<Escape>")
+    pump(root, 0.05)
+    wait_anim(root, app)
+    assert app.chart_big is None
+    root.event_generate("<F5>")
+    pump(root, 0.2)
+    root.event_generate("<Control-Key-5>")
+    pump(root, 0.2)
+    assert app.page == "help"
+    app._remember_window()
+    w, h, x, y, zoomed = settings.get("window")
+    assert (w, h, zoomed) == (1000, 700, False) and settings.get("page") == "help"
     assert root.errors == []
     app.close()

@@ -851,6 +851,10 @@ class App:
         # Щелчок мимо значка «i» или Esc закрывают подсказку (щелчок по «i» сюда не доходит).
         root.bind_all("<Button-1>", _hide_tooltip_unless_info, add="+")
         root.bind_all("<Escape>", lambda e: Tooltip.hide(), add="+")
+        root.bind_all("<Escape>", lambda e: self._escape(), add="+")
+        for i, key in enumerate(PAGES, start=1):  # Ctrl+1…5 — вкладки
+            root.bind_all(f"<Control-Key-{i}>", lambda e, k=key: self.show_page(k))
+        root.bind_all("<F5>", lambda e: self._refresh_all())
         root.protocol("WM_DELETE_WINDOW", self.hide_to_tray)
         if tray:
             self._start_tray()
@@ -863,8 +867,12 @@ class App:
         self._drain_calls()
         self.root.after(60_000, self._weekly_check)
         self.root.after(30_000, self._update_check)
+        self._whatsnew_pending = bool(settings.get("just_updated"))
         self.root.after(5_000, self._greet_update)
         self._start_background_check()
+        last = settings.get("page")
+        if last in PAGES and last != "overview" and lang is None:
+            self.root.after(0, lambda: self.show_page(last))
         if not self.hidden and lang is None and not i18n.language_chosen():
             self._ask_language()
 
@@ -878,8 +886,38 @@ class App:
         aw, ah = right - left, bottom - top
         w, h = min(want_w, int(aw * 0.94)), min(want_h, int(ah * 0.92))
         x, y = left + (aw - w) // 2, top + max(0, (ah - h) // 3)
-        self.root.geometry(f"{w}x{h}+{x}+{y}")
         self.root.minsize(min(self.px(680), w), min(self.px(460), h))
+        saved = settings.get("window")
+        zoomed = False
+        try:  # размер и место с прошлого раза — если окно целиком на нынешнем экране
+            sw, sh, sx, sy, zoomed = saved
+            sw, sh, sx, sy = int(sw), int(sh), int(sx), int(sy)
+            if (sw >= self.px(500) and sh >= self.px(360) and sx >= left - 8 and sy >= top - 8
+                    and sx + sw <= right + 8 and sy + sh <= bottom + 8):  # fmt: skip
+                w, h, x, y = sw, sh, sx, sy
+        except (TypeError, ValueError):
+            zoomed = False
+        self.root.geometry(f"{w}x{h}+{x}+{y}")
+        if zoomed:
+            self.root.after(50, lambda: self.root.state("zoomed"))
+
+    def _remember_window(self) -> None:
+        """Запомнить размер, место и открытую вкладку — в следующий раз окно будет таким же."""
+        try:
+            state = self.root.state()
+            if state not in ("normal", "zoomed"):
+                return
+            zoomed = state == "zoomed"
+            if zoomed:  # у развёрнутого окна запоминаем только сам факт
+                old = settings.get("window") or [0, 0, 0, 0, False]
+                settings.put("window", [*old[:4], True])
+            else:
+                geo = [self.root.winfo_width(), self.root.winfo_height(),
+                       self.root.winfo_x(), self.root.winfo_y(), False]  # fmt: skip
+                settings.put("window", geo)
+            settings.put("page", self.page)
+        except (tk.TclError, OSError, ValueError):
+            pass
 
     # ----- язык -----
 
@@ -944,6 +982,7 @@ class App:
 
     def hide_to_tray(self) -> None:
         """Крестик: спрятать окно в значок возле часов (как Telegram). Без значка — выйти."""
+        self._remember_window()
         if self.tray is None:
             self.close()
             return
@@ -1062,6 +1101,7 @@ class App:
         if not settings.get("just_updated") or self._closing:
             return
         if self.hidden or self.root.state() != "normal":
+            self._whatsnew_pending = True  # окошко — когда окно откроют
             if self.tray is not None and not getattr(self, "_update_toast", False):
                 self._update_toast = True
                 self.tray.notify(self.t("app.update.done_title"),
@@ -1401,13 +1441,19 @@ class App:
         self._visibility(True)
 
     def _visibility(self, shown: bool) -> None:
-        if shown and settings.get("just_updated"):
-            self.root.after(400, self._greet_update)
         """Живой замер — только когда «Обзор» открыт и окно не свёрнуто."""
+        if shown and getattr(self, "_whatsnew_pending", False):
+            self._whatsnew_pending = False
+            self.root.after(400, self._greet_update)
         if shown and self.page == "overview" and self.root.state() == "normal":
             self.live.resume()
         else:
             self.live.pause()
+        # надпись «в реальном времени / пауза» — сразу, а не при следующем чтении истории
+        box = getattr(self, "status_box", None)
+        if box is not None and getattr(box, "live", None) is not None:
+            if box.live != (not self.live.paused) and box.winfo_exists():
+                box.set(box.status, box.checked, not self.live.paused, box.counts)
 
     def _sync_live(self) -> None:
         """Раз в секунду сверяемся с настоящим состоянием окна: события сворачивания
@@ -1776,10 +1822,14 @@ class App:
     CHART_ANIM_S = 0.28
 
     def _layout_charts(self, animating: str | None = None) -> None:
-        """Пары графиков в два столбца; увеличенный занимает целую строку на своём месте."""
+        """Пары графиков в два столбца. Увеличенный — один на всю ширину, остальные спрятаны;
+        пока идёт анимация (animating), все стоят на своих местах."""
         gap = self.px(14)
         row = col = 0
         for cid, chart in self.charts.items():
+            if self.chart_big and not animating and cid != self.chart_big:
+                chart.grid_remove()
+                continue
             if cid == self.chart_big:
                 if col:
                     row, col = row + 1, 0
@@ -1801,36 +1851,58 @@ class App:
         big_h = max(small_h, min(round(560 * self.s), view - self.px(40)))
         return (full - self.px(14)) // 2, small_h, full, big_h
 
+    def _escape(self) -> None:
+        """Esc: увеличенный график — обратно на место."""
+        if self.page == "history" and self.chart_big in self.charts:
+            self._chart_toggle(self.chart_big)
+
+    def _refresh_all(self) -> None:
+        """F5: перечитать всё сейчас, не дожидаясь очередного обновления."""
+        self._refresh_now()
+        if self.page == "history":
+            self._load_charts()
+        elif self.page == "journal":
+            self._render_journal(force=True)
+        elif self.page == "care":
+            self.care_loaded_at = 0.0  # F5 — пересчитать сразу, без ожидания 10 минут
+            self._load_care()
+
     def _chart_click(self, e, cid: str) -> None:
-        if "info" in e.widget.gettags("current") or getattr(self, "_chart_anim", None):
+        if "info" not in e.widget.gettags("current"):
+            self._chart_toggle(cid)
+
+    def _chart_toggle(self, cid: str) -> None:
+        if getattr(self, "_chart_anim", None):
             return
         Tooltip.hide()
         sw, sh, bw, bh = self._chart_sizes()
-        if self.chart_big == cid:  # уменьшить на место
-            chart = self.charts[cid]
+        chart = self.charts[cid]
+        others = [c for k, c in self.charts.items() if k != cid]
+        if self.chart_big == cid:  # уменьшить на место, остальные плавно раскрываются
+            for c in others:
+                c.configure(height=1)
             self._layout_charts(animating=cid)
             self._animate_chart(chart, (chart.winfo_width(), chart.winfo_height()), (sw, sh),
-                                lambda: self._chart_small_done(cid))  # fmt: skip
+                                others, (1, sh), lambda: self._chart_small_done(cid))  # fmt: skip
             return
-        if self.chart_big in self.charts:  # другой был большим — вернуть его сразу
-            old = self.charts[self.chart_big]
-            old.fixed_height = sh
-            old.configure(height=sh)
-            old.redraw()
-        chart = self.charts[cid]
         start = (chart.winfo_width(), chart.winfo_height())
         self.chart_big = cid
         self._layout_charts(animating=cid)
         chart.configure(width=start[0], height=start[1])
-        self._animate_chart(chart, start, (bw, bh), lambda: self._chart_big_done(cid))
+        self._animate_chart(chart, start, (bw, bh), others, (sh, 1),
+                            lambda: self._chart_big_done(cid))  # fmt: skip
 
     def _chart_big_done(self, cid: str) -> None:
         chart = self.charts.get(cid)
         if chart is None:
             return
         chart.configure(width=self.px(200))  # дальше ширину задаёт сетка (окно могут сузить)
-        self._layout_charts()
-        # если увеличенный график вылез за экран — плавно подкрутить к нему
+        sh = round(300 * self.s)
+        for k, c in self.charts.items():
+            if k != cid:
+                c.configure(height=sh)  # к следующему показу — обычного размера
+        self._layout_charts()  # остальные убираются из сетки
+        # увеличенный график — в начало страницы истории, если он не виден целиком
         page = self.pages["history"]
         self.root.update_idletasks()
         y0 = chart.winfo_rooty() - page.canvas.winfo_rooty()
@@ -1847,10 +1919,13 @@ class App:
             self.charts[cid].configure(width=self.px(200))
         self._layout_charts()
 
-    def _animate_chart(self, chart, start, end, done) -> None:
-        """Плавно поменять размер графика: начало и конец мягкие (ease-in-out)."""
+    def _animate_chart(self, chart, start, end, others=(), others_h=(0, 0), done=None) -> None:
+        """Плавно поменять размер графика и одновременно свернуть (или раскрыть) остальные:
+        начало и конец мягкие (ease-in-out). Свёрнутые графики не перерисовываются —
+        их просто «задвигает» по высоте, поэтому это дёшево."""
         t0 = time.monotonic()
         self._chart_anim = True
+        gap = self.px(14)
 
         def frame():
             if self._closing or not chart.winfo_exists():
@@ -1865,11 +1940,18 @@ class App:
             chart.configure(width=w, height=h)
             if width_same:
                 chart.redraw()
+            oh = max(1, round(others_h[0] + (others_h[1] - others_h[0]) * e))
+            share = (oh - 1) / max(1, max(others_h) - 1)  # 1 — раскрыт, 0 — свёрнут
+            for c in others:
+                if c.winfo_exists():
+                    c.configure(height=oh)
+                    c.grid_configure(pady=(0, round(gap * share)))
             if k < 1:
                 self.root.after(10, frame)
             else:
                 self._chart_anim = None
-                done()
+                if done:
+                    done()
 
         frame()
 
@@ -1964,6 +2046,7 @@ class App:
     def close(self) -> None:
         if self._closing:
             return
+        self._remember_window()
         self._closing = True
         if getattr(self, "update_ready", None) is not None:  # выход — поставить тихо, не открывая
             from pcdoctor import update
