@@ -4,6 +4,20 @@
 from __future__ import annotations
 
 CHANGES: dict[str, dict[str, list[str]]] = {
+    "2.5.2": {
+        "uk": [
+            "Оновлення приходять швидше: програма перевіряє сайт кожні 15 хвилин і щоразу, коли ви відкриваєте вікно.",
+        ],
+        "ru": [
+            "Обновления приходят быстрее: программа проверяет сайт каждые 15 минут и каждый раз, когда вы открываете окно.",
+        ],
+        "en": [
+            "Updates arrive sooner: the program checks its website every 15 minutes and whenever you open the window.",
+        ],
+        "uz": [
+            "Yangilanishlar tezroq keladi: dastur saytni har 15 daqiqada va har safar oynani ochganingizda tekshiradi.",
+        ],
+    },
     "2.5.1": {
         "uk": [
             "Перемикач мови став охайнішим: рівні заокруглення, значок глобуса і плавний список.",

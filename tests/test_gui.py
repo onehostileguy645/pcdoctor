@@ -914,3 +914,33 @@ def test_smooth_shapes_have_soft_edges(root):
     assert (0, 0, 0) in corner and any(0 < c[0] < 255 for c in corner)  # полутона на скруглении
     assert img.get(20, 8) == (255, 255, 255)
     assert aa.image(root, 40, 16, "#000000", [(pill, "#ffffff")], ("t",)) is img  # из кеша
+
+
+def test_update_check_timing(root, tmp_path, monkeypatch):
+    import time as _time
+
+    from pcdoctor import settings, update
+    from pcdoctor.gui import window
+
+    runs: list = []
+    monkeypatch.setattr(window, "_update_worker", lambda calls: runs.append(1))
+    app = window.App(root, db_path=tmp_path / "h.db", live_factory=FakeSampler, observe=False,
+                     tray=False)  # fmt: skip
+    now = _time.time()
+    # срок почти вышел (не хватает минуты) — всё равно проверяем, а не ждём ещё тик
+    settings.put("update_checked", now - update.CHECK_EVERY + 60)
+    app._update_check(reschedule=False)
+    pump(root, 0.3)
+    assert len(runs) == 1
+    # только что проверяли — ни по тику, ни при открытии окна
+    app._update_check(reschedule=False)
+    app.show_window()
+    pump(root, 0.3)
+    assert len(runs) == 1
+    # открыли окно через 6 минут после проверки — проверяем сразу
+    settings.put("update_checked", now - 6 * 60)
+    app.show_window()
+    pump(root, 0.3)
+    assert len(runs) == 2
+    assert root.errors == []
+    app.close()

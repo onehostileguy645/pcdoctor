@@ -46,6 +46,10 @@ from pcdoctor.rules_config import load_rules
 
 log = logging.getLogger(__name__)
 
+UPDATE_TICK_MS = 5 * 60_000  # как часто окно спрашивает себя «не пора ли проверить сайт?»
+UPDATE_SLACK_S = 90  # проверить чуть раньше срока, чтобы не пропустить тик на секунды
+OPEN_CHECK_AGE = 5 * 60  # человек открыл окно, а проверка была дольше 5 мин назад — сейчас
+
 TITLE = "pcdoctor"
 LIVE_MS = 1000
 DB_MS = 15_000
@@ -930,6 +934,7 @@ class App:
         self._drain_calls()
         self.root.after(60_000, self._weekly_check)
         self.root.after(30_000, self._update_check)
+        self._update_busy = False
         self._whatsnew_pending = bool(settings.get("just_updated"))
         self.root.after(5_000, self._greet_update)
         self._start_background_check()
@@ -1088,6 +1093,8 @@ class App:
         self._refresh_now()
         if getattr(self, "update_ready", None) is not None:
             self._show_update_toast()
+        else:
+            self._update_check(reschedule=False, min_age=OPEN_CHECK_AGE)  # открыли окно — свежо?
 
     def _update_tray(self) -> None:
         if self.tray is None:
@@ -1103,20 +1110,30 @@ class App:
             self.tray.notify(self.t("app.tray.problem_title"), self.t("app.tray.problem"), True)
         self._tray_level = level
 
-    def _update_check(self) -> None:
+    def _update_check(self, reschedule: bool = True, min_age: float | None = None) -> None:
         if self._closing:
             return
-        self.root.after(600_000, self._update_check)  # раз в 10 минут: не пора ли?
+        if reschedule:
+            self.root.after(UPDATE_TICK_MS, self._update_check)  # не пора ли проверить?
         from pcdoctor import update
 
         if not settings.get("updates", True) or not update.UPDATE_URL:
             return
-        last = settings.get("update_checked", 0)
-        if isinstance(last, (int, float)) and time.time() - last < update.CHECK_EVERY:
+        if getattr(self, "update_ready", None) is not None or self._update_busy:
             return
+        last = settings.get("update_checked", 0)
+        age = min_age if min_age is not None else update.CHECK_EVERY - UPDATE_SLACK_S
+        if isinstance(last, (int, float)) and time.time() - last < age:
+            return
+        self._update_busy = True
         settings.put("update_checked", time.time())
-        threading.Thread(target=_update_worker, args=(self._calls,), name="update",
-                         daemon=True).start()  # fmt: skip
+        threading.Thread(target=self._update_job, name="update", daemon=True).start()
+
+    def _update_job(self) -> None:
+        try:
+            _update_worker(self._calls)
+        finally:
+            self._update_busy = False
 
     def _update_found(self, info) -> None:
         self.update_info = info
