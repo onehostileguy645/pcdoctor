@@ -37,6 +37,7 @@ from pcdoctor.gui.widgets import (
     Tabs,
     Tooltip,
     attach_tooltip,
+    dot,
     info_icon,
     round_rect,
 )
@@ -46,6 +47,7 @@ from pcdoctor.rules_config import load_rules
 
 log = logging.getLogger(__name__)
 
+AUTHOR = "lavitahor"
 UPDATE_TICK_MS = 5 * 60_000  # как часто окно спрашивает себя «не пора ли проверить сайт?»
 UPDATE_SLACK_S = 90  # проверить чуть раньше срока, чтобы не пропустить тик на секунды
 OPEN_CHECK_AGE = 5 * 60  # человек открыл окно, а проверка была дольше 5 мин назад — сейчас
@@ -140,7 +142,7 @@ class StatusBox(Box):
         color = p.level(level)
         r = px(26)
         cx, cy = pad + r, pad + r
-        self.create_oval(cx - r, cy - r, cx + r, cy + r, fill=color, outline="")
+        dot(self, cx, cy, r, color)
         glyph = {"ok": "✓", "yellow": "!", "red": "!", "stale": "…", "empty": "…"}.get(
             self.status, "…"
         )
@@ -158,7 +160,7 @@ class StatusBox(Box):
         info_icon(self, box[2] + px(10), (box[1] + box[3]) / 2, self.t("app.info.status"))
         y = self.text(x, y + px(2), sub, f.body(10), fill=p.muted, width=w - x - right_w)
         # справа: «в реальном времени» и время последней проверки
-        dot = p.ok if self.live else p.faint
+        live_dot = p.ok if self.live else p.faint
         word = self.t("app.live") if self.live else self.t("app.paused")
         t = self.create_text(
             w - pad, pad + px(4), text=word, anchor="ne", font=f.small(9), fill=p.muted
@@ -166,9 +168,7 @@ class StatusBox(Box):
         bx = self.bbox(t)
         rr = px(4)
         dy = (bx[1] + bx[3]) / 2
-        self.create_oval(
-            bx[0] - px(10) - rr, dy - rr, bx[0] - px(10) + rr, dy + rr, fill=dot, outline=""
-        )
+        dot(self, bx[0] - px(10), dy, rr, live_dot)
         if self.checked:
             self.create_text(
                 w - pad,
@@ -241,9 +241,7 @@ class FindingBox(Box):
         pad = px(20)
         level = d["severity"]
         r = px(6)
-        self.create_oval(
-            pad, pad + px(5), pad + 2 * r, pad + px(5) + 2 * r, fill=p.level(level), outline=""
-        )
+        dot(self, pad + r, pad + px(5) + r, r, p.level(level))
         x = pad + 2 * r + px(12)
         more = self.t("app.findings.less") if self.expanded else self.t("app.findings.more")
         self.create_text(
@@ -289,9 +287,7 @@ class EventBox(Box):
         title, explain = self.t.pair(f"events.categories.{c['id']}")
         level = c.get("level") or ("yellow" if c["total"] else "ok")
         r = px(5)
-        self.create_oval(
-            pad, pad + px(6), pad + 2 * r, pad + px(6) + 2 * r, fill=p.level(level), outline=""
-        )
+        dot(self, pad + r, pad + px(6) + r, r, p.level(level))
         x = pad + 2 * r + px(12)
         count = self.t.plural("times", c["total"]) if c["total"] else self.t("events.none")
         self.create_text(
@@ -502,7 +498,7 @@ class StartupBox(Box):
             mid = y + px(14 * f.zoom)
             r = px(4)
             color = p.ok if item.enabled else p.faint
-            self.create_oval(pad, mid - r, pad + 2 * r, mid + r, fill=color, outline="")
+            dot(self, pad + r, mid, r, color)
             self.create_text(pad + px(16), mid, text=item.name, anchor="w", font=f.body(10),
                              fill=p.text if item.enabled else p.muted)  # fmt: skip
             word = self.t("app.care.startup.on" if item.enabled else "app.care.startup.off")
@@ -1346,9 +1342,15 @@ class App:
         self._build_help(self.pages["help"].body)
         self.pages["overview"].pack(fill="both", expand=True)
 
-        tk.Label(self.root, text=self.t("app.footer"), font=f.small(8), bg=p.bg, fg=p.faint).pack(
-            side="bottom", pady=px(8)
+        from pcdoctor import __version__
+
+        foot = tk.Frame(self.root, bg=p.bg)
+        foot.pack(side="bottom", fill="x", padx=px(28), pady=px(8))
+        tk.Label(foot, text=self.t("app.footer"), font=f.small(8), bg=p.bg, fg=p.faint).pack(
+            side="left"
         )
+        tk.Label(foot, text=f"{self.t('app.version', v=__version__)}  ·  {AUTHOR}",
+                 font=f.small(8), bg=p.bg, fg=p.faint).pack(side="right")  # fmt: skip
 
     def _build_overview(self, body: tk.Frame) -> None:
         p, f, px = self.pal, self.fonts, self.px
@@ -2126,7 +2128,7 @@ class App:
         box.focus_set()
         box.tag_add("sel", "1.0", "end")
 
-    # ----- наблюдение в фоне (задача Планировщика) -----
+    # ----- наблюдение в фоне (ярлык в «Автозагрузке») -----
 
     def _start_background_check(self) -> None:
         threading.Thread(target=_background_worker, args=(self._calls,), daemon=True).start()
@@ -2194,14 +2196,7 @@ class _OkLine(Box):
         x = pad
         if self.level:
             r = self.px(5)
-            self.create_oval(
-                pad,
-                pad + self.px(5),
-                pad + 2 * r,
-                pad + self.px(5) + 2 * r,
-                fill=self.pal.level(self.level),
-                outline="",
-            )
+            dot(self, pad + r, pad + self.px(5) + r, r, self.pal.level(self.level))
             x = pad + 2 * r + self.px(12)
         return self.text(
             x, pad, self.line, self.fonts.body(10), fill=self.pal.text, width=w - x - pad
@@ -2280,8 +2275,13 @@ def _report_worker(lang: str, calls: queue.Queue) -> None:
 
 
 def _background_worker(calls: queue.Queue) -> None:
-    from pcdoctor import autostart
+    from pcdoctor import autostart, update
 
+    try:
+        if update.running_installed() and autostart.migrate():
+            log.info("Автозапуск перенесён из Планировщика в папку «Автозагрузка»")
+    except Exception:
+        log.exception("Автозапуск не перенесён")
     try:
         enabled = autostart.is_enabled()
     except Exception:

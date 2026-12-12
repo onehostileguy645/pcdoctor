@@ -9,14 +9,17 @@ Tk рисует многоугольники и линии без сглажив
 
 from __future__ import annotations
 
+import base64
 import math
+import struct
 import tkinter as tk
+import zlib
 from collections.abc import Callable, Sequence
 
 Shape = Callable[[float, float], float]  # (x, y) → расстояние до края; < 0 — внутри
 
 _CACHE: dict[tuple, tk.PhotoImage] = {}
-_CACHE_MAX = 64
+_CACHE_MAX = 4000  # картинки крошечные (уголки, точки): столько не наберётся и за год
 _OWNER: list = [None]  # Tk, которому принадлежат картинки в кеше
 
 
@@ -79,9 +82,16 @@ def _rgb(color: str) -> tuple[int, int, int]:
 
 
 def image(
-    master: tk.Misc, w: int, h: int, bg: str, layers: Sequence[tuple[Shape, str]], key: tuple
+    master: tk.Misc,
+    w: int,
+    h: int,
+    bg: str | None,
+    layers: Sequence[tuple[Shape, str]],
+    key: tuple,
 ) -> tk.PhotoImage:
-    """Картинка w×h: фон bg, поверх — слои (фигура, цвет) по порядку.
+    """Картинка w×h: фон bg (None — прозрачный), поверх — слои (фигура, цвет) по порядку.
+    Прозрачная картинка ложится на любой фон (Tk 8.6 смешивает полупрозрачные точки сам),
+    поэтому сглаженные края верны и над графиком, и над карточкой.
     key — всё, от чего зависит вид (размер, цвета, состояние): по нему берётся из кеша."""
     owner = master.tk
     if _OWNER[0] is not owner:  # старое окно закрыто — его картинки уже недействительны
@@ -91,31 +101,45 @@ def image(
     img = _CACHE.get(full)
     if img is not None:
         return img
-    base = _rgb(bg)
+    br, bgc, bb = _rgb(bg) if bg else (0, 0, 0)
+    base_a = 1.0 if bg else 0.0
     cols = [(shape, _rgb(color)) for shape, color in layers]
-    rows = []
+    raw = bytearray()
     for py in range(h):
         y = py + 0.5
-        row = []
+        raw.append(0)  # PNG: строка без фильтра
         for px in range(w):
             x = px + 0.5
-            r, g, b = base
+            r, g, b, al = br, bgc, bb, base_a
             for shape, (cr, cg, cb) in cols:
                 a = 0.5 - shape(x, y)
                 if a <= 0:
                     continue
                 if a >= 1:
-                    r, g, b = cr, cg, cb
-                else:
-                    r, g, b = r + (cr - r) * a, g + (cg - g) * a, b + (cb - b) * a
-            row.append(f"#{round(r):02x}{round(g):02x}{round(b):02x}")
-        rows.append("{" + " ".join(row) + "}")
-    img = tk.PhotoImage(master=master, width=w, height=h)
-    img.put(" ".join(rows))
+                    r, g, b, al = cr, cg, cb, 1.0
+                    continue
+                out = a + al * (1 - a)  # «поверх»: слой с долей a над тем, что уже есть
+                k = al * (1 - a) / out
+                r, g, b, al = cr + (r - cr) * k, cg + (g - cg) * k, cb + (b - cb) * k, out
+            raw += bytes((round(r), round(g), round(b), round(al * 255)))
+    img = tk.PhotoImage(master=master, data=_png(w, h, bytes(raw)), format="png")
     if len(_CACHE) >= _CACHE_MAX:
         _CACHE.pop(next(iter(_CACHE)))
     _CACHE[full] = img
     return img
+
+
+def _png(w: int, h: int, raw: bytes) -> str:
+    """Готовые строки RGBA → PNG в base64 (так Tk принимает картинку с прозрачностью)."""
+
+    def chunk(kind: bytes, body: bytes) -> bytes:
+        return (
+            struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
+        )
+
+    head = struct.pack(">IIBBBBB", w, h, 8, 6, 0, 0, 0)
+    data = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", head) + chunk(b"IDAT", zlib.compress(raw, 1))
+    return base64.b64encode(data + chunk(b"IEND", b"")).decode("ascii")
 
 
 def globe(cx: float, cy: float, r: float, width: float) -> list[Shape]:

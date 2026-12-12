@@ -18,35 +18,84 @@ from pcdoctor.gui.theme import Fonts, Palette
 RADIUS = 12
 
 
-def round_rect(c: tk.Canvas, x0, y0, x1, y1, r, **kw) -> int:
-    r = max(0, min(r, (x1 - x0) / 2, (y1 - y0) / 2))
-    pts = [
-        x0 + r,
-        y0,
-        x1 - r,
-        y0,
-        x1,
-        y0,
-        x1,
-        y0 + r,
-        x1,
-        y1 - r,
-        x1,
-        y1,
-        x1 - r,
-        y1,
-        x0 + r,
-        y1,
-        x0,
-        y1,
-        x0,
-        y1 - r,
-        x0,
-        y0 + r,
-        x0,
-        y0,
-    ]
-    return c.create_polygon(pts, smooth=True, **kw)
+_SEQ = [0]
+
+
+def _new_tag(prefix: str) -> str:
+    _SEQ[0] += 1
+    return f"{prefix}{_SEQ[0]}"
+
+
+def _under(c: tk.Canvas, under: str | None) -> str:
+    """Цвет под фигурой: для карточки (Box) — её заливка, иначе фон холста."""
+    if under:
+        return under
+    fill = getattr(c, "fill", None)
+    return fill if isinstance(fill, str) and fill.startswith("#") else str(c["bg"])
+
+
+def round_rect(c: tk.Canvas, x0, y0, x1, y1, r, fill="", outline="", width=1, tags=None,
+               under: str | None = None, **_kw) -> str:  # fmt: skip
+    """Прямоугольник со сглаженными скруглениями.
+
+    Прямые части — обычные прямоугольники (быстро), а четыре уголка — крошечные
+    сглаженные картинки из кеша (gui/aa.py): края ровные, как в векторе, а перерисовка
+    раз в секунду почти ничего не стоит. Возвращает тег всех частей фигуры.
+    under — цвет под фигурой (если фигура лежит на другой фигуре)."""
+    from pcdoctor.gui import aa
+
+    tag = _new_tag("rr")
+    tag_all = (tag,) + (tuple(tags) if isinstance(tags, (list, tuple)) else (tags,) if tags else ())
+    x0, y0, x1, y1 = round(x0), round(y0), round(x1), round(y1)
+    if x1 - x0 < 1 or y1 - y0 < 1 or not (fill or outline):
+        return tag
+    rad = int(round(max(0.0, min(r, (x1 - x0) / 2, (y1 - y0) / 2))))
+    if rad < 2:
+        c.create_rectangle(x0, y0, x1, y1, fill=fill, outline="", tags=tag_all)
+        return tag
+    bg = _under(c, under)
+    body = fill or bg
+    lw = max(1, round(width)) if outline else 0
+    c.create_rectangle(x0 + rad, y0, x1 - rad, y1, fill=body, outline="", tags=tag_all)
+    c.create_rectangle(x0, y0 + rad, x1, y1 - rad, fill=body, outline="", tags=tag_all)
+    if lw:
+        for bx0, by0, bx1, by1 in ((x0 + rad, y0, x1 - rad, y0 + lw),
+                                   (x0 + rad, y1 - lw, x1 - rad, y1),
+                                   (x0, y0 + rad, x0 + lw, y1 - rad),
+                                   (x1 - lw, y0 + rad, x1, y1 - rad)):  # fmt: skip
+            c.create_rectangle(bx0, by0, bx1, by1, fill=outline, outline="", tags=tag_all)
+    for qx, qy, cx, cy in ((x0, y0, rad, rad), (x1 - rad, y0, 0, rad),
+                           (x0, y1 - rad, rad, 0), (x1 - rad, y1 - rad, 0, 0)):  # fmt: skip
+        circ = aa.circle(cx, cy, rad)
+        layers = [(circ, body)]
+        if lw:
+            layers.append((aa.ring(circ, lw), outline))
+        img = aa.image(c, rad, rad, None, layers, ("corner", rad, cx, cy, body, outline, lw))
+        c.create_image(qx, qy, image=img, anchor="nw", tags=tag_all)
+    return tag
+
+
+def dot(c: tk.Canvas, cx, cy, r, fill, outline="", width=1, tags=None,
+        under: str | None = None) -> str:  # fmt: skip
+    """Сглаженный круг (точка-статус, значок «i», маркер на графике)."""
+    from pcdoctor.gui import aa
+
+    tag = _new_tag("dot")
+    tag_all = (tag,) + (tuple(tags) if isinstance(tags, (list, tuple)) else (tags,) if tags else ())
+    lw = max(1.0, float(width)) if outline else 0.0
+    outer = r + (lw / 2 if outline else 0)
+    ox, oy = math.floor(cx - outer - 1), math.floor(cy - outer - 1)
+    fx, fy = round((cx - ox) * 4) / 4, round((cy - oy) * 4) / 4  # дробная часть — до ¼ точки
+    size = math.ceil(2 * outer + 3)
+    layers = []
+    if outline:
+        layers.append((aa.circle(fx, fy, outer), outline))
+        layers.append((aa.circle(fx, fy, r - lw / 2), fill))
+    else:
+        layers.append((aa.circle(fx, fy, r), fill))
+    img = aa.image(c, size, size, None, layers, ("dot", round(r * 4), fx, fy, fill, outline, lw))
+    c.create_image(ox, oy, image=img, anchor="nw", tags=tag_all)
+    return tag
 
 
 def card_height(scale: float, fonts: Fonts) -> int:
@@ -89,7 +138,7 @@ class Box(tk.Canvas):
         h = self.fixed_height or max(self.px(40), int(bottom + self.px(18)))
         if self.fixed_height is None and h != int(self["height"]):
             self.configure(height=h)
-        bg = round_rect(self, 0, 0, w, h, self.px(RADIUS), fill=self.fill, outline="")
+        bg = round_rect(self, 0, 0, w, h, self.px(RADIUS), fill=self.fill, under=str(self["bg"]))
         self.tag_lower(bg)
 
     def draw(self, w: int) -> float:
@@ -112,7 +161,7 @@ def level_badge(c: Box, x_right: float, y: float, level: str, word: str) -> None
     r = c.px(4)
     cy = (box[1] + box[3]) / 2 if box else y + r
     cx = (box[0] if box else x_right) - c.px(8)
-    c.create_oval(cx - r, cy - r, cx + r, cy + r, fill=c.pal.level(level), outline="")
+    dot(c, cx, cy, r, c.pal.level(level))
 
 
 def card_title(c: Box, pad: float, w: float, title: str, hint: str, info: str = "") -> float:
@@ -271,7 +320,7 @@ def info_icon(c: Box, x: float, cy: float, text: str, tag: str = "info") -> None
     Тег постоянный: при перерисовке привязки заменяются, а не копятся."""
     p, px = c.pal, c.px
     r = px(8)
-    c.create_oval(x, cy - r, x + 2 * r, cy + r, fill=p.surface_hover, outline=p.faint, tags=tag)
+    dot(c, x + r, cy, r, p.surface_hover, outline=p.faint, tags=tag)
     c.create_text(x + r, cy, text="i", font=(c.fonts.semibold, 8), fill=p.muted, tags=tag)
     box = (x, cy - r, x + 2 * r, cy + r)
 
@@ -291,7 +340,7 @@ class InfoButton(tk.Canvas):
         super().__init__(master, width=size, height=size, highlightthickness=0, bd=0,
                          bg=bg or pal.bg, cursor="question_arrow")  # fmt: skip
         self.pal, self.fonts, self.s, self.text = pal, fonts, scale, text
-        self.create_oval(1, 1, size - 1, size - 1, fill=pal.surface_hover, outline=pal.faint)
+        dot(self, size / 2, size / 2, size / 2 - 1, pal.surface_hover, outline=pal.faint)
         self.create_text(size / 2, size / 2, text="i", font=(fonts.semibold, 8), fill=pal.muted)
         box = (0, 0, size, size)
         self.bind("<Enter>", lambda e: show_tooltip(self, text, pal, fonts, scale, box))
@@ -348,14 +397,7 @@ def sparkline(c: Box, x0, y0, x1, y1, values: Sequence[float], color: str, soft:
         pts += [start + i * step, y1 - (y1 - y0) * v / top]
     c.create_polygon(start, y1, *pts, x1, y1, fill=soft, outline="")
     c.create_line(*pts, fill=color, width=max(1, c.px(1.6)), capstyle="round", joinstyle="round")
-    c.create_oval(
-        pts[-2] - c.px(3),
-        pts[-1] - c.px(3),
-        pts[-2] + c.px(3),
-        pts[-1] + c.px(3),
-        fill=color,
-        outline="",
-    )
+    dot(c, pts[-2], pts[-1], c.px(3), color)
 
 
 class MetricCard(Box):
@@ -606,7 +648,7 @@ class Switch(tk.Canvas):
         r = self.track_h / 2 - round(3 * self.s)
         cx = x0 + (self.track_w - self.track_h / 2 if self.value else self.track_h / 2)
         cy = y0 + self.track_h / 2
-        self.create_oval(cx - r, cy - r, cx + r, cy + r, fill="#ffffff", outline="")
+        dot(self, cx, cy, r, "#ffffff", under=fill)
 
 
 class Segmented(tk.Canvas):
@@ -643,7 +685,7 @@ class Segmented(tk.Canvas):
                     h - 3,
                     (h - 6) / 2,
                     fill=self.pal.surface,
-                    outline="",
+                    under=self.pal.border,
                 )
             t = self.create_text(
                 x0 + self.seg_w / 2,
@@ -1024,10 +1066,7 @@ class Chart(Box):
                 if len(pts) >= 4:
                     self.create_line(*pts, fill=color, width=max(1, px(1.8)), joinstyle="round")
                 else:
-                    r = px(2.5)
-                    self.create_oval(
-                        pts[0] - r, pts[1] - r, pts[0] + r, pts[1] + r, fill=color, outline=""
-                    )
+                    dot(self, pts[0], pts[1], px(2.5), color)
         return h
 
     def _segments(self, points):
@@ -1080,16 +1119,7 @@ class Chart(Box):
             color = p.series[i % len(p.series)]
             r = px(4)
             yy = self._y(q[1])
-            self.create_oval(
-                x - r,
-                yy - r,
-                x + r,
-                yy + r,
-                fill=color,
-                outline=p.surface,
-                width=px(2),
-                tags="hover",
-            )
+            dot(self, x, yy, r, color, outline=p.surface, width=px(2), tags="hover")
             label = f"{name}: " if name else ""
             peak = f"  ({self.t('charts.peak', v=num(q[2]))})" if q[2] - q[1] >= 1 else ""
             lines.append(f"{label}{num(q[1])} {unit}{peak}")

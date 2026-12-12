@@ -1,8 +1,10 @@
-"""Автозапуск фонового наблюдения через Планировщик заданий Windows.
+"""Автозапуск pcdoctor при входе в Windows.
 
-Включается только командой `autostart on` и только после явного «да» пользователя.
-Задача — одна, для текущего пользователя, без прав администратора: запуск при входе в
-Windows, без ограничения по времени и с работой от батареи. Удаляется `autostart off`.
+Ярлык «pcdoctor» в папке «Автозагрузка» текущего пользователя (без прав администратора).
+Так программа видна там, где люди её ищут: Диспетчер задач → «Автозагрузка» и
+Параметры → Приложения → Автозагрузка, — и там же её можно выключить.
+Раньше (до 2.6) для этого была задача Планировщика: её убираем и переносим на ярлык.
+Включается только после явного «да» пользователя. Выключается `autostart off`.
 """
 
 from __future__ import annotations
@@ -10,7 +12,6 @@ from __future__ import annotations
 import os
 import subprocess
 import sys
-import tempfile
 from pathlib import Path
 from xml.sax.saxutils import escape
 
@@ -104,38 +105,71 @@ def current_user() -> str:
     return f"{domain}\\{user}" if domain else user
 
 
+def startup_link() -> Path:
+    roaming = os.environ.get("APPDATA") or str(Path.home() / "AppData" / "Roaming")
+    return Path(roaming, "Microsoft", "Windows", "Start Menu", "Programs", "Startup",
+                f"{TASK_NAME}.lnk")  # fmt: skip
+
+
+def _task_exists() -> bool:
+    try:
+        return _run("/Query", "/TN", TASK_NAME).returncode == 0
+    except AutostartError:
+        return False
+
+
+def _remove_task() -> None:
+    if _task_exists():
+        _run("/Delete", "/TN", TASK_NAME, "/F")
+
+
 def is_enabled() -> bool:
-    return _run("/Query", "/TN", TASK_NAME).returncode == 0
+    return startup_link().is_file() or _task_exists()
 
 
 def enable() -> None:
+    from pcdoctor.shortcut import create_shortcut
+
     program, arguments = background_command()
-    xml = task_xml(program, arguments, current_user())
-    fd, path = tempfile.mkstemp(suffix=".xml")
+    exe = Path(program)
+    root = exe.parent.parent  # …\pcdoctor\python\pythonw.exe → …\pcdoctor
+    icon = root / "app" / "pcdoctor" / "assets" / "pcdoctor.ico"
+    if not icon.is_file():
+        icon = Path(__file__).with_name("assets") / "pcdoctor.ico"
     try:
-        with os.fdopen(fd, "w", encoding="utf-16") as f:
-            f.write(xml)
-        proc = _run("/Create", "/TN", TASK_NAME, "/XML", path, "/F")
-    finally:
-        Path(path).unlink(missing_ok=True)
-    if proc.returncode != 0:
-        raise AutostartError(_text(proc.stderr) or _text(proc.stdout) or "ошибка Планировщика")
+        create_shortcut(startup_link(), target=exe, arguments=arguments,
+                        icon=icon if icon.is_file() else None, workdir=root,
+                        description="pcdoctor — здоровье компьютера")  # fmt: skip
+    except OSError as e:
+        raise AutostartError(f"не получилось создать ярлык автозагрузки: {e}") from e
+    try:
+        _remove_task()  # старый способ — не нужен, иначе запустится дважды
+    except AutostartError:
+        pass
 
 
 def disable() -> bool:
-    """Удалить задачу. False — её и не было."""
+    """Убрать автозапуск. False — его и не было."""
     if not is_enabled():
         return False
-    proc = _run("/Delete", "/TN", TASK_NAME, "/F")
-    if proc.returncode != 0:
-        raise AutostartError(_text(proc.stderr) or "ошибка Планировщика")
+    startup_link().unlink(missing_ok=True)
+    _remove_task()
+    return True
+
+
+def migrate() -> bool:
+    """Была задача Планировщика (до 2.6) — заменить на ярлык в «Автозагрузке».
+    True — перенесли."""
+    if startup_link().is_file() or not _task_exists():
+        return False
+    enable()
     return True
 
 
 EXPLAIN = """\
-Автозапуск: pcdoctor будет сам включаться через минуту после входа в Windows и
+Автозапуск: pcdoctor будет сам включаться при входе в Windows и
 раз в минуту записывать состояние компьютера (только чтение, ничего не меняет и
-никуда не отправляет). Для этого в Планировщике заданий появится задача «pcdoctor».
+никуда не отправляет). Для этого в папке «Автозагрузка» появится ярлык «pcdoctor».
 Окна не будет — только значок возле часов. Выключить в любой момент: pcdoctor autostart off"""
 
 
@@ -145,11 +179,7 @@ def command(action: str, ask=input, out=print, assume_yes: bool = False) -> int:
             out("Автозапуск включён." if is_enabled() else "Автозапуск выключен.")
             return 0
         if action == "off":
-            out(
-                "Автозапуск выключен, задача удалена."
-                if disable()
-                else "Автозапуск и так выключен."
-            )
+            out("Автозапуск выключен, ярлык удалён." if disable() else "Автозапуск и так выключен.")
             return 0
         out(EXPLAIN)
         if not assume_yes:

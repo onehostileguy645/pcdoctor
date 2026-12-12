@@ -156,7 +156,7 @@ def install(options: Options, progress=lambda text: None) -> Path:
 
     if options.autostart:
         progress("autostart")
-        # Задача Планировщика должна указывать на установленную копию, а не на архив.
+        # Автозапуск должен указывать на установленную копию, а не на архив.
         subprocess.run(
             [str(target / "python" / "python.exe"), "-m", "pcdoctor", "autostart", "on", "--yes"],
             capture_output=True,

@@ -166,9 +166,11 @@ shortcuts and background watching. Your history is kept unless you tick *Уда�
 In the zip: `pcdoctor.cmd <command>`.
 
 **Background watching** (installer checkbox, the button at the bottom of *Overview*, or
-`autostart on`) is turned on only after you confirm. It creates one Task Scheduler task named
-`pcdoctor` for the current user, with no admin rights: at sign-in pcdoctor starts hidden next
-to the clock. Turning it off deletes the task.
+`autostart on`) is turned on only after you confirm. It puts a `pcdoctor` shortcut in the
+current user's Startup folder, with no admin rights: at sign-in pcdoctor starts hidden next
+to the clock. It is listed in Task Manager → Startup apps and can be switched off there too.
+Turning it off deletes the shortcut. Versions before 2.6 used a Task Scheduler task; it is
+moved to the shortcut automatically.
 
 ### What pcdoctor reads
 
@@ -403,9 +405,11 @@ SHA-256 в `site\`), затем `vercel deploy --prod` из `site\`. Устан�
 В zip: `pcdoctor.cmd <команда>`.
 
 **Наблюдение в фоне** (галочка в установщике, кнопка внизу «Обзора» или `autostart on`)
-включается только после подтверждения. Создаётся одна задача Планировщика «pcdoctor» для
-текущего пользователя, без прав администратора: при входе в Windows pcdoctor запускается
-сразу в значок возле часов, без окна. Выключение удаляет задачу.
+включается только после подтверждения. В папке «Автозагрузка» текущего пользователя
+появляется ярлык «pcdoctor» (без прав администратора): при входе в Windows pcdoctor
+запускается сразу в значок возле часов, без окна. Он виден в Диспетчере задач →
+«Автозагрузка», там его тоже можно выключить. Выключение удаляет ярлык. До версии 2.6 для
+этого была задача Планировщика — программа сама переносит её на ярлык.
 
 ### Что читает pcdoctor
 
@@ -432,7 +436,7 @@ SHA-256 в `site\`), затем `vercel deploy --prod` из `site\`. Устан�
 **Что записывает:** `%LOCALAPPDATA%\pcdoctor\` (`history.db`, `logs\` 1 МБ × 3, `run.lock`,
 `settings.json` с выбранной темой, по желанию свои `config.toml` и `rules.toml`). Установщик дополнительно создаёт папку
 программы, два ярлыка и запись в «Приложениях» (`HKCU\...\Uninstall\pcdoctor`), удаление их
-убирает. Буфер обмена — только по кнопке. Задача Планировщика — только после подтверждения.
+убирает. Буфер обмена — только по кнопке. Ярлык в «Автозагрузке» — только после подтверждения.
 
 ### Чем pcdoctor не занимается
 

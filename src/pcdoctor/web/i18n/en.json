@@ -534,7 +534,8 @@
       "title": "What's new in version {v}",
       "sub": "pcdoctor updated itself. Your history and settings are kept.",
       "ok": "OK"
-    }
+    },
+    "version": "version {v}"
   },
   "rules": {
     "gb": "GB",

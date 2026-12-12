@@ -4,6 +4,28 @@
 from __future__ import annotations
 
 CHANGES: dict[str, dict[str, list[str]]] = {
+    "2.6.0": {
+        "uk": [
+            "Усе вікно намальоване заново з рівними, гладкими краями: картки, кнопки, перемикачі, смужки й кружечки.",
+            "Унизу вікна видно версію програми.",
+            "Автозапуск тепер видно в Диспетчері завдань → «Автозавантаження»: там його можна ввімкнути або вимкнути.",
+        ],
+        "ru": [
+            "Всё окно нарисовано заново с ровными, гладкими краями: карточки, кнопки, переключатели, полоски и кружочки.",
+            "Внизу окна видна версия программы.",
+            "Автозапуск теперь виден в Диспетчере задач → «Автозагрузка»: там его можно включить или выключить.",
+        ],
+        "en": [
+            "The whole window is redrawn with smooth, even edges: cards, buttons, switches, bars and dots.",
+            "The program version is shown at the bottom of the window.",
+            "Autostart now shows in Task Manager → Startup apps, where it can be turned on or off.",
+        ],
+        "uz": [
+            "Butun oyna tekis, silliq qirralar bilan qayta chizildi: kartalar, tugmalar, almashtirgichlar, chiziqlar va doirachalar.",
+            "Oyna pastida dastur versiyasi ko‘rinadi.",
+            "Avtoyuklanish endi Vazifalar dispetcheri → «Avtoyuklanish»da ko‘rinadi: u yerda uni yoqish yoki o‘chirish mumkin.",
+        ],
+    },
     "2.5.2": {
         "uk": [
             "Оновлення приходять швидше: програма перевіряє сайт кожні 15 хвилин і щоразу, коли ви відкриваєте вікно.",

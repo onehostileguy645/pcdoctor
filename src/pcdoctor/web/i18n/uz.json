@@ -534,7 +534,8 @@
       "title": "{v} versiyasida nima yangi",
       "sub": "pcdoctor o‘zi yangilandi. Tarixingiz va sozlamalaringiz saqlangan.",
       "ok": "Yaxshi"
-    }
+    },
+    "version": "{v} versiya"
   },
   "rules": {
     "gb": "GB",

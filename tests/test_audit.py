@@ -55,11 +55,23 @@ def test_autostart_needs_explicit_yes(fake_tasks):
 def test_autostart_on_and_off(fake_tasks):
     calls, state = fake_tasks
     out = []
+    link = autostart.startup_link()
+    assert "Startup" in str(link) and str(link).startswith(os.environ["APPDATA"])
     assert autostart.command("on", ask=lambda q: "да", out=out.append) == 0
-    assert state["exists"] and "Выключить" in out[-1]
+    assert link.is_file() and not state["exists"] and "Выключить" in out[-1]
     assert autostart.command("status", out=out.append) == 0 and out[-1] == "Автозапуск включён."
-    assert autostart.command("off", out=out.append) == 0 and not state["exists"]
+    assert autostart.command("off", out=out.append) == 0 and not link.exists()
     assert autostart.command("off", out=out.append) == 0 and out[-1] == "Автозапуск и так выключен."
+
+
+def test_old_scheduler_task_moves_to_startup_shortcut(fake_tasks):
+    calls, state = fake_tasks
+    state["exists"] = True  # стоит версия до 2.6: задача Планировщика
+    assert autostart.is_enabled()
+    assert autostart.migrate() is True
+    assert autostart.startup_link().is_file() and not state["exists"]
+    assert autostart.migrate() is False  # второй раз — ничего
+    autostart.disable()
 
 
 def test_autostart_no_console_answer_means_no(fake_tasks):
