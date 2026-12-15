@@ -4,6 +4,24 @@
 from __future__ import annotations
 
 CHANGES: dict[str, dict[str, list[str]]] = {
+    "2.7.0": {
+        "uk": [
+            "Тепер видно, чому комп’ютер вимкнувся сам: зникло живлення, він завис і його вимкнули кнопкою, збій сну, синій екран або помилки заліза.",
+            "Поради в «Що знайдено» підібрані саме під цю причину. Для системного блока при зникненні живлення є порада про блок живлення.",
+        ],
+        "ru": [
+            "Теперь видно, почему компьютер выключился сам: пропало питание, он завис и его выключили кнопкой, сбой сна, синий экран или ошибки железа.",
+            "Советы в «Что найдено» подобраны именно под эту причину. Для системного блока при пропаже питания есть совет про блок питания.",
+        ],
+        "en": [
+            "You can now see why the computer shut down by itself: power was lost, it froze and was turned off with the button, a sleep failure, a blue screen or hardware errors.",
+            "The steps in «What was found» match that cause. For a desktop, a power loss also brings a tip about the power supply.",
+        ],
+        "uz": [
+            "Endi kompyuter nega o‘zi o‘chgani ko‘rinadi: tok o‘chdi, qotib qoldi va tugma bilan o‘chirildi, uyqu nosozligi, ko‘k ekran yoki qurilma xatolari.",
+            "«Nima topildi»dagi maslahatlar aynan shu sababga moslangan. Stol kompyuterida tok o‘chganda quvvat bloki haqida maslahat ham bor.",
+        ],
+    },
     "2.6.0": {
         "uk": [
             "Усе вікно намальоване заново з рівними, гладкими краями: картки, кнопки, перемикачі, смужки й кружечки.",
