@@ -83,6 +83,16 @@ _HEX = re.compile(r"0x[0-9a-fA-F]+")
 _HARDDISK = re.compile(r"(?i)\\Device\\Harddisk(\d+)")
 
 UNEXPECTED_SUBJECT = "компьютер выключился неправильно"
+
+# Почему компьютер выключился сам — по данным события 41 (Kernel-Power), которое Windows
+# пишет при следующем включении. Строки — ключи для перевода (event_subjects в i18n).
+SHUTDOWN_SUBJECTS = {
+    "bluescreen": "выключился из-за синего экрана",
+    "hardware": "выключился, после включения найдены ошибки железа",
+    "power_button": "завис, и его выключили кнопкой питания",
+    "sleep": "сбой при переходе в сон или выходе из него",
+    "power_loss": "питание пропало внезапно",
+}
 TDR_SUBJECT = "видеокарта перестала отвечать, драйвер перезапущен"
 
 
@@ -229,16 +239,48 @@ def _disk_suffix(ev: RawEvent) -> str:
     return ""
 
 
+def _num(data: dict[str, str], key: str) -> int:
+    """Число из поля события: «0», «16», «0x0» → int; пусто или мусор → 0."""
+    text = (data.get(key) or "").strip().lower()
+    try:
+        return int(text, 16) if text.startswith("0x") else int(text or 0)
+    except ValueError:
+        return 0
+
+
+def _flag(data: dict[str, str], key: str) -> bool:
+    """Логическое поле события: «true»/«false» (или 1/0)."""
+    return (data.get(key) or "").strip().lower() in ("true", "1")
+
+
+def shutdown_cause(data: dict[str, str]) -> str:
+    """Почему компьютер выключился сам: ключ из SHUTDOWN_SUBJECTS.
+
+    data — поля события 41 (Kernel-Power), все значения строками, например
+    {"BugcheckCode": "0", "SleepInProgress": "6", "PowerButtonTimestamp": "0",
+     "LongPowerButtonPressDetected": "false", "WHEABootErrorCount": "0"}.
+    Поля бывают пустыми (старые Windows пишут не все) — _num и _flag это учитывают.
+    """
+    # Порядок важен: поля не исключают друг друга. Синий экран может случиться и во сне —
+    # тогда код ошибки полезнее, чем «был сон». Ошибки железа при включении объясняют
+    # выключение лучше, чем нажатие кнопки, которой человек «лечил» зависание.
+    if _num(data, "BugcheckCode"):
+        return "bluescreen"
+    if _num(data, "WHEABootErrorCount"):
+        return "hardware"
+    if _flag(data, "LongPowerButtonPressDetected") or _num(data, "PowerButtonTimestamp"):
+        return "power_button"
+    if _num(data, "SleepInProgress") or _flag(data, "ConnectedStandbyInProgress"):
+        return "sleep"
+    return "power_loss"  # Windows не успела записать ничего — питание пропало мгновенно
+
+
 def classify(ev: RawEvent) -> list[Finding]:
     p, i = ev.provider, ev.event_id
     if p == KERNEL_POWER and i == 41:
-        found = [Finding(UNEXPECTED, UNEXPECTED_SUBJECT)]
-        try:
-            code = int(
-                ev.data.get("BugcheckCode") or 0
-            )  # в событии 41 код записан в десятичном виде
-        except ValueError:
-            code = 0
+        cause = shutdown_cause(ev.data)
+        found = [Finding(UNEXPECTED, SHUTDOWN_SUBJECTS.get(cause, UNEXPECTED_SUBJECT))]
+        code = _num(ev.data, "BugcheckCode")  # в событии 41 код записан в десятичном виде
         if code:
             found.append(Finding(BSOD, bugcheck_subject(code)))
         return found
@@ -291,9 +333,28 @@ class EventGroup:
     example: str
 
 
+def _is_41(ev: RawEvent) -> bool:
+    return ev.provider == KERNEL_POWER and ev.event_id == 41
+
+
+def drop_duplicate_6008(events: list[RawEvent]) -> list[RawEvent]:
+    """Одно выключение оставляет 41 (с причиной) и 6008 (без неё). Если рядом есть 41,
+    6008 лишнее: иначе одно выключение посчиталось бы дважды под разными названиями."""
+    times41 = [ev.time for ev in events if _is_41(ev)]
+    return [
+        ev
+        for ev in events
+        if not (
+            ev.provider == "EventLog"
+            and ev.event_id == 6008
+            and any(abs(ev.time - t) <= MERGE_WINDOW for t in times41)
+        )  # fmt: skip
+    ]
+
+
 def group_events(events: list[RawEvent]) -> list[EventGroup]:
     groups: dict[Finding, EventGroup] = {}
-    for ev in sorted(events, key=lambda e: e.time):
+    for ev in sorted(drop_duplicate_6008(events), key=lambda e: e.time):
         for f in classify(ev):
             g = groups.get(f)
             source = f"{ev.provider} {ev.event_id}"

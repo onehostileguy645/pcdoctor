@@ -677,7 +677,31 @@
     "unexpected": {
       "title": "Kompyuter o‘zi o‘chib qoldi",
       "text": "{period} kompyuter buyruqsiz {times} o‘chdi yoki qayta yondi: tok o‘chdi, qotib qoldi yoki ko‘k ekran bo‘ldi.",
-      "evidence": "kutilmagan o‘chishlar: {n}"
+      "evidence": "kutilmagan o‘chishlar: {n}",
+      "causes": "Nega, Windows yozuvlariga ko‘ra: {list}.",
+      "why": {
+        "power_loss": "Quvvat bir zumda uzildi — Windows hech narsa yozishga ulgurmadi. Odatda rozetka, uzaytirgich yoki kompyuter quvvat bloki aybdor. Kamroq hollarda — kuchli qizib ketish: unda himoya kompyuterni o‘zi o‘chiradi.",
+        "power_button": "Kompyuter shunday qotib qoldiki, hech narsaga javob bermadi va uni quvvat tugmasini uzoq bosib o‘chirishdi. Qotishning ko‘p uchraydigan sabablari — qizib ketish, videokarta drayveri yoki nosoz xotira.",
+        "sleep": "Nosozlik kompyuter uxlayotganda, uyg‘onayotganda yoki gibernatsiyadan chiqayotganda bo‘ldi. Odatda drayver yoki uyqu sozlamasi aybdor, buzilish emas.",
+        "bluescreen": "O‘chishdan oldin ko‘k ekran bo‘lgan: Windows jiddiy xato tufayli to‘xtadi. Batafsil — ko‘k ekranlar haqidagi topilmada.",
+        "hardware": "Qayta yongandan keyin Windows qurilma xatolarini topdi (protsessor yoki xotira). Demak, o‘chishga, ehtimol, nosozlik sabab bo‘lgan."
+      },
+      "cause_steps": {
+        "power_loss_desktop": "Agar yuklama ostida (o‘yin, video) o‘chsa va rozetka joyida bo‘lsa — ehtimol quvvat bloki kuchi yetmayapti yoki eskirgan: kompyuterni ustaga ko‘rsating",
+        "power_button": [
+          "Kompyuter qotganda nima ochiq bo‘lganini eslang (o‘yin, brauzer, dastur)",
+          "Videokarta drayverini ishlab chiqaruvchisi saytidan yangilang",
+          "Tez-tez qotsa — kompyuterni ustaga ko‘rsating: xotira va sovutishni tekshirish kerak"
+        ],
+        "sleep": [
+          "Windows yangilanishi orqali Windows va drayverlarni yangilang",
+          "Takrorlansa — kompyuterni uyquda qoldirmasdan «Pusk → O‘chirish» orqali o‘chiring",
+          "Yordam bermasa — usta ona plata BIOS’ini yangilashi mumkin"
+        ],
+        "hardware": [
+          "Kompyuterni ustaga ko‘rsating: xotira va protsessorni tekshirish kerak"
+        ]
+      }
     },
     "whea": {
       "title": "Qurilma xatolar haqida xabar beryapti",
@@ -776,6 +800,11 @@
       "контроллер диска сброшен из-за зависания": "disk kontrolleri qotib qolgani uchun qayta ishga tushirildi",
       "повреждена файловая система": "fayl tizimi shikastlangan",
       "том нужно проверить на ошибки (chkdsk)": "bo‘limni xatolarga tekshirish kerak (chkdsk)"
-    }
+    },
+    "shutdown_bluescreen": "ko‘k ekran tufayli o‘chdi",
+    "shutdown_hardware": "o‘chdi, yongandan keyin qurilma xatolari topildi",
+    "shutdown_power_button": "qotib qoldi va quvvat tugmasi bilan o‘chirildi",
+    "shutdown_sleep": "uyquga ketish yoki uyg‘onish paytida nosozlik",
+    "shutdown_power_loss": "tok to‘satdan o‘chdi"
   }
 }

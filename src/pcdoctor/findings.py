@@ -10,7 +10,16 @@ from statistics import mean
 from typing import Protocol
 
 from pcdoctor import metrics as m
-from pcdoctor.events import APP_CRASH, BSOD, DISK, GPU_TDR, UNEXPECTED, WHEA, EventsReport
+from pcdoctor.events import (
+    APP_CRASH,
+    BSOD,
+    DISK,
+    GPU_TDR,
+    SHUTDOWN_SUBJECTS,
+    UNEXPECTED,
+    WHEA,
+    EventsReport,
+)
 from pcdoctor.i18n import LANGS, plural_form, translate_subject
 from pcdoctor.i18n import load as load_texts
 from pcdoctor.rules_config import RulesConfig
@@ -472,6 +481,37 @@ def _battery(h, ctx: Context, cfg: RulesConfig, now: float) -> list[Finding]:
 # ---------- События ----------
 
 
+_CAUSE_BY_SUBJECT = {subject: cause for cause, subject in SHUTDOWN_SUBJECTS.items()}
+
+
+def _shutdown_details(groups: list, ctx: Context, tx: _T) -> tuple[str, list[str]]:
+    """Причины неожиданных выключений простыми словами и шаги под главную из них.
+    Главная — самая частая; причина «неизвестна» (была только запись 6008) — последняя."""
+    counts: dict[str, int] = {}
+    for g in groups:
+        cause = _CAUSE_BY_SUBJECT.get(g.subject, "unknown")
+        counts[cause] = counts.get(cause, 0) + g.count
+    known = sorted((c for c in counts if c != "unknown"), key=lambda c: -counts[c])
+    u = tx.d["unexpected"]
+    text = ""
+    if known:
+        items = [f"{tx.subject(SHUTDOWN_SUBJECTS[c])} — {tx.times(counts[c])}" for c in known]
+        text = " " + u["causes"].format(list="; ".join(items)) + " " + u["why"][known[0]]
+    main = known[0] if known else "unknown"
+    if main == "power_loss":
+        steps = power_checks(ctx)
+        if ctx.form != "laptop":
+            steps.append(u["cause_steps"]["power_loss_desktop"])
+        steps += cooling_checks(ctx)[:1]
+    elif main == "bluescreen":
+        steps = tx.steps("bsod")
+    elif isinstance(u["cause_steps"].get(main), list):
+        steps = list(u["cause_steps"][main])
+    else:
+        steps = [*power_checks(ctx), *cooling_checks(ctx)[:1]]
+    return text, steps
+
+
 def _events(h, ctx: Context, cfg: RulesConfig, now: float) -> list[Finding]:
     report = ctx.events
     if report is None or report.error:
@@ -499,13 +539,14 @@ def _events(h, ctx: Context, cfg: RulesConfig, now: float) -> list[Finding]:
             )
         )
     if n := total(UNEXPECTED):
+        text, steps = _shutdown_details(by_cat.get(UNEXPECTED, []), ctx, tx)
         found.append(
             Finding(
                 "events:unexpected",
                 RED if n >= cfg.get("events", "unexpected_red") else YELLOW,
                 tx("unexpected", "title"),
-                tx("unexpected", "text", period=period, times=tx.times(n)),
-                [*power_checks(ctx), *cooling_checks(ctx)[:1]],
+                tx("unexpected", "text", period=period, times=tx.times(n)) + text,
+                steps,
                 tx("unexpected", "evidence", n=n),
             )
         )

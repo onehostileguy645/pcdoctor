@@ -17,16 +17,19 @@ from pcdoctor.events import (
     BSOD,
     DISK,
     GPU_TDR,
+    SHUTDOWN_SUBJECTS,
     TDR_SUBJECT,
     UNEXPECTED,
     UNEXPECTED_SUBJECT,
     WHEA,
     EventsReport,
+    RawEvent,
     build_query,
     collect_events,
     count_dumps,
     group_events,
     parse_raw,
+    shutdown_cause,
 )
 from pcdoctor.events_text import render, times, to_json_dict
 from pcdoctor.powershell import PowerShellError
@@ -51,9 +54,45 @@ def test_broken_items_are_skipped(raw):
 
 def test_unexpected_shutdown_pairs_are_one_case(groups):
     # 41 + 6008 в одну минуту — один случай, плюс отдельный 41 через два дня.
-    g = groups[(UNEXPECTED, UNEXPECTED_SUBJECT)]
-    assert g.count == 2
-    assert "EventLog 6008" in g.sources
+    unexpected = {subj: g for (cat, subj), g in groups.items() if cat == UNEXPECTED}
+    assert sum(g.count for g in unexpected.values()) == 2
+    assert UNEXPECTED_SUBJECT not in unexpected  # у каждого выключения есть причина
+    assert unexpected[SHUTDOWN_SUBJECTS["bluescreen"]].count == 1
+    assert not any("EventLog 6008" in g.sources for g in unexpected.values())
+
+
+@pytest.mark.parametrize(
+    ("data", "cause"),
+    [
+        ({"BugcheckCode": "159", "SleepInProgress": "4"}, "bluescreen"),
+        ({"BugcheckCode": "0", "WHEABootErrorCount": "2"}, "hardware"),
+        ({"BugcheckCode": "0", "LongPowerButtonPressDetected": "true"}, "power_button"),
+        ({"PowerButtonTimestamp": "133797120000000000"}, "power_button"),
+        ({"SleepInProgress": "6", "PowerButtonTimestamp": "0"}, "sleep"),
+        ({"ConnectedStandbyInProgress": "true"}, "sleep"),
+        (
+            {
+                "BugcheckCode": "0",
+                "SleepInProgress": "0",
+                "PowerButtonTimestamp": "0",
+                "LongPowerButtonPressDetected": "false",
+            },
+            "power_loss",
+        ),  # fmt: skip
+        ({}, "power_loss"),  # старая Windows: полей нет
+        ({"BugcheckCode": "мусор"}, "power_loss"),
+    ],
+)
+def test_shutdown_cause_from_event_41(data, cause):
+    assert shutdown_cause(data) == cause
+
+
+def test_lonely_6008_still_counts():
+    # 41 не записалось (бывает) — 6008 остаётся единственным следом, без причины
+    t = datetime(2026, 12, 1, 8, tzinfo=UTC)
+    lone = [RawEvent("System", "EventLog", 6008, 2, t, "", {})]
+    (g,) = group_events(lone)
+    assert (g.category, g.subject, g.count) == (UNEXPECTED, UNEXPECTED_SUBJECT, 1)
 
 
 def test_bsod_code_decimal_and_hex_merge(groups):

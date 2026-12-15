@@ -677,7 +677,31 @@
     "unexpected": {
       "title": "The computer turned off by itself",
       "text": "{period} the computer turned off or restarted {times} without being told to: power was lost, it froze or there was a blue screen.",
-      "evidence": "unexpected shutdowns: {n}"
+      "evidence": "unexpected shutdowns: {n}",
+      "causes": "Why, according to Windows' records: {list}.",
+      "why": {
+        "power_loss": "Power was cut instantly — Windows had no time to record anything. Usually the socket, extension lead or the computer's power supply is to blame. Less often it is strong overheating: then a protection circuit cuts the power itself.",
+        "power_button": "The computer froze so badly it did not respond, and it was turned off by holding the power button. Common causes of freezes are overheating, the graphics driver or faulty memory.",
+        "sleep": "The failure happened while the computer was going to sleep, waking up or resuming from hibernation. Usually a driver or a sleep setting is to blame, not a broken part.",
+        "bluescreen": "There was a blue screen before the shutdown: Windows stopped because of a serious error. See the finding about blue screens.",
+        "hardware": "After starting again, Windows found hardware errors (processor or memory). So the shutdown was most likely caused by a fault."
+      },
+      "cause_steps": {
+        "power_loss_desktop": "If it switches off under load (a game, video) and the socket is fine, the power supply is probably too weak or worn out: show the computer to a technician",
+        "power_button": [
+          "Remember what was open when the computer froze (a game, the browser, a program)",
+          "Update the graphics driver from the card maker's website",
+          "If it freezes often — show the computer to a technician: memory and cooling need checking"
+        ],
+        "sleep": [
+          "Update Windows and drivers through Windows Update",
+          "If it keeps happening — shut the computer down with Start → Shut down instead of leaving it asleep",
+          "If that does not help — a technician can update the motherboard BIOS"
+        ],
+        "hardware": [
+          "Show the computer to a technician: memory and processor need checking"
+        ]
+      }
     },
     "whea": {
       "title": "The hardware is reporting errors",
@@ -776,6 +800,11 @@
       "контроллер диска сброшен из-за зависания": "drive controller reset because it froze",
       "повреждена файловая система": "file system is damaged",
       "том нужно проверить на ошибки (chkdsk)": "the volume needs an error check (chkdsk)"
-    }
+    },
+    "shutdown_bluescreen": "shut down because of a blue screen",
+    "shutdown_hardware": "shut down; hardware errors found after starting again",
+    "shutdown_power_button": "froze and was turned off with the power button",
+    "shutdown_sleep": "failed while going to sleep or waking up",
+    "shutdown_power_loss": "power was lost suddenly"
   }
 }

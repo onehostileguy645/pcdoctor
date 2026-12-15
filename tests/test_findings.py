@@ -201,6 +201,29 @@ def test_events(history, rules):
     assert "0x9F" in found["events:bsod"].evidence
 
 
+def test_unexpected_shutdown_explains_why(history, rules):
+    from pcdoctor.events import SHUTDOWN_SUBJECTS
+
+    report = EventsReport(
+        7,
+        datetime(2026, 12, 1, tzinfo=UTC),
+        [
+            group(UNEXPECTED, SHUTDOWN_SUBJECTS["power_loss"], 2),
+            group(UNEXPECTED, SHUTDOWN_SUBJECTS["power_button"], 1),
+        ],
+        {},
+    )
+    desktop = run_rules(history, rules, events=report, form="desktop")["events:unexpected"]
+    assert "питание пропало внезапно — 2 раза" in desktop.explanation
+    assert "завис, и его выключили кнопкой питания — 1 раз" in desktop.explanation
+    assert "блок питания" in desktop.explanation  # объяснение главной причины
+    assert any("блоку питания" in s for s in desktop.check_first)
+    laptop = run_rules(history, rules, events=report, form="laptop")["events:unexpected"]
+    assert not any("блоку питания" in s for s in laptop.check_first)
+    en = run_rules(history, rules, events=report, form="desktop", lang="en")
+    assert "power was lost suddenly — 2 times" in en["events:unexpected"].explanation
+
+
 def test_red_findings_come_first(history, rules):
     series(history, m.RAM, [90] * 15)
     series(history, m.PASSIVE_LIMIT, [50] * 15)

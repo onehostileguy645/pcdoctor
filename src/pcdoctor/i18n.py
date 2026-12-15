@@ -107,8 +107,8 @@ def translate_subject(subject: str, lang: str) -> str:
     if lang == "ru" or lang not in LANGS:
         return subject
     ru, tr = load("ru")["event_subjects"], load(lang)["event_subjects"]
-    for key in ("unexpected", "tdr", "bsod"):
-        if subject == ru[key]:
+    for key in ru:  # простые названия: «unexpected», «tdr», «bsod», «shutdown_…»
+        if isinstance(ru[key], str) and subject == ru[key] and key in tr:
             return tr[key]
     suffix = ""
     m = _DISK_SUFFIX.match(subject)
