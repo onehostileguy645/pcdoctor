@@ -1,0 +1,822 @@
+{
+  "lang": "uz",
+  "title": "Pulsr — kompyuter salomatligi",
+  "status": {
+    "ok": [
+      "Hammasi joyida",
+      "Hech qanday muammo topilmadi."
+    ],
+    "yellow": [
+      "E’tibor bering",
+      "Tekshirib ko‘radigan narsa bor — batafsil pastda. Shoshilinch emas."
+    ],
+    "red": [
+      "Muammo bor",
+      "Tezroq hal qilgan ma’qul. Nima qilish kerakligi pastda yozilgan."
+    ],
+    "stale": [
+      "Yangi ma’lumot yo‘q",
+      "Kuzatuv to‘xtadi. Bu sahifani yoping va panelni qayta ishga tushiring."
+    ],
+    "empty": [
+      "Hozircha ma’lumot yo‘q",
+      "Birinchi tekshiruv taxminan bir daqiqadan keyin chiqadi."
+    ],
+    "error": [
+      "Panel javob bermayapti",
+      "Dastur yopilganga o‘xshaydi. Uni qayta ishga tushiring."
+    ]
+  },
+  "checked": "Oxirgi tekshiruv: {ago}",
+  "ago": {
+    "now": "hozirgina",
+    "min": "{n} daqiqa oldin",
+    "hour": "{n} soat oldin",
+    "day": "{days} oldin"
+  },
+  "level": {
+    "ok": "me’yorda",
+    "yellow": "e’tibor",
+    "red": "muammo"
+  },
+  "sections": {
+    "now": "Hozir",
+    "charts": "Qanday o‘zgardi",
+    "findings": "Nima topildi",
+    "events": "Windows oxirgi 7 kunda qayd etgan nosozliklar",
+    "report": "Sun’iy intellekt yordami"
+  },
+  "cards": {
+    "cpu": {
+      "title": "Protsessor",
+      "hint": "kompyuterning «miyasi»",
+      "load": "{v} % band",
+      "temp_cpu": "Harorat {v} °C",
+      "temp_board": "Korpus ichida taxminan {v} °C",
+      "temp_board_note": "Dastur protsessorning aniq haroratini bilmaydi: u faqat ona platadagi datchikni ko‘radi.",
+      "no_temp": "Harorat noma’lum",
+      "no_temp_note": "Bu kompyuter haroratini o‘zi xabar qilmaydi — bu nosozlik emas. Uni ko‘rish uchun bepul LibreHardwareMonitor dasturi kerak: kompyuterni sozlagan odamdan so‘rang.",
+      "throttled": "Qizib ketmaslik uchun hozir sekinroq ishlayapti"
+    },
+    "ram": {
+      "title": "Xotira (RAM)",
+      "hint": "ochiq dasturlar va varaqlar uchun xotira",
+      "value": "{v} % band",
+      "note": "{y} % gacha — me’yor. Ko‘proq bo‘lsa — keraksiz dasturlar va brauzer varaqlarini yoping."
+    },
+    "disk": {
+      "title": "Disk {mount}",
+      "system": "Windows shu yerda",
+      "hint": "fayllar uchun joy",
+      "value": "{gb} GB bo‘sh ({v} %)",
+      "note": "{y} % dan ko‘proq joy bo‘sh tursa yaxshi."
+    },
+    "disk_health": {
+      "title": "Disk salomatligi",
+      "hint": "disk o‘zini tekshiradi va natijani aytadi",
+      "health": {
+        "Healthy": "sog‘lom",
+        "Warning": "ogohlantirishlar bor",
+        "Unhealthy": "nosoz",
+        "Unknown": "noma’lum"
+      },
+      "wear": "eskirish {v} %"
+    },
+    "gpu": {
+      "title": "Videokarta",
+      "hint": "ekrandagi tasvirni chizadi",
+      "load": "{v} % band",
+      "temp": "Harorat {v} °C",
+      "asleep": "Batareyani tejash uchun uxlayapti — bu me’yor"
+    },
+    "uptime": {
+      "title": "Qayta ishga tushirilgandan beri",
+      "hint": "kompyuter necha kundan beri qayta ishga tushirilmagan",
+      "less_day": "Bir kundan kam",
+      "note": "Kamida {y} kunda bir marta qayta ishga tushiring: yangilanishlar o‘rnatiladi va mayda nosozliklar yo‘qoladi."
+    }
+  },
+  "charts": {
+    "periods": {
+      "24h": "24 soat",
+      "7d": "7 kun"
+    },
+    "legend": "Chiziq — o‘rtacha, och tasma — eng yuqori qiymatlar.",
+    "empty": "Bu davr uchun hali ma’lumot yo‘q. Dastur ochiq yoki kuzatuv yoqilgan paytda yig‘iladi.",
+    "zone_yellow": "e’tibor",
+    "zone_red": "muammo",
+    "zone_limit": "chegara",
+    "peak": "eng yuqori {v}",
+    "cpu_load": [
+      "Protsessor yuklamasi",
+      "Protsessorda qancha ish bor. O‘yin va video paytida yuqori yuklama — me’yor."
+    ],
+    "cpu_temp": [
+      "Protsessor harorati",
+      "«E’tibor» va «muammo» chiziqlari — kompyuter bo‘sh turganda xavotirli qiymatlar. «Chegara» — ishlab chiqaruvchi aytgan eng yuqori qiymat."
+    ],
+    "board_temp": [
+      "Korpus ichidagi harorat (taxminan)",
+      "Protsessorda emas, ona platadagi datchik: umumiy issiqlikni ko‘rsatadi."
+    ],
+    "ram": [
+      "Band xotira",
+      "Chiziq tez-tez «e’tibor»dan yuqori bo‘lsa, kompyuterga xotira yetmayapti."
+    ],
+    "disk_free": [
+      "Disklardagi bo‘sh joy",
+      "Chiziq qancha past bo‘lsa, joy shuncha kam."
+    ],
+    "gpu_load": [
+      "Videokarta yuklamasi",
+      "O‘yinlarda yuqori yuklama — me’yor."
+    ],
+    "battery": [
+      "Batareya quvvati",
+      "Batareya qanchalik tez tugayapti. Keskin pasayish — nimadir ko‘p quvvat sarflayapti; ko‘tarilish — zaryadlanyapti."
+    ]
+  },
+  "findings": {
+    "none": "Hech narsa topilmadi — hammasi yaxshi.",
+    "check": "Avval nimani tekshirish kerak:",
+    "evidence": "Batafsil: {v}",
+    "past": "Shu hafta bo‘lib, o‘tib ketdi",
+    "past_item": "{title} — {times}, oxirgi marta {when}"
+  },
+  "events": {
+    "hint": "Windows nosozliklarni o‘z jurnaliga yozib boradi. Bu yerda faqat muhim yozuvlar, oddiy so‘zlar bilan.",
+    "none": "bo‘lmagan",
+    "waiting": "Jurnal hali o‘qilmadi — bir daqiqa kuting.",
+    "error": "Windows jurnalini o‘qib bo‘lmadi.",
+    "item": "{subject} — {times}, oxirgi marta {when}",
+    "categories": {
+      "unexpected_shutdown": [
+        "Kutilmagan o‘chish va qayta yonishlar",
+        "Kompyuter o‘zi o‘chib qoldi yoki qayta yondi: tok o‘chdi, qotib qoldi yoki ko‘k ekran bo‘ldi."
+      ],
+      "bsod": [
+        "Ko‘k ekranlar",
+        "Windows jiddiy xato tufayli to‘xtadi (odatda drayver yoki qurilma) va qayta yondi."
+      ],
+      "whea": [
+        "Qurilma xatolari",
+        "Protsessor yoki xotira qurilma xatosi haqida xabar berdi. Ular ko‘p bo‘lsa — buzilishning ilk belgisi."
+      ],
+      "gpu_tdr": [
+        "Videokarta nosozliklari",
+        "Videokarta javob bermay qoldi, ekran bir-ikki soniya miltilladi yoki qorayib qoldi."
+      ],
+      "disk": [
+        "Disk xatolari",
+        "Disk ma’lumotni o‘qiy yoki yoza olmadi. Muhim fayllarning nusxasini olib qo‘ygan ma’qul."
+      ],
+      "app_crash": [
+        "Dasturlar nosozligi",
+        "Dastur kutilmaganda yopildi yoki qotib qoldi."
+      ]
+    }
+  },
+  "report": {
+    "hint": "Dastur kompyuter haqida shaxsiy ma’lumotlarsiz hisobot tuzadi. Uni sun’iy intellekt yordamchisi bilan chatga qo‘ying (masalan, ChatGPT yoki Claude) — u nima qilish kerakligini oddiy so‘zlar bilan tushuntiradi.",
+    "button": "Hisobotni nusxalash",
+    "busy": "Hisobot tuzilmoqda… taxminan 10 soniya",
+    "done": "Nusxalandi! Sun’iy intellekt chatini oching, Ctrl+V ni, keyin Enter ni bosing.",
+    "manual": "Avtomatik nusxalab bo‘lmadi. Pastdagi matnni bosing, keyin Ctrl+A va Ctrl+C.",
+    "failed": "Hisobot tuzib bo‘lmadi. Bir daqiqadan keyin qayta urinib ko‘ring."
+  },
+  "plural": {
+    "times": {
+      "one": "{n} marta",
+      "few": "{n} marta",
+      "many": "{n} marta",
+      "other": "{n} marta"
+    },
+    "days": {
+      "one": "{n} kun",
+      "few": "{n} kun",
+      "many": "{n} kun",
+      "other": "{n} kun"
+    },
+    "programs": {
+      "one": "{n} ta dastur",
+      "many": "{n} ta dastur",
+      "few": "{n} ta dastur",
+      "other": "{n} ta dastur"
+    },
+    "things": {
+      "one": "{n} ta narsa",
+      "few": "{n} ta narsa",
+      "many": "{n} ta narsa",
+      "other": "{n} ta narsa"
+    }
+  },
+  "footer": "Panel faqat shu kompyuterda ishlaydi va o‘zi hech narsani o‘zgartirmaydi — faqat kuzatadi va maslahat beradi.",
+  "app": {
+    "name": "Pulsr",
+    "subtitle": "kompyuter salomatligi",
+    "tabs": {
+      "overview": "Umumiy",
+      "history": "Tarix",
+      "journal": "Jurnal",
+      "help": "Yordam",
+      "care": "Tartib",
+      "settings": "Sozlamalar"
+    },
+    "live": "jonli",
+    "paused": "pauza",
+    "stale": [
+      "Kuzatuv to‘xtadi",
+      "Dasturni yoping va qayta oching."
+    ],
+    "empty": [
+      "Birinchi tekshiruv…",
+      "Natija bir daqiqada shu yerda chiqadi. Pastdagi ko‘rsatkichlar allaqachon jonli."
+    ],
+    "cpu": {
+      "title": "Protsessor",
+      "caption": "band",
+      "temp": "harorat {v} °C",
+      "board": "korpus ichida ≈ {v} °C",
+      "no_temp": "harorat noma’lum",
+      "throttled": "qizigani uchun sekinlashyapti"
+    },
+    "ram": {
+      "title": "Xotira",
+      "caption": "band",
+      "detail": "{used} / {total} GB"
+    },
+    "gpu": {
+      "title": "Videokarta",
+      "caption": "band",
+      "asleep": "uxlayapti (quvvat tejaydi)",
+      "none": "ma’lumot yo‘q",
+      "temp": "{v} °C"
+    },
+    "disks": {
+      "title": "Disklardagi joy",
+      "free": "{gb} GB bo‘sh",
+      "system": "Windows"
+    },
+    "health": {
+      "title": "Disk salomatligi",
+      "unknown": "hali tekshirilmadi",
+      "wear": "eskirish {v} %"
+    },
+    "uptime": {
+      "title": "Qayta yonishdan beri"
+    },
+    "findings": {
+      "title": "Nima topildi",
+      "steps": "Nima qilish kerak",
+      "more": "batafsil",
+      "less": "yig‘ish",
+      "details": "Usta uchun batafsil: {v}"
+    },
+    "history": {
+      "title": "Qanday o‘zgardi",
+      "hint": "Chiziq — o‘rtacha, och tasma — eng yuqori qiymatlar. Qiymatni ko‘rish uchun sichqonchani olib boring. Grafikni kattalashtirish uchun bosing; qaytarish uchun yana bosing."
+    },
+    "journal": {
+      "title": "Windows jurnali, 7 kun",
+      "past": "Bo‘lib, o‘tib ketdi"
+    },
+    "report": {
+      "button": "SI uchun hisobot",
+      "busy": "Yig‘ilmoqda…",
+      "done": "Nusxalandi ✓",
+      "failed": "Bo‘lmadi",
+      "tip": "Kompyuter haqida shaxsiy ma’lumotlarsiz hisobotni nusxalang — sun’iy intellekt chatiga qo‘ying (Ctrl+V), u nima qilishni tushuntiradi.",
+      "manual_title": "SI uchun hisobot",
+      "manual": "Avtomatik nusxalab bo‘lmadi. Matnni belgilang (Ctrl+A) va nusxalang (Ctrl+C).",
+      "dialog_title": "Hisobot nusxalandi",
+      "dialog_text": "Kompyuter haqidagi hisobot buferda, unda shaxsiy ma’lumotlar yo‘q.\n\n1. Sun’iy intellekt yordamchisi bilan chatni oching — tugmalar pastda.\n2. Xabar maydonini bosing, keyin Ctrl+V ni bosing.\n3. Enter ni bosing. SI nima qilish kerakligini oddiy so‘zlar bilan tushuntiradi.",
+      "close": "Yopish"
+    },
+    "footer": "Faqat shu kompyuterda ishlaydi. Hech narsani o‘zgartirmaydi va hech qayerga yubormaydi — faqat kuzatadi va maslahat beradi.",
+    "already": "Pulsr allaqachon ochiq.",
+    "background": {
+      "title": "Fonda kuzatish",
+      "on": "Yoqilgan: Pulsr Windows’ga kirganingizda o‘zi ishga tushadi va soat yonidagi belgida kutib turadi.",
+      "off": "O‘chirilgan: Pulsr ochiq bo‘lganda yoki soat yonidagi belgiga yashiringanda ishlaydi. Kompyuter qayta yongandan keyin uni o‘zingiz ochishingiz kerak.",
+      "enable": "Yoqish",
+      "disable": "O‘chirish",
+      "confirm_title": "Fonda kuzatish",
+      "confirm": "Pulsr Windows’ga kirganingizda o‘zi ishga tushadi va soat yonidagi belgida jimgina kutib, kompyuter holatini daqiqasiga bir marta yozib boradi. U hech narsani o‘zgartirmaydi va hech qayerga yubormaydi.\n\nYoqilsinmi?",
+      "failed": "Bo‘lmadi: {e}"
+    },
+    "theme": {
+      "label": "Qorong‘i mavzu"
+    },
+    "tray": {
+      "open": "Pulsr’ni ochish",
+      "quit": "Chiqish",
+      "tooltip": "Pulsr — {status}",
+      "hint_title": "Pulsr fonda ishlayapti",
+      "hint": "U shu yerda, soat yonida. Oynani ochish uchun belgini bosing. Butunlay yopish — o‘ng tugma → «Chiqish».",
+      "problem_title": "Pulsr: muammo bor",
+      "problem": "Nima qilish kerakligini bilish uchun Pulsr’ni oching.",
+      "min_title": "Pulsr fonda ishlayapti",
+      "min": "Oyna yig‘ilgan, lekin dastur kompyuterni kuzatishda davom etyapti. Uni vazifalar panelidan oching."
+    },
+    "language": {
+      "label": "Til",
+      "updating": "Topilganlar bir necha soniyada yangilanadi."
+    },
+    "actions": {
+      "taskmgr": "Vazifalar dispetcherini ochish",
+      "storage": "Sozlamalarda «Xotira»ni ochish",
+      "update": "Windows yangilanishini ochish"
+    },
+    "info": {
+      "status": "Kompyuter haqida umumiy xulosa. Yashil — hammasi yaxshi. Sariq — tekshirib ko‘rish kerak, lekin shoshilinch emas. Qizil — tezroq hal qilgan ma’qul. «Jonli» — pastdagi raqamlar har soniyada yangilanadi degani.",
+      "cpu": "Protsessor — kompyuterning asosiy mikrosxemasi, uning «miyasi»: barcha dasturlarni u bajaradi. «12 % band» — hozir u kuchining qancha qismini ishlatyapti. O‘yin va videoda yuqori yuklama — me’yor. Yuklamasiz issiq protsessor — chang yoki yomon sovutish belgisi.",
+      "ram": "Xotira (RAM) — hozir ochiq turgan dasturlar va varaqlar uchun tezkor xotira. Fayllar bu yerda saqlanmaydi: kompyuter o‘chganda u tozalanadi. Doim 85 % dan ko‘p band bo‘lsa, kompyuter sekinlashadi.",
+      "gpu": "Videokarta ekranda ko‘rgan hamma narsangizni chizadi: oynalar, video, o‘yinlar. Ko‘p noutbuklarda ikkitasi bor: oddiy o‘rnatilgani va kuchli alohidasi (masalan, NVIDIA). Kuchlisi kerak bo‘lmaganda «uxlaydi» — bu batareyani tejaydi.",
+      "disks": "Disk — fayllar, dasturlar va Windows’ning o‘zi saqlanadigan joy. C:, D: harflari — disk qismlarining nomlari. Windows odatda C: da turadi: yangilanishlar uchun unga bo‘sh joy kerak, 15 % dan ko‘prog‘i yaxshi. Chiziq qancha joy band ekanini ko‘rsatadi.",
+      "health": "Disklar o‘z salomatligini kuzatib, Windows’ga aytadi: «sog‘lom», «ogohlantirishlar bor» yoki «nosoz». Eskirish — disk o‘zining kutilgan umrining qancha qismini ishlatib bo‘lgani. SSD — harakatlanuvchi qismlarsiz tez disk, HDD — oddiy qattiq disk.",
+      "uptime": "Kompyuter qayta yonmasdan qancha vaqt ishlayapti. Windows’dagi oddiy «O‘chirish» ko‘pincha qayta yonish hisoblanmaydi, chunki «Tez ishga tushirish» yoqilgan. Qayta yonish (Pusk → O‘chirish → Qayta yuklash) yangilanishlarni o‘rnatadi va mayda nosozliklarni yo‘qotadi.",
+      "findings": "Pulsr ko‘rsatkichlarda va Windows jurnalida nimani payqadi. Qadamlarni ko‘rish uchun bandni bosing — eng oddiy va xavfsizidan boshlab.",
+      "background": "Yoqilsa, Pulsr Windows’ga kirganingizda o‘zi ishga tushadi va soat yonidagi belgida jimgina kutadi. Shunda tarix doim yoziladi va Pulsr muammo haqida ogohlantira oladi.",
+      "report": "Kompyuter tavsifi va topilgan muammolarni yig‘ib, nusxalaydi — ismingiz, parollaringiz va boshqa shaxsiy ma’lumotlarsiz. Uni sun’iy intellekt yordamchisi (ChatGPT, Claude, Gemini) bilan chatga qo‘ying: u nima qilishni oddiy so‘zlar bilan tushuntiradi.",
+      "history": "Bir kunlik va bir haftalik grafiklar. Chiziq — o‘rtacha, orqasidagi och tasma — eng yuqori qiymatlar. Uzuq chiziqlar — «e’tibor» va «muammo» chegaralari.",
+      "journal": "Windows nosozliklarni o‘zi yozib boradi: ko‘k ekranlar, to‘satdan o‘chishlar, disk va dastur xatolari. Pulsr faqat muhim yozuvlarni o‘qib, oddiy so‘zlar bilan aytib beradi. Batafsil ko‘rish uchun nosozlik bor qatorni bosing.",
+      "battery": "Batareya noutbukni rozetkasiz quvvatlaydi. «Salomatlik» — u yangisiga nisbatan qancha quvvat sig‘dirishi: har qanday batareya vaqt o‘tishi bilan eskiradi, shuning uchun noutbuk undan kamroq ishlaydi. 80–100 % — a’lo, 70 % dan past — sezilarli eskirish, servis markazida batareyani almashtirish mumkin. Sikllar — u necha marta to‘liq zaryadlangani.",
+      "apps": "Hozir kompyuter kuchini eng ko‘p ishlatayotgan dasturlar. Hammasi sekin bo‘lsa, ro‘yxat boshiga qarang: o‘sha dasturni odatdagi ✕ tugmasi bilan yopish mumkin. Yopilmasa — Vazifalar dispetcherini oching. Windows’ning o‘z xizmat qismlari bu yerda ko‘rsatilmaydi: ularni yopish shart emas.",
+      "net": "Internet — kompyuterning tashqi dunyo bilan aloqasi: saytlar, pochta, messenjerlar. Kompyuter routerga (provayderingizdan antennali quti) Wi‑Fi yoki kabel orqali ulanadi, router esa internetga. «Internet yo‘q» — router bilan aloqa bor, lekin undan nariga yo‘q degani. Pulsr o‘zi hech narsa yubormaydi, faqat Windows’dan so‘raydi.",
+      "space": "Disk — barcha fayllar turadigan «shkaf». 10–15 % dan kam joy bo‘sh qolsa, Windows sekinlashadi va yangilanishlarni o‘rnata olmaydi. Bu yerda odatiy «axlat» joylari qancha joy egallashi ko‘rinadi. Ularni oching va keraksizini o‘zingiz o‘chiring.",
+      "startup": "Avtoyuklanish dasturlari — Windows kompyuter yoqilishi bilan o‘zi ishga tushiradigan dasturlar. Ular qancha ko‘p bo‘lsa, kompyuter shuncha uzoq «uyg‘onadi» va ko‘proq xotira band bo‘ladi. Avtoyuklanishni o‘chirish — o‘chirib tashlash emas: dastur qoladi, faqat o‘zi ishga tushmaydi.",
+      "settings": "Bu yerda dasturni o‘zingizga qulay qilishingiz mumkin: til, mavzu, katta matn, yangilanishlar va fonda kuzatish. Barcha sozlamalar faqat shu kompyuterda saqlanadi."
+    },
+    "help": {
+      "title": "Yordam",
+      "faq": "Ko‘p beriladigan savollar",
+      "glossary": "Lug‘at",
+      "items": [
+        [
+          "Pulsr nima?",
+          "Kompyuter holatini kuzatib, uni oddiy so‘zlar bilan tushuntiradigan dastur. U hech narsani o‘zgartirmaydi, tozalamaydi va hech qayerga yubormaydi — faqat qaraydi va maslahat beradi."
+        ],
+        [
+          "Ranglar nimani bildiradi?",
+          "Yashil — hammasi yaxshi. Sariq — tekshirib ko‘rish kerak, lekin shoshilinch emas. Qizil — tezroq hal qilgan ma’qul. Rang yonida doim so‘z bor, shuning uchun ranglarni ajratish shart emas."
+        ],
+        [
+          "Muammo topildi. Nima qilay?",
+          "«Umumiy» varag‘ida «Nima topildi» ostidagi bandni bosing: u yerda eng xavfsizidan boshlab qadamlar yozilgan. Tushunarsiz bo‘lsa, «SI uchun hisobot»ni bosing va uni sun’iy intellekt yordamchisi bilan chatga qo‘ying."
+        ],
+        [
+          "Kompyuter sekin. Nimani tekshirish kerak?",
+          "«Umumiy»ga qarang: xotira 85 % dan ko‘p band bo‘lsa — keraksiz dasturlar va varaqlarni yoping; C: disk deyarli to‘lgan bo‘lsa — joy bo‘shating; protsessor issiq bo‘lsa — havo teshiklari to‘silmaganini tekshiring. Qayta yuklash ham ko‘pincha yordam beradi."
+        ],
+        [
+          "Oyna yopilganda Pulsr qayerda?",
+          "✕ tugmasi Pulsr’ni yopmaydi, uni soat yonidagi belgiga (pastda o‘ngda) yashiradi. Oynani ochish uchun belgini bosing. Belgini ko‘rmasangiz, soat yonidagi «^» strelkasini bosing. Butunlay yopish — belgini o‘ng tugma bilan bosing → «Chiqish»."
+        ],
+        [
+          "Nega harorat noma’lum?",
+          "Ko‘p kompyuterlar haroratini o‘zi xabar qilmaydi — bu nosozlik emas. Qizib ketish baribir sezilib qoladi: qiziganda Windows sekinlashadi va Pulsr buni ko‘radi."
+        ],
+        [
+          "Hisobotni sun’iy intellektga qanday yuboraman?",
+          "Oyna tepasidagi «SI uchun hisobot»ni bosing va taxminan 10 soniya kuting. ChatGPT, Claude va Gemini tugmalari bor oyna ochiladi — istaganini tanlang, xabar maydonini bosing, keyin Ctrl+V va Enter ni bosing. Hisobotda ism, parol yoki shaxsiy ma’lumot yo‘q."
+        ],
+        [
+          "Pulsr’ni qanday o‘chiraman?",
+          "Pusk → Sozlamalar → Ilovalar → O‘rnatilgan ilovalar → Pulsr → O‘chirish. Kuzatuv tarixi, uni ham o‘chirishni belgilamasangiz, saqlanib qoladi."
+        ],
+        [
+          "Tezkor tugmalar bormi?",
+          "Ha. Ctrl+1…6 — varaqqa o‘tish (1 — «Umumiy», 6 — «Yordam»). F5 — ma’lumotni hozir yangilash. Esc — kattalashgan grafikni joyiga qaytarish. Sichqoncha g‘ildiragi, PageUp/PageDown, Home/End — aylantirish. Dastur oyna o‘lchami, joyi va oxirgi varaqni eslab qoladi."
+        ]
+      ],
+      "terms": [
+        [
+          "Protsessor (CPU)",
+          "Kompyuterning «miyasi»: barcha dasturlarni bajaradi. Foiz uning hozir qanchalik bandligini ko‘rsatadi."
+        ],
+        [
+          "Xotira (RAM)",
+          "Ochiq dasturlar va varaqlar uchun tezkor xotira. Kompyuter o‘chganda tozalanadi. Yetishmasa, kompyuter sekinlashadi."
+        ],
+        [
+          "Videokarta (GPU)",
+          "Ekrandagi tasvirni chizadi. Noutbuklarda ko‘pincha ikkitasi bor: kundalik ish uchun o‘rnatilgani va o‘yinlar uchun kuchlisi."
+        ],
+        [
+          "Disk, SSD, HDD",
+          "Fayllar, dasturlar va Windows saqlanadigan joy. SSD — tez zamonaviy disk, HDD — sekinroq qattiq disk."
+        ],
+        [
+          "Qizib ketish va trotling",
+          "Kompyuter juda qiziganda, sovish uchun o‘zini sekinlashtiradi (bu trotling). Shuning uchun o‘yin va dasturlar qotadi."
+        ],
+        [
+          "Ko‘k ekran",
+          "Jiddiy xato tufayli Windows’ning favqulodda to‘xtashi, shundan keyin kompyuter qayta yonadi. Odatda drayver yoki nosoz qism aybdor."
+        ],
+        [
+          "Drayver",
+          "Windows qurilmani boshqaradigan kichik dastur: videokarta, printer, ovoz."
+        ],
+        [
+          "Qayta yuklash",
+          "Pusk → O‘chirish → Qayta yuklash. Windows’ni to‘liq qayta ishga tushiradi, yangilanishlarni o‘rnatadi va mayda nosozliklarni yo‘qotadi."
+        ],
+        [
+          "Vazifalar dispetcheri",
+          "Qaysi dastur nimani ishlatayotganini ko‘rsatadigan Windows oynasi. Ctrl+Shift+Esc bilan ochiladi."
+        ],
+        [
+          "Bildirishnomalar sohasi",
+          "Pastda o‘ngda, soat yonidagi belgilar. Oyna yopilganda Pulsr shu yerda turadi."
+        ],
+        [
+          "SI yordamchisi",
+          "ChatGPT, Claude yoki Gemini kabi savollarga oddiy tilda javob beradigan chat dasturi."
+        ],
+        [
+          "LibreHardwareMonitor",
+          "Aniq haroratni o‘qiy oladigan bepul dastur. Pulsr usiz ham ishlaydi."
+        ]
+      ]
+    },
+    "battery": {
+      "title": "Batareya",
+      "hint": "noutbuk batareyasining quvvati va eskirishi",
+      "charging": "zaryadlanyapti",
+      "full": "rozetkada, zaryadlangan",
+      "on_battery": "batareyadan ishlayapti",
+      "left": "taxminan {time} ga yetadi",
+      "health": "salomatlik: yangisining {v} %",
+      "health_unknown": "batareya eskirishi noma’lum",
+      "cycles": "zaryad sikllari: {n}",
+      "low": "tugab qolyapti — zaryadlovchini ulang"
+    },
+    "time": {
+      "hm": "{h} soat {m} daqiqa",
+      "m": "{m} daqiqa"
+    },
+    "apps": {
+      "title": "Hozir kompyuterni nima band qilyapti",
+      "cpu": "protsessor",
+      "memory": "xotira",
+      "waiting": "Ishlayotgan dasturlarni ko‘rib chiqyapman…",
+      "mb": "MB",
+      "gb": "GB",
+      "hint": "kompyuter sekin bo‘lsa, shu ro‘yxat boshiga qarang",
+      "antivirus": "Windows antivirusi (fayllarni tekshiradi)"
+    },
+    "net": {
+      "title": "Internet",
+      "hint": "Windows’ning o‘zi ko‘rganidek · tarmoq sozlamalarini ochish uchun bosing",
+      "online": "Ulangan",
+      "local": "Internet yo‘q",
+      "offline": "Tarmoq yo‘q",
+      "online_note": "Kompyuter internetga ulangan.",
+      "local_note": "Wi‑Fi yoki kabel ulangan, lekin internet yo‘q. Routerni 30 soniyaga rozetkadan uzib, qayta ulang. Yordam bermasa, provayderingizga qo‘ng‘iroq qiling.",
+      "offline_note": "Kompyuter hech narsaga ulanmagan. Wi‑Fi’ni yoqing: soat yonidagi tarmoq belgisi → Wi‑Fi → tarmog‘ingizni tanlang. Yoki kabelni tekshiring.",
+      "unknown": "Windows tarmoq holatini aytmadi."
+    },
+    "care": {
+      "counting": "Hisoblanmoqda…",
+      "at_least": "kamida {v}",
+      "space": {
+        "title": "Disk joyi qayerga ketdi",
+        "intro": "Ortiqcha fayllar jimgina yig‘iladigan uch joy. Ularni o‘zingiz o‘chirasiz — Pulsr hech narsaga tegmaydi.",
+        "downloads": "Yuklanmalar",
+        "downloads_hint": "internet yoki messenjerlardan qachondir yuklab olgan hamma narsangiz. Eski o‘rnatuvchilar va arxivlarni o‘chirish mumkin.",
+        "downloads_button": "Papkani ochish",
+        "bin": "Savat",
+        "bin_hint": "o‘chirilgan fayllar savat bo‘shatilmaguncha joy egallab turadi.",
+        "bin_button": "Savatni ochish",
+        "temp": "Vaqtinchalik fayllar",
+        "temp_hint": "dasturlar ularni «bir daqiqaga» qoldirib, unutib yuboradi. Sozlamalar → Xotira bo‘limida xavfsiz tozalash mumkin.",
+        "temp_button": "Sozlamalarda tozalash"
+      },
+      "startup": {
+        "title": "Windows bilan nima ishga tushadi",
+        "count": "Windows bilan ishga tushadi: {n}",
+        "none": "Windows bilan ortiqcha hech narsa ishga tushmaydi",
+        "many": "Bu dasturlarning har biri kompyuter yoqilishini sekinlashtiradi. Har kuni ishlatmaydiganlaringizni Sozlamalarda o‘chirib qo‘yish mumkin — dasturning o‘zi qoladi.",
+        "few": "Dasturlar oz — tez yoqilish uchun yaxshi.",
+        "button": "Sozlamalarda boshqarish",
+        "on": "ishga tushadi",
+        "off": "o‘chirilgan"
+      }
+    },
+    "settings": {
+      "title": "Sozlamalar",
+      "big_text": "Kattaroq matn",
+      "big_text_hint": "Barcha matn taxminan beshdan birga kattalashadi — noutbukda o‘qish osonroq.",
+      "weekly": "Haftalik xulosa",
+      "weekly_hint": "Haftada bir marta soat yonida qisqa xabar chiqadi: hammasi yaxshi yoki nimagadir qarash kerak.",
+      "updates": "Avtomatik yangilanish",
+      "updates_hint": "Dastur kuniga bir necha marta o‘z saytidan yangi versiya chiqqanini so‘raydi va uni o‘zi o‘rnatadi. Kompyuter haqida hech narsa yuborilmaydi.",
+      "look": "Ko‘rinish",
+      "work": "Dastur ishi",
+      "about": "Dastur haqida",
+      "lang_hint": "Oyna, hisobot va maslahatlar qaysi tilda ko‘rsatilsin.",
+      "dark_hint": "Qorong‘i fon kechqurun ko‘zni kamroq qamashtiradi. Xohlagan paytda yoqing.",
+      "check_now": "Hozir tekshirish",
+      "check_hint": "Dastur yangilanishlarni o‘zi tekshiradi. Tugma — hoziroq tekshirish.",
+      "checking": "Tekshirilmoqda…",
+      "up_to_date": "Sizda eng so‘nggi versiya.",
+      "check_failed": "Tekshirib bo‘lmadi: internet yo‘q yoki sayt javob bermayapti. Keyinroq urinib ko‘ring.",
+      "found": "Yangi versiya {v} topildi — pastki o‘ng burchakda «Yangilash» tugmasi chiqadi."
+    },
+    "weekly": {
+      "title": "Pulsr: haftangiz",
+      "ok": "Shu hafta hammasi yaxshi. Kompyuter joyida.",
+      "some": "Qarab ko‘rish kerak: {n}. Birinchisi: {first}"
+    },
+    "update": {
+      "title": "Pulsr {v} chiqdi",
+      "hint": "«Yuklab olish»ni bosing, Pulsr.zip ni oling va birinchi martadagidek o‘rnating. Tarix saqlanadi.",
+      "button": "Yuklab olish",
+      "apply": "Hozir yangilash",
+      "ready_hint": "Yangi versiya yuklab olindi va tekshirildi. Dastur bir necha soniyaga yopilib, qayta ochiladi — boshqa hech narsa qilish shart emas.",
+      "done_title": "Pulsr yangilandi",
+      "done": "Endi sizda {v} versiyasi. Barcha ma’lumotlar va sozlamalar saqlangan.",
+      "toast_title": "{v} yangilanishi bor",
+      "toast_text": "Pulsr’ning yangi versiyasi chiqdi. Yangilash bir necha soniya oladi, barcha ma’lumotlar va sozlamalar saqlanadi.",
+      "later": "Keyinroq",
+      "balloon": "Pulsr’ni yangilash uchun shu yerni bosing. Bu bir necha soniya oladi."
+    },
+    "whatsnew": {
+      "title": "{v} versiyasida nima yangi",
+      "sub": "Pulsr o‘zi yangilandi. Tarixingiz va sozlamalaringiz saqlangan.",
+      "ok": "Yaxshi"
+    },
+    "version": "{v} versiya"
+  },
+  "rules": {
+    "gb": "GB",
+    "days": "kun",
+    "period": "oxirgi {days} ichida",
+    "period_cap": "Oxirgi {days} ichida",
+    "spec": "spetsifikatsiya",
+    "gpu": "Videokarta",
+    "decimal": ",",
+    "cooling": {
+      "laptop": [
+        "Noutbukni qattiq tekis yuzaga qo‘ying: karavot, adyol yoki tizzangizga emas",
+        "Havo teshiklari (pastda va yon tomonlarda) to‘silmaganini tekshiring",
+        "Takrorlanaversa, changdan tozalash uchun noutbukni servis markaziga olib boring"
+      ],
+      "desktop": [
+        "Kompyuter korpusi devorga taqalib, radiator yonida yoki yopiq javon ichida turmaganini tekshiring: unga havo kerak",
+        "Ventilyatorlar aylanayotganini eshitib ko‘ring (korpusdan past g‘uvillash — me’yor)",
+        "Takrorlanaversa, changdan tozalash uchun korpusni servis markaziga olib boring"
+      ],
+      "any": [
+        "Kompyuterdagi havo teshiklari to‘silmaganini tekshiring",
+        "Kompyuterni yumshoq narsa ustiga yoki radiator yoniga qo‘ymang",
+        "Takrorlanaversa, changdan tozalash uchun kompyuterni servis markaziga olib boring"
+      ]
+    },
+    "power": {
+      "laptop": [
+        "Zaryadlovchi va rozetkani tekshiring",
+        "Batareya nolgacha tushib qolganmi, eslang"
+      ],
+      "desktop": [
+        "Vilka rozetkada mahkam turganini va uzaytirgich o‘chib qolmasligini tekshiring",
+        "Uyda chiroqlar miltillaganmi, eslang"
+      ],
+      "any": [
+        "Quvvatni tekshiring: rozetka, uzaytirgich, zaryadlovchi",
+        "Chiroqlar miltillaganmi yoki batareya tugaganmi, eslang"
+      ]
+    },
+    "device": {
+      "laptop": "noutbuk",
+      "other": "kompyuter"
+    },
+    "backup": "Muhim fayllarning (rasmlar, hujjatlar) nusxasini fleshkaga yoki bulutga oling",
+    "cpu_temp_idle": {
+      "title": "Kompyuter deyarli hech narsa qilmasa ham protsessor issiq",
+      "text": "Taxminan {load} % yuklamada protsessor {avg} °C. Uning chegarasi {tj} °C. Yuklamasiz u sezilarli darajada sovuqroq bo‘lishi kerak: sovutish ulgurmayotganga yoki fonda nimadir ishlayotganga o‘xshaydi.",
+      "steps": [
+        "Vazifalar dispetcherini oching (Ctrl+Shift+Esc) va qaysi dastur protsessorni ishlatayotganini ko‘ring"
+      ],
+      "evidence": "{win} daqiqadagi harorat: {lo}–{hi} °C, o‘rtacha yuklama {load} %, chegara {tj} °C ({source})"
+    },
+    "cpu_temp_load": {
+      "title": "Yuklama ostida protsessor harorat chegarasida ishlayapti",
+      "text": "Kompyuter band paytida protsessor {tj} °C chegarada {lo}–{hi} °C da turadi. Bu nosozlik emas: chegarada protsessor o‘zini sekinlashtiradi. Lekin sovutish zaxirasi deyarli qolmagan."
+    },
+    "throttling": {
+      "title": "Kompyuter qizib ketgani uchun sekinlashyapti",
+      "text": "Oxirgi {win} daqiqada Windows issiqlikni kamaytirish uchun tezlikni {times} cheklagan (me’yorning {low} % igacha). Shuning uchun dasturlar va o‘yinlar qotishi mumkin.",
+      "evidence": "«% Passive Limit» hisoblagichi {total} ta o‘lchovdan {n} tasida {low} % gacha tushdi"
+    },
+    "gpu_temp": {
+      "title": "Videokarta harorat chegarasida ishlayapti",
+      "text": "{name} {lo}–{hi} °C da turibdi, uning o‘z chegarasi esa {limit} °C. Undan yuqorida u sekinlashadi va o‘yinlar qota boshlaydi.",
+      "steps": [
+        "Videokartani yuklayotgan o‘yin yoki dasturni yoping va {device}ga sovishga imkon bering"
+      ],
+      "evidence": "oynadagi harorat {lo}–{hi} °C, chegara {limit} °C (NVML)"
+    },
+    "ram": {
+      "title": "Xotira (RAM) yetmayapti",
+      "text": "Oxirgi {win} daqiqada xotira o‘rtacha {avg} % band bo‘lgan. Yetishmaganda Windows ma’lumotni diskka ko‘chiradi va hammasi sekinlashadi.",
+      "steps": [
+        "Keraksiz dasturlar va brauzer varaqlarini yoping",
+        "Vazifalar dispetcherida (Ctrl+Shift+Esc) «Jarayonlar» varag‘ida «Xotira» ustuni bo‘yicha saralang va nima eng ko‘p ishlatayotganini ko‘ring",
+        "Kompyuterni qayta yuklang"
+      ],
+      "evidence": "{win} daqiqadagi o‘rtacha bandlik: {avg} %"
+    },
+    "disk_free": {
+      "title": "{mount} diskda joy kam",
+      "text": "{mount} diskda {free} bo‘sh ({pct} %). ",
+      "system": "Bu tizim diski: bo‘sh joysiz Windows yangilana olmaydi va kompyuter sekinlashadi.",
+      "other": "Tez orada fayllarni saqlashga joy qolmaydi.",
+      "steps": [
+        "Savatni bo‘shating",
+        "«Yuklanmalar» papkasidan keraksiz narsalarni o‘chiring",
+        "Pusk → Sozlamalar → Tizim → Xotira: Windows u yerda nima joy egallayotganini ko‘rsatadi va vaqtinchalik fayllarni o‘chirishni taklif qiladi"
+      ],
+      "evidence": "{pct} % bo‘sh"
+    },
+    "disk_health": {
+      "title": "Windows {name} disk bilan nimadir noto‘g‘ri deb hisoblaydi",
+      "text": "Diskning o‘zi muammo haqida xabar berdi. Undagi ma’lumotlar xavf ostida bo‘lishi mumkin.",
+      "steps": [
+        "Kompyuterni ustaga ko‘rsating: diskni almashtirish kerak bo‘lishi mumkin"
+      ],
+      "evidence": "Windows bo‘yicha disk holati: {health}"
+    },
+    "disk_wear": {
+      "title": "{name} disk qattiq eskirgan",
+      "text": "Disk kutilgan umrining {wear} % ini ishlatib bo‘lgan. 100 % da u ma’lumotlarni yo‘qota boshlashi mumkin.",
+      "steps": [
+        "Diskni almashtirishni rejalashtiring"
+      ],
+      "evidence": "diskning o‘zi bo‘yicha eskirish {wear} %"
+    },
+    "disk_temp": {
+      "title": "{name} disk qizib ketyapti",
+      "text": "Disk harorati {temp} °C, uning o‘z chegarasi {limit} °C.",
+      "evidence": "{limit} °C dan {temp} °C"
+    },
+    "disk_errors": {
+      "title": "{name} disk ba’zi ma’lumotlarni o‘qiy olmadi",
+      "text": "Disk tuzatib bo‘lmaydigan {n} ta o‘qish xatosi haqida xabar berdi. Bu disk buzilishidan oldin bo‘ladi.",
+      "steps": [
+        "Kompyuterni ustaga ko‘rsating"
+      ],
+      "evidence": "tuzatib bo‘lmaydigan o‘qish xatolari: {n}"
+    },
+    "uptime": {
+      "title": "Kompyuter uzoq vaqtdan beri qayta yuklanmagan",
+      "text": "Kompyuter {days} dan beri qayta yuklanmasdan ishlayapti. Windows’ning «Tez ishga tushirish» yoqilgan holda oddiy o‘chirish qayta yuklash hisoblanmaydi. Shu sababli mayda nosozliklar yig‘iladi va yangilanishlar o‘rnatilmaydi.",
+      "steps": [
+        "Pusk → O‘chirish → Qayta yuklash ni bosing"
+      ],
+      "evidence": "{days} qayta yuklanmasdan"
+    },
+    "bsod": {
+      "title": "Ko‘k ekranlar bo‘lgan",
+      "text": "{period} Windows {times} ishdan chiqdi. Odatda sababi drayver yoki nosoz qurilma.",
+      "steps": [
+        "Birinchi nosozlikdan oldin nima o‘rnatganingizni eslang (dastur, drayver yoki yangilanish)",
+        "Windows yangilanishi orqali Windows va drayverlarni yangilang",
+        "Nosozliklar davom etsa — kompyuterni ustaga ko‘rsating va xato kodini bering"
+      ]
+    },
+    "unexpected": {
+      "title": "Kompyuter o‘zi o‘chib qoldi",
+      "text": "{period} kompyuter buyruqsiz {times} o‘chdi yoki qayta yondi: tok o‘chdi, qotib qoldi yoki ko‘k ekran bo‘ldi.",
+      "evidence": "kutilmagan o‘chishlar: {n}",
+      "causes": "Nega, Windows yozuvlariga ko‘ra: {list}.",
+      "why": {
+        "power_loss": "Quvvat bir zumda uzildi — Windows hech narsa yozishga ulgurmadi. Odatda rozetka, uzaytirgich yoki kompyuter quvvat bloki aybdor. Kamroq hollarda — kuchli qizib ketish: unda himoya kompyuterni o‘zi o‘chiradi.",
+        "power_button": "Kompyuter shunday qotib qoldiki, hech narsaga javob bermadi va uni quvvat tugmasini uzoq bosib o‘chirishdi. Qotishning ko‘p uchraydigan sabablari — qizib ketish, videokarta drayveri yoki nosoz xotira.",
+        "sleep": "Nosozlik kompyuter uxlayotganda, uyg‘onayotganda yoki gibernatsiyadan chiqayotganda bo‘ldi. Odatda drayver yoki uyqu sozlamasi aybdor, buzilish emas.",
+        "bluescreen": "O‘chishdan oldin ko‘k ekran bo‘lgan: Windows jiddiy xato tufayli to‘xtadi. Batafsil — ko‘k ekranlar haqidagi topilmada.",
+        "hardware": "Qayta yongandan keyin Windows qurilma xatolarini topdi (protsessor yoki xotira). Demak, o‘chishga, ehtimol, nosozlik sabab bo‘lgan."
+      },
+      "cause_steps": {
+        "power_loss_desktop": "Agar yuklama ostida (o‘yin, video) o‘chsa va rozetka joyida bo‘lsa — ehtimol quvvat bloki kuchi yetmayapti yoki eskirgan: kompyuterni ustaga ko‘rsating",
+        "power_button": [
+          "Kompyuter qotganda nima ochiq bo‘lganini eslang (o‘yin, brauzer, dastur)",
+          "Videokarta drayverini ishlab chiqaruvchisi saytidan yangilang",
+          "Tez-tez qotsa — kompyuterni ustaga ko‘rsating: xotira va sovutishni tekshirish kerak"
+        ],
+        "sleep": [
+          "Windows yangilanishi orqali Windows va drayverlarni yangilang",
+          "Takrorlansa — kompyuterni uyquda qoldirmasdan «Pusk → O‘chirish» orqali o‘chiring",
+          "Yordam bermasa — usta ona plata BIOS’ini yangilashi mumkin"
+        ],
+        "hardware": [
+          "Kompyuterni ustaga ko‘rsating: xotira va protsessorni tekshirish kerak"
+        ]
+      }
+    },
+    "whea": {
+      "title": "Qurilma xatolar haqida xabar beryapti",
+      "text": "Protsessor, xotira yoki ularning ulanishlari qurilma xatolari haqida xabar berdi ",
+      "fatal": "— jumladan, tuzatib bo‘lmaydiganlari.",
+      "corrected": "— hozircha tuzatilganlari.",
+      "steps": [
+        "Kompyuterni ustaga ko‘rsating: xotira va protsessorni tekshirish kerak"
+      ],
+      "evidence": "tuzatib bo‘lmaydigan: {fatal}, tuzatilgan: {corrected}"
+    },
+    "gpu_tdr": {
+      "title": "Videokarta javob bermay qoldi",
+      "text": "{period} Windows videodrayverni {times} qayta ishga tushirdi: ekran bir-ikki soniya miltilladi yoki qorayib qoldi.",
+      "steps": [
+        "Videodrayverni {maker} ishlab chiqaruvchisining saytidan yangilang"
+      ],
+      "maker_laptop": "noutbuk",
+      "maker_other": "videokarta",
+      "evidence": "videokarta nosozliklari: {n}"
+    },
+    "disk_events": {
+      "title": "Disk xatolari bo‘lgan",
+      "text": "Disk ma’lumotni o‘qiy yoki yoza olmadi",
+      "serious": ", Windows esa fayllarda shikast topdi.",
+      "plain": ".",
+      "steps": [
+        "Xatolar davom etsa — kompyuterni ustaga ko‘rsating"
+      ]
+    },
+    "app_crash": {
+      "title": "{app} tez-tez ishdan chiqyapti",
+      "text": "{period} u {times} xato bilan yopildi yoki qotib qoldi.",
+      "steps": [
+        "Bu dasturni yangilang",
+        "Yordam bermasa — uni qayta o‘rnating"
+      ]
+    },
+    "battery_worn": {
+      "title": "Batareya qattiq eskirgan",
+      "text": "Batareya yangisining atigi {health} % quvvatini sig‘diradi. Shuning uchun noutbuk rozetkasiz sezilarli darajada kamroq ishlaydi. Bu nosozlik emas, vaqt o‘tishi bilan oddiy eskirish.",
+      "steps": [
+        "Noutbuk ishlab chiqaruvchisining ilovasida yumshoq zaryadlash rejimi (80 % gacha) bo‘lsa, uni yoqing: batareya sekinroq eskiradi",
+        "Quvvat yetarlicha yetmasa — batareyani servis markazida almashtiring"
+      ],
+      "evidence": "hozirgi sig‘im {full} mWh, yangisida {design} mWh, sikllar: {cycles}"
+    }
+  },
+  "setup": {
+    "title": "Pulsr’ni o‘rnatish",
+    "head": "Pulsr’ni o‘rnatish",
+    "body": "Pulsr kompyuter salomatligini kuzatadi va nima noto‘g‘ri ekanini oddiy so‘zlar bilan tushuntiradi. U tizimda hech narsani o‘zgartirmaydi va hech qayerga ma’lumot yubormaydi.\n\nFaqat siz uchun o‘rnatiladi, administrator huquqlari kerak emas.",
+    "update": "Pulsr allaqachon o‘rnatilgan — u shu versiyaga yangilanadi.",
+    "desktop": "Ish stolida yorliq",
+    "autostart": "Windows’ga kirgandan keyin fonda kuzatish (tavsiya etiladi)",
+    "autostart_hint": "Pulsr Windows’ga kirganingizda o‘zi ishga tushadi va soat yonidagi belgida jimgina kutib, kompyuter holatini daqiqasiga bir marta yozib boradi. Shunda tarix to‘liq bo‘ladi va u muammo haqida ogohlantira oladi.",
+    "install": "O‘rnatish",
+    "copy": "Fayllar nusxalanmoqda…",
+    "shortcuts": "Yorliqlar yaratilmoqda…",
+    "register": "Ilovalar ro‘yxatiga qo‘shilmoqda…",
+    "autostart_step": "Fonda kuzatish yoqilmoqda…",
+    "done_head": "Tayyor!",
+    "done_body": "Pulsr o‘rnatildi. U Pusk menyusida{desktop}.",
+    "done_desktop": " va ish stolida",
+    "open": "Pulsr’ni ochish",
+    "failed": "O‘rnatib bo‘lmadi: {e}\npulsr ochiq bo‘lsa, uni yoping va qayta urinib ko‘ring.",
+    "u_title": "Pulsr’ni o‘chirish",
+    "u_head": "Pulsr o‘chirilsinmi?",
+    "u_body": "Dastur, uning yorliqlari va fonda kuzatish o‘chiriladi.",
+    "u_data": "Kuzatuv tarixini ham o‘chirish",
+    "u_button": "O‘chirish",
+    "u_done": "Pulsr o‘chirildi. Bu oynani yopishingiz mumkin."
+  },
+  "event_subjects": {
+    "unexpected": "kompyuter noto‘g‘ri o‘chdi",
+    "tdr": "videokarta javob bermay qoldi, drayver qayta ishga tushirildi",
+    "bsod": "ko‘k ekran",
+    "bsod_code": "ko‘k ekran, xato kodi {code}",
+    "whea_fatal": "tuzatib bo‘lmaydigan xato: {part}",
+    "whea_corrected": "tuzatilgan xato: {part}",
+    "app_error": "{app} — xato bilan yopildi",
+    "app_hang": "{app} — qotib qoldi va yopildi",
+    "disk_suffix": " ({n}-disk)",
+    "parts": {
+      "оборудование": "qurilma",
+      "процессор": "protsessor",
+      "процессор (AMD)": "protsessor (AMD)",
+      "память": "xotira",
+      "шина PCI Express": "PCI Express shinasi"
+    },
+    "disk": {
+      "сбойный участок на диске": "diskda nosoz qism",
+      "ошибка контроллера диска": "disk kontrolleri xatosi",
+      "ошибка чтения или записи данных на диск": "diskka ma’lumot o‘qish yoki yozish xatosi",
+      "диск ответил не сразу, операцию пришлось повторить": "disk darhol javob bermadi, amalni takrorlashga to‘g‘ri keldi",
+      "контроллер диска сброшен из-за зависания": "disk kontrolleri qotib qolgani uchun qayta ishga tushirildi",
+      "повреждена файловая система": "fayl tizimi shikastlangan",
+      "том нужно проверить на ошибки (chkdsk)": "bo‘limni xatolarga tekshirish kerak (chkdsk)"
+    },
+    "shutdown_bluescreen": "ko‘k ekran tufayli o‘chdi",
+    "shutdown_hardware": "o‘chdi, yongandan keyin qurilma xatolari topildi",
+    "shutdown_power_button": "qotib qoldi va quvvat tugmasi bilan o‘chirildi",
+    "shutdown_sleep": "uyquga ketish yoki uyg‘onish paytida nosozlik",
+    "shutdown_power_loss": "tok to‘satdan o‘chdi"
+  }
+}

@@ -1,0 +1,822 @@
+{
+  "lang": "es",
+  "title": "Pulsr — salud del ordenador",
+  "status": {
+    "ok": [
+      "Todo bien",
+      "No se encontraron problemas."
+    ],
+    "yellow": [
+      "Requiere atención",
+      "Hay algo que revisar — los detalles están abajo. No es urgente."
+    ],
+    "red": [
+      "Hay un problema",
+      "Conviene ocuparse pronto. Abajo se explica qué hacer."
+    ],
+    "stale": [
+      "No hay datos nuevos",
+      "La vigilancia se detuvo. Cierre esta página y vuelva a abrir el panel."
+    ],
+    "empty": [
+      "Aún no hay datos",
+      "La primera revisión aparecerá en un minuto aproximadamente."
+    ],
+    "error": [
+      "El panel no responde",
+      "Parece que el programa está cerrado. Ábralo de nuevo."
+    ]
+  },
+  "checked": "Última revisión: {ago}",
+  "ago": {
+    "now": "ahora mismo",
+    "min": "hace {n} min",
+    "hour": "hace {n} h",
+    "day": "hace {days}"
+  },
+  "level": {
+    "ok": "normal",
+    "yellow": "atención",
+    "red": "problema"
+  },
+  "sections": {
+    "now": "Ahora",
+    "charts": "Cómo ha cambiado",
+    "findings": "Qué se encontró",
+    "events": "Fallos que Windows registró en los últimos 7 días",
+    "report": "Ayuda de una IA"
+  },
+  "cards": {
+    "cpu": {
+      "title": "Procesador",
+      "hint": "el «cerebro» del ordenador",
+      "load": "ocupado al {v} %",
+      "temp_cpu": "Temperatura {v} °C",
+      "temp_board": "Unos {v} °C dentro de la caja",
+      "temp_board_note": "El programa no conoce la temperatura exacta del procesador: solo ve un sensor de la placa base.",
+      "no_temp": "Temperatura desconocida",
+      "no_temp_note": "Este ordenador no informa de su temperatura por sí mismo — no es una avería. Para verla hace falta el programa gratuito LibreHardwareMonitor: pídaselo a quien configuró el ordenador.",
+      "throttled": "Ahora va más lento para no sobrecalentarse"
+    },
+    "ram": {
+      "title": "Memoria (RAM)",
+      "hint": "memoria para los programas y pestañas abiertos",
+      "value": "{v} % en uso",
+      "note": "Es normal mientras esté por debajo del {y} %. Si es más, cierre programas y pestañas que no necesite."
+    },
+    "disk": {
+      "title": "Disco {mount}",
+      "system": "aquí está Windows",
+      "hint": "espacio para archivos",
+      "value": "{gb} GB libres ({v} %)",
+      "note": "Mejor tener más del {y} % libre."
+    },
+    "disk_health": {
+      "title": "Salud del disco",
+      "hint": "el disco se revisa a sí mismo e informa del resultado",
+      "health": {
+        "Healthy": "sano",
+        "Warning": "tiene avisos",
+        "Unhealthy": "está fallando",
+        "Unknown": "desconocido"
+      },
+      "wear": "desgaste {v} %"
+    },
+    "gpu": {
+      "title": "Tarjeta gráfica",
+      "hint": "dibuja la imagen en la pantalla",
+      "load": "ocupada al {v} %",
+      "temp": "Temperatura {v} °C",
+      "asleep": "Dormida para ahorrar batería — es normal"
+    },
+    "uptime": {
+      "title": "Desde el reinicio",
+      "hint": "cuántos días han pasado desde que se reinició el ordenador",
+      "less_day": "Menos de un día",
+      "note": "Reinicie al menos una vez cada {y} días: así se instalan las actualizaciones y desaparecen pequeños fallos."
+    }
+  },
+  "charts": {
+    "periods": {
+      "24h": "24 horas",
+      "7d": "7 días"
+    },
+    "legend": "Línea — promedio, franja clara — picos.",
+    "empty": "Aún no hay datos de este periodo. Se recogen mientras el programa está abierto o la vigilancia está activada.",
+    "zone_yellow": "atención",
+    "zone_red": "problema",
+    "zone_limit": "límite",
+    "peak": "pico {v}",
+    "cpu_load": [
+      "Carga del procesador",
+      "Cuánto trabajo tiene el procesador. Una carga alta en juegos y vídeos es normal."
+    ],
+    "cpu_temp": [
+      "Temperatura del procesador",
+      "Las líneas «atención» y «problema» son valores preocupantes con el ordenador en reposo. «Límite» es el máximo según el fabricante."
+    ],
+    "board_temp": [
+      "Temperatura dentro de la caja (aproximada)",
+      "Un sensor de la placa base, no del procesador: muestra el calor general."
+    ],
+    "ram": [
+      "Memoria en uso",
+      "Si la línea suele estar por encima de «atención», al ordenador le falta memoria."
+    ],
+    "disk_free": [
+      "Espacio libre en los discos",
+      "Cuanto más baja la línea, menos espacio."
+    ],
+    "gpu_load": [
+      "Carga de la tarjeta gráfica",
+      "Una carga alta en los juegos es normal."
+    ],
+    "battery": [
+      "Carga de la batería",
+      "Lo rápido que se descarga la batería. Una caída brusca significa que algo gasta mucha energía; una subida, que se está cargando."
+    ]
+  },
+  "findings": {
+    "none": "No se encontró nada — todo va bien.",
+    "check": "Qué revisar primero:",
+    "evidence": "Detalles: {v}",
+    "past": "Pasó esta semana y ya se resolvió",
+    "past_item": "{title} — {times}, la última vez {when}"
+  },
+  "events": {
+    "hint": "Windows anota los fallos en su registro. Aquí solo están las entradas importantes, en palabras sencillas.",
+    "none": "ninguno",
+    "waiting": "El registro aún no se ha leído — espere un minuto.",
+    "error": "No se pudo leer el registro de Windows.",
+    "item": "{subject} — {times}, la última vez {when}",
+    "categories": {
+      "unexpected_shutdown": [
+        "Apagados y reinicios inesperados",
+        "El ordenador se apagó o se reinició solo: se fue la luz, se colgó o hubo una pantalla azul."
+      ],
+      "bsod": [
+        "Pantallas azules",
+        "Windows se detuvo por un error grave (normalmente un controlador o el hardware) y se reinició."
+      ],
+      "whea": [
+        "Errores de hardware",
+        "El procesador o la memoria informaron de un error de hardware. Muchos de ellos son una señal temprana de avería."
+      ],
+      "gpu_tdr": [
+        "Fallos de la tarjeta gráfica",
+        "La tarjeta gráfica dejó de responder; la pantalla parpadeó o se oscureció un par de segundos."
+      ],
+      "disk": [
+        "Errores del disco",
+        "El disco no pudo leer o escribir datos. Conviene hacer una copia de los archivos importantes."
+      ],
+      "app_crash": [
+        "Programas que fallan",
+        "Un programa se cerró de forma inesperada o se colgó."
+      ]
+    }
+  },
+  "report": {
+    "hint": "El programa hará un informe sobre el ordenador sin datos personales. Péguelo en un chat con un asistente de IA (por ejemplo ChatGPT o Claude) — le explicará con palabras sencillas qué hacer.",
+    "button": "Copiar informe para la IA",
+    "busy": "Preparando el informe… unos 10 segundos",
+    "done": "¡Copiado! Abra un chat con una IA, pulse Ctrl+V y luego Enter.",
+    "manual": "No se pudo copiar automáticamente. Haga clic en el texto de abajo y pulse Ctrl+A y Ctrl+C.",
+    "failed": "No se pudo hacer el informe. Inténtelo de nuevo en un minuto."
+  },
+  "plural": {
+    "times": {
+      "one": "{n} vez",
+      "few": "{n} veces",
+      "many": "{n} veces",
+      "other": "{n} veces"
+    },
+    "days": {
+      "one": "{n} día",
+      "few": "{n} días",
+      "many": "{n} días",
+      "other": "{n} días"
+    },
+    "programs": {
+      "one": "{n} programa",
+      "many": "{n} programas",
+      "few": "{n} programas",
+      "other": "{n} programas"
+    },
+    "things": {
+      "one": "{n} cosa",
+      "few": "{n} cosas",
+      "many": "{n} cosas",
+      "other": "{n} cosas"
+    }
+  },
+  "footer": "El panel funciona solo en este ordenador y no cambia nada por sí mismo — solo observa y aconseja.",
+  "app": {
+    "name": "Pulsr",
+    "subtitle": "salud del ordenador",
+    "tabs": {
+      "overview": "Resumen",
+      "history": "Historial",
+      "journal": "Registro",
+      "help": "Ayuda",
+      "care": "Orden",
+      "settings": "Ajustes"
+    },
+    "live": "en directo",
+    "paused": "en pausa",
+    "stale": [
+      "La vigilancia se detuvo",
+      "Cierre la aplicación y vuelva a abrirla."
+    ],
+    "empty": [
+      "Primera revisión…",
+      "El resultado aparecerá aquí en un minuto. Las lecturas de abajo ya están en directo."
+    ],
+    "cpu": {
+      "title": "Procesador",
+      "caption": "ocupado",
+      "temp": "temperatura {v} °C",
+      "board": "dentro de la caja ≈ {v} °C",
+      "no_temp": "temperatura desconocida",
+      "throttled": "va más lento por el calor"
+    },
+    "ram": {
+      "title": "Memoria",
+      "caption": "en uso",
+      "detail": "{used} de {total} GB"
+    },
+    "gpu": {
+      "title": "Tarjeta gráfica",
+      "caption": "ocupada",
+      "asleep": "dormida (ahorra energía)",
+      "none": "sin datos",
+      "temp": "{v} °C"
+    },
+    "disks": {
+      "title": "Espacio en disco",
+      "free": "{gb} GB libres",
+      "system": "Windows"
+    },
+    "health": {
+      "title": "Salud del disco",
+      "unknown": "aún no revisado",
+      "wear": "desgaste {v} %"
+    },
+    "uptime": {
+      "title": "Desde el reinicio"
+    },
+    "findings": {
+      "title": "Qué se encontró",
+      "steps": "Qué hacer",
+      "more": "más",
+      "less": "menos",
+      "details": "Detalles para un técnico: {v}"
+    },
+    "history": {
+      "title": "Cómo ha cambiado",
+      "hint": "Línea — promedio, franja clara — picos. Pase el ratón para ver un valor. Haga clic en un gráfico para ampliarlo; otro clic lo devuelve a su sitio."
+    },
+    "journal": {
+      "title": "Registro de Windows de 7 días",
+      "past": "Pasó y ya se resolvió"
+    },
+    "report": {
+      "button": "Informe para la IA",
+      "busy": "Recopilando…",
+      "done": "Copiado ✓",
+      "failed": "No funcionó",
+      "tip": "Copia un informe del ordenador sin datos personales — péguelo en un chat con una IA (Ctrl+V) y le explicará qué hacer.",
+      "manual_title": "Informe para la IA",
+      "manual": "No se pudo copiar automáticamente. Seleccione el texto (Ctrl+A) y cópielo (Ctrl+C).",
+      "dialog_title": "Informe copiado",
+      "dialog_text": "El informe del ordenador está en el portapapeles y no contiene datos personales.\n\n1. Abra un chat con un asistente de IA — botones abajo.\n2. Haga clic en el cuadro de mensaje y pulse Ctrl+V.\n3. Pulse Enter. La IA le explicará con palabras sencillas qué hacer.",
+      "close": "Cerrar"
+    },
+    "footer": "Funciona solo en este ordenador. No cambia nada ni envía nada — solo observa y aconseja.",
+    "already": "Pulsr ya está abierto.",
+    "background": {
+      "title": "Vigilancia en segundo plano",
+      "on": "Activada: Pulsr se inicia solo al entrar en Windows y espera en el icono junto al reloj.",
+      "off": "Desactivada: Pulsr funciona mientras está abierto u oculto en el icono junto al reloj. Después de reiniciar hay que abrirlo a mano.",
+      "enable": "Activar",
+      "disable": "Desactivar",
+      "confirm_title": "Vigilancia en segundo plano",
+      "confirm": "Pulsr se iniciará solo al entrar en Windows y esperará en silencio en el icono junto al reloj, anotando el estado del ordenador una vez por minuto. No cambia nada ni envía nada.\n\n¿Activarla?",
+      "failed": "No funcionó: {e}"
+    },
+    "theme": {
+      "label": "Tema oscuro"
+    },
+    "tray": {
+      "open": "Abrir Pulsr",
+      "quit": "Salir",
+      "tooltip": "Pulsr — {status}",
+      "hint_title": "Pulsr sigue funcionando en segundo plano",
+      "hint": "Está aquí, junto al reloj. Haga clic en el icono para abrir la ventana. Para cerrarlo del todo — clic derecho → «Salir».",
+      "problem_title": "Pulsr: hay un problema",
+      "problem": "Abra Pulsr para ver qué hacer.",
+      "min_title": "Pulsr sigue funcionando en segundo plano",
+      "min": "La ventana está minimizada, pero el programa sigue vigilando el ordenador. Ábralo desde la barra de tareas."
+    },
+    "language": {
+      "label": "Idioma",
+      "updating": "Los hallazgos se actualizarán en unos segundos."
+    },
+    "actions": {
+      "taskmgr": "Abrir el Administrador de tareas",
+      "storage": "Abrir «Almacenamiento» en Configuración",
+      "update": "Abrir Windows Update"
+    },
+    "info": {
+      "status": "La conclusión general sobre el ordenador. Verde — todo bien. Amarillo — conviene revisar, pero no es urgente. Rojo — mejor ocuparse pronto. «En directo» significa que los números de abajo se actualizan cada segundo.",
+      "cpu": "El procesador es el chip principal del ordenador, su «cerebro»: ejecuta todos los programas. «Ocupado al 12 %» es qué parte de su fuerza usa ahora mismo. Una carga alta en juegos y vídeos es normal. Un procesador caliente sin carga indica polvo o mala refrigeración.",
+      "ram": "La memoria (RAM) es memoria rápida para los programas y pestañas abiertos ahora. No es donde se guardan los archivos: se vacía al apagar el ordenador. Si está ocupada más del 85 % todo el tiempo, el ordenador se vuelve lento.",
+      "gpu": "La tarjeta gráfica dibuja todo lo que ve en la pantalla: ventanas, vídeos, juegos. Muchos portátiles tienen dos: una sencilla integrada y otra potente aparte (por ejemplo NVIDIA). La potente «duerme» cuando no hace falta — así ahorra batería.",
+      "disks": "Un disco es donde se guardan los archivos, los programas y el propio Windows. Las letras C:, D: son los nombres de las partes del disco. Windows suele estar en C:: necesita espacio libre para actualizarse, mejor más del 15 %. La barra muestra cuánto espacio ya está ocupado.",
+      "health": "Los discos vigilan su propia salud e informan a Windows: «sano», «tiene avisos» o «está fallando». El desgaste es qué parte de su vida útil ya ha gastado el disco. SSD es un disco rápido sin piezas móviles; HDD es un disco duro clásico.",
+      "uptime": "Cuánto tiempo lleva el ordenador funcionando sin reiniciar. Un «Apagar» normal de Windows a menudo no cuenta como reinicio porque el Inicio rápido está activado. Reiniciar (Inicio → Encendido → Reiniciar) instala actualizaciones y elimina pequeños fallos.",
+      "findings": "Lo que Pulsr notó en las lecturas y en el registro de Windows. Haga clic en un elemento para ver los pasos, empezando por los más sencillos y seguros.",
+      "background": "Si está activada, Pulsr se inicia solo al entrar en Windows y espera en silencio en el icono junto al reloj. Así el historial se anota siempre y Pulsr puede avisarle de un problema.",
+      "report": "Reúne una descripción del ordenador y de los problemas encontrados — sin su nombre, contraseñas ni otros datos personales — y la copia. Péguela en un chat con un asistente de IA (ChatGPT, Claude, Gemini): le explicará con palabras sencillas qué hacer.",
+      "history": "Gráficos de un día y de una semana. La línea es el promedio; la franja clara detrás muestra los valores más altos. Las líneas discontinuas son los límites de «atención» y «problema».",
+      "journal": "Windows anota por sí mismo los fallos: pantallas azules, apagados repentinos, errores del disco y de programas. Pulsr lee solo las entradas importantes y las cuenta con palabras sencillas. Haga clic en una línea con fallos para ver los detalles.",
+      "battery": "La batería alimenta el portátil sin enchufe. La «salud» es cuánta carga guarda comparada con una nueva: toda batería se desgasta con el tiempo, así que el portátil dura menos con ella. 80–100 % es excelente; por debajo del 70 % el desgaste se nota — en un servicio técnico pueden cambiar la batería. Los ciclos son cuántas veces se ha cargado por completo.",
+      "apps": "Los programas que más fuerza del ordenador usan ahora mismo. Si todo va lento, mire arriba de la lista: puede cerrar ese programa con su botón X de siempre. Si no se cierra, abra el Administrador de tareas. Las partes de servicio de Windows no se muestran aquí: no hace falta cerrarlas.",
+      "net": "Internet es la conexión del ordenador con el mundo: webs, correo, mensajería. El ordenador se conecta al router (la caja con antenas de su proveedor) por Wi‑Fi o cable, y el router se conecta a internet. «Sin internet» significa que el router responde, pero más allá no hay nada. Pulsr no envía nada por sí mismo; solo pregunta a Windows.",
+      "space": "El disco es el «armario» donde viven todos los archivos. Cuando queda libre menos del 10–15 %, Windows se ralentiza y no puede instalar actualizaciones. Aquí ve cuánto ocupan los sitios donde suele acumularse desorden. Ábralos y borre usted mismo lo que no necesite.",
+      "startup": "Los programas de inicio son los que Windows abre solo nada más encender el ordenador. Cuantos más hay, más tarda el ordenador en «despertar» y más memoria se usa. Quitar un programa del inicio no es desinstalarlo: el programa sigue ahí, solo que no se abre solo.",
+      "settings": "Aquí puede hacer el programa más cómodo para usted: idioma, tema, texto grande, actualizaciones y vigilancia en segundo plano. Todos los ajustes se guardan solo en este ordenador."
+    },
+    "help": {
+      "title": "Ayuda",
+      "faq": "Preguntas frecuentes",
+      "glossary": "Glosario",
+      "items": [
+        [
+          "¿Qué es Pulsr?",
+          "Un programa que vigila el estado del ordenador y lo explica con palabras sencillas. No cambia nada, no limpia nada y no envía nada — solo observa y aconseja."
+        ],
+        [
+          "¿Qué significan los colores?",
+          "Verde — todo bien. Amarillo — conviene revisar, pero no es urgente. Rojo — mejor ocuparse pronto. Junto al color siempre hay una palabra, así que no hace falta distinguir colores."
+        ],
+        [
+          "Se encontró un problema. ¿Qué hago?",
+          "En la pestaña «Resumen» haga clic en el elemento de «Qué se encontró»: allí están los pasos, empezando por los más seguros. Si no queda claro, pulse «Informe para la IA» y péguelo en un chat con un asistente de IA."
+        ],
+        [
+          "El ordenador va lento. ¿Qué reviso?",
+          "Mire el «Resumen»: si la memoria está ocupada más del 85 %, cierre programas y pestañas que no necesite; si el disco C: está casi lleno, libere espacio; si el procesador está caliente, compruebe que las rejillas de ventilación no estén tapadas. Reiniciar también suele ayudar."
+        ],
+        [
+          "¿Dónde está Pulsr cuando cierro la ventana?",
+          "El botón X no cierra Pulsr, lo esconde en el icono junto al reloj (abajo a la derecha). Haga clic en el icono para abrir la ventana. Si no ve el icono, haga clic en la flecha «^» junto al reloj. Para cerrarlo del todo — clic derecho en el icono → «Salir»."
+        ],
+        [
+          "¿Por qué la temperatura es desconocida?",
+          "Muchos ordenadores no informan de su temperatura por sí mismos — no es una avería. El sobrecalentamiento se notará igualmente: Windows va más lento cuando se calienta, y Pulsr lo ve."
+        ],
+        [
+          "¿Cómo envío el informe a una IA?",
+          "Pulse «Informe para la IA» arriba en la ventana y espere unos 10 segundos. Se abrirá una ventana con botones de ChatGPT, Claude y Gemini — elija cualquiera, haga clic en el cuadro de mensaje y pulse Ctrl+V y Enter. El informe no tiene nombre, contraseñas ni datos personales."
+        ],
+        [
+          "¿Cómo desinstalo Pulsr?",
+          "Inicio → Configuración → Aplicaciones → Aplicaciones instaladas → Pulsr → Desinstalar. El historial de vigilancia se conserva salvo que marque que también se borre."
+        ],
+        [
+          "¿Hay atajos de teclado?",
+          "Sí. Ctrl+1…6 — cambiar de pestaña (1 — «Resumen», 6 — «Ayuda»). F5 — actualizar los datos ahora. Esc — devolver un gráfico ampliado a su sitio. Rueda del ratón, RePág/AvPág, Inicio/Fin — desplazarse. El programa recuerda el tamaño y la posición de la ventana y la última pestaña."
+        ]
+      ],
+      "terms": [
+        [
+          "Procesador (CPU)",
+          "El «cerebro» del ordenador: ejecuta todos los programas. El porcentaje muestra cuánto trabajo tiene ahora mismo."
+        ],
+        [
+          "Memoria (RAM)",
+          "Memoria rápida para los programas y pestañas abiertos. Se vacía al apagar el ordenador. Cuando falta, el ordenador va lento."
+        ],
+        [
+          "Tarjeta gráfica (GPU)",
+          "Dibuja la imagen en la pantalla. Los portátiles suelen tener dos: una integrada para el día a día y otra potente para juegos."
+        ],
+        [
+          "Disco, SSD, HDD",
+          "Donde se guardan los archivos, los programas y Windows. SSD es un disco moderno y rápido; HDD es un disco duro más lento."
+        ],
+        [
+          "Sobrecalentamiento y throttling",
+          "Cuando el ordenador se calienta mucho, se ralentiza solo para enfriarse (eso es el throttling). Por eso se traban los juegos y los programas."
+        ],
+        [
+          "Pantalla azul",
+          "Una parada de emergencia de Windows por un error grave, tras la cual el ordenador se reinicia. Normalmente la culpa es de un controlador o de una pieza averiada."
+        ],
+        [
+          "Controlador (driver)",
+          "Un pequeño programa con el que Windows maneja un dispositivo: tarjeta gráfica, impresora, sonido."
+        ],
+        [
+          "Reiniciar",
+          "Inicio → Encendido → Reiniciar. Reinicia Windows por completo, instala actualizaciones y elimina pequeños fallos."
+        ],
+        [
+          "Administrador de tareas",
+          "Una ventana de Windows que muestra qué programas usan qué. Se abre con Ctrl+Shift+Esc."
+        ],
+        [
+          "Área de notificación",
+          "Los iconos abajo a la derecha, junto al reloj. Ahí vive Pulsr cuando la ventana está cerrada."
+        ],
+        [
+          "Asistente de IA",
+          "Un programa de chat como ChatGPT, Claude o Gemini que responde preguntas con lenguaje cotidiano."
+        ],
+        [
+          "LibreHardwareMonitor",
+          "Un programa gratuito que puede leer la temperatura exacta. Pulsr funciona también sin él."
+        ]
+      ]
+    },
+    "battery": {
+      "title": "Batería",
+      "hint": "carga y desgaste de la batería del portátil",
+      "charging": "cargando",
+      "full": "enchufado, cargado",
+      "on_battery": "funcionando con batería",
+      "left": "queda para unos {time}",
+      "health": "salud: {v} % de una nueva",
+      "health_unknown": "desgaste de la batería desconocido",
+      "cycles": "ciclos de carga: {n}",
+      "low": "queda poca — conecte el cargador"
+    },
+    "time": {
+      "hm": "{h} h {m} min",
+      "m": "{m} min"
+    },
+    "apps": {
+      "title": "Qué usa el ordenador ahora mismo",
+      "cpu": "procesador",
+      "memory": "memoria",
+      "waiting": "Mirando los programas en marcha…",
+      "mb": "MB",
+      "gb": "GB",
+      "hint": "si el ordenador va lento, mire arriba de esta lista",
+      "antivirus": "Antivirus de Windows (revisa archivos)"
+    },
+    "net": {
+      "title": "Internet",
+      "hint": "tal como lo ve Windows · haga clic para abrir la configuración de red",
+      "online": "Conectado",
+      "local": "Sin internet",
+      "offline": "Sin red",
+      "online_note": "El ordenador está conectado a internet.",
+      "local_note": "El Wi‑Fi o el cable están conectados, pero no hay internet. Desenchufe el router 30 segundos y vuelva a enchufarlo. Si no ayuda, llame a su proveedor.",
+      "offline_note": "El ordenador no está conectado a nada. Active el Wi‑Fi: icono de red junto al reloj → Wi‑Fi → elija su red. O revise el cable.",
+      "unknown": "Windows no informó del estado de la red."
+    },
+    "care": {
+      "counting": "Contando…",
+      "at_least": "al menos {v}",
+      "space": {
+        "title": "En qué se ha ido el espacio del disco",
+        "intro": "Tres sitios donde se acumulan archivos de sobra sin que se note. Los borra usted — Pulsr no toca nada.",
+        "downloads": "Descargas",
+        "downloads_hint": "todo lo que alguna vez descargó de internet o de la mensajería. Los instaladores y archivos comprimidos viejos se pueden borrar.",
+        "downloads_button": "Abrir carpeta",
+        "bin": "Papelera de reciclaje",
+        "bin_hint": "los archivos borrados siguen ocupando espacio hasta que se vacía la papelera.",
+        "bin_button": "Abrir la papelera",
+        "temp": "Archivos temporales",
+        "temp_hint": "los programas los dejan «un momento» y se olvidan. Se pueden limpiar sin riesgo en Configuración → Almacenamiento.",
+        "temp_button": "Limpiar en Configuración"
+      },
+      "startup": {
+        "title": "Qué se inicia con Windows",
+        "count": "Se inician con Windows: {n}",
+        "none": "No se inicia nada de más con Windows",
+        "many": "Cada uno de estos programas retrasa el encendido del ordenador. Lo que no use a diario se puede desactivar en Configuración — el programa en sí se queda.",
+        "few": "Solo unos pocos programas — bien para un arranque rápido.",
+        "button": "Gestionar en Configuración",
+        "on": "se inicia",
+        "off": "desactivado"
+      }
+    },
+    "settings": {
+      "title": "Ajustes",
+      "big_text": "Texto más grande",
+      "big_text_hint": "Todo el texto será aproximadamente una quinta parte más grande — más fácil de leer en un portátil.",
+      "weekly": "Resumen semanal",
+      "weekly_hint": "Una vez por semana aparece junto al reloj un mensaje corto: todo bien, o hay algo que mirar.",
+      "updates": "Actualizar automáticamente",
+      "updates_hint": "Varias veces al día el programa pregunta a su web si hay una versión nueva y la instala solo. No se envía nada sobre el ordenador.",
+      "look": "Apariencia",
+      "work": "Funcionamiento del programa",
+      "about": "Acerca de",
+      "lang_hint": "El idioma de la ventana, del informe y de los consejos.",
+      "dark_hint": "Un fondo oscuro cansa menos la vista por la noche. Actívelo cuando quiera.",
+      "check_now": "Comprobar ahora",
+      "check_hint": "El programa busca actualizaciones por sí mismo. Con el botón se comprueba ahora mismo.",
+      "checking": "Comprobando…",
+      "up_to_date": "Tiene la última versión.",
+      "check_failed": "No se pudo comprobar: no hay internet o la web no responde. Inténtelo más tarde.",
+      "found": "Hay una versión nueva {v}. Abajo a la derecha aparecerá el botón «Actualizar»."
+    },
+    "weekly": {
+      "title": "Pulsr: su semana",
+      "ok": "Todo bien esta semana. El ordenador está en orden.",
+      "some": "Conviene mirar: {n}. Lo primero: {first}"
+    },
+    "update": {
+      "title": "Ya está disponible Pulsr {v}",
+      "hint": "Pulse «Descargar», baje Pulsr.zip e instálelo igual que la primera vez. El historial se conserva.",
+      "button": "Descargar",
+      "apply": "Actualizar ahora",
+      "ready_hint": "La versión nueva está descargada y comprobada. El programa se cierra unos segundos y se vuelve a abrir — no hay que hacer nada más. O simplemente oculte la ventana con X: la actualización se instalará sola.",
+      "done_title": "Pulsr se ha actualizado",
+      "done": "Ahora tiene la versión {v}. Todos los datos y ajustes se conservan.",
+      "toast_title": "Actualización {v} disponible",
+      "toast_text": "Hay una versión nueva de Pulsr. Actualizar tarda unos segundos; todos los datos y ajustes se conservan.",
+      "later": "Más tarde",
+      "balloon": "Haga clic aquí para actualizar Pulsr. Tarda unos segundos."
+    },
+    "whatsnew": {
+      "title": "Novedades de la versión {v}",
+      "sub": "Pulsr se ha actualizado solo. Su historial y ajustes se conservan.",
+      "ok": "Vale"
+    },
+    "version": "versión {v}"
+  },
+  "rules": {
+    "gb": "GB",
+    "days": "días",
+    "period": "en los últimos {days}",
+    "period_cap": "En los últimos {days}",
+    "spec": "especificación",
+    "gpu": "Tarjeta gráfica",
+    "decimal": ",",
+    "cooling": {
+      "laptop": [
+        "Ponga el portátil sobre una superficie dura y plana: no en la cama, una manta ni sobre las piernas",
+        "Compruebe que las rejillas de ventilación (abajo y en los lados) no estén tapadas",
+        "Si sigue pasando, lleve el portátil a un servicio técnico para limpiar el polvo"
+      ],
+      "desktop": [
+        "Compruebe que la torre no esté pegada a la pared, junto a un radiador ni dentro de un mueble cerrado: necesita aire",
+        "Escuche si giran los ventiladores (un zumbido suave en la torre es normal)",
+        "Si sigue pasando, lleve la torre a un servicio técnico para limpiar el polvo"
+      ],
+      "any": [
+        "Compruebe que las rejillas de ventilación del ordenador no estén tapadas",
+        "No ponga el ordenador sobre algo blando ni junto a un radiador",
+        "Si sigue pasando, lleve el ordenador a un servicio técnico para limpiar el polvo"
+      ]
+    },
+    "power": {
+      "laptop": [
+        "Revise el cargador y el enchufe",
+        "Recuerde si la batería se agotó por completo"
+      ],
+      "desktop": [
+        "Compruebe que la clavija esté bien metida en el enchufe y que el alargador o la regleta no se apague",
+        "Recuerde si parpadeó la luz en casa"
+      ],
+      "any": [
+        "Revise la alimentación: enchufe, alargador, cargador",
+        "Recuerde si parpadeó la luz o se agotó la batería"
+      ]
+    },
+    "device": {
+      "laptop": "el portátil",
+      "other": "el ordenador"
+    },
+    "backup": "Haga una copia de los archivos importantes (fotos, documentos) en un USB o en la nube",
+    "cpu_temp_idle": {
+      "title": "El procesador está caliente aunque el ordenador casi no hace nada",
+      "text": "El procesador está a {avg} °C con una carga de alrededor del {load} %. Su límite es {tj} °C. Sin carga debería estar bastante más frío: parece que la refrigeración no da abasto o que algo funciona en segundo plano.",
+      "steps": [
+        "Abra el Administrador de tareas (Ctrl+Shift+Esc) y mire qué programa usa el procesador"
+      ],
+      "evidence": "temperatura en {win} min: {lo}–{hi} °C, carga media {load} %, límite {tj} °C ({source})"
+    },
+    "cpu_temp_load": {
+      "title": "Con carga, el procesador trabaja en su límite de temperatura",
+      "text": "Mientras el ordenador está ocupado, el procesador se mantiene a {lo}–{hi} °C con un límite de {tj} °C. No es una avería: en el límite el procesador se ralentiza solo. Pero casi no queda margen de refrigeración."
+    },
+    "throttling": {
+      "title": "El ordenador se ralentiza por sobrecalentamiento",
+      "text": "En los últimos {win} min Windows limitó la velocidad {times} para reducir el calor (hasta el {low} % de lo normal). Por eso los programas y los juegos pueden ir a trompicones.",
+      "evidence": "el contador «% Passive Limit» bajó al {low} % en {n} de {total} mediciones"
+    },
+    "gpu_temp": {
+      "title": "La tarjeta gráfica trabaja en su límite de temperatura",
+      "text": "{name} se mantiene a {lo}–{hi} °C, y su propio límite es {limit} °C. Por encima se ralentiza y los juegos empiezan a ir a trompicones.",
+      "steps": [
+        "Cierre el juego o programa que carga la tarjeta gráfica y deje que {device} se enfríe"
+      ],
+      "evidence": "temperatura en el intervalo {lo}–{hi} °C, límite {limit} °C (NVML)"
+    },
+    "ram": {
+      "title": "Falta memoria (RAM)",
+      "text": "En los últimos {win} min la memoria estuvo ocupada de media al {avg} %. Cuando falta, Windows pasa datos al disco y todo va más lento.",
+      "steps": [
+        "Cierre programas y pestañas del navegador que no necesite",
+        "En el Administrador de tareas (Ctrl+Shift+Esc), en la pestaña «Procesos», ordene por la columna «Memoria» y mire qué gasta más",
+        "Reinicie el ordenador"
+      ],
+      "evidence": "uso medio en {win} min: {avg} %"
+    },
+    "disk_free": {
+      "title": "Poco espacio en el disco {mount}",
+      "text": "El disco {mount} tiene {free} libres ({pct} %). ",
+      "system": "Es el disco del sistema: sin espacio libre Windows no puede actualizarse y el ordenador va más lento.",
+      "other": "Pronto no habrá dónde guardar archivos.",
+      "steps": [
+        "Vacíe la Papelera de reciclaje",
+        "Borre lo que no necesite de la carpeta «Descargas»",
+        "Inicio → Configuración → Sistema → Almacenamiento: allí Windows muestra qué ocupa espacio y ofrece borrar los archivos temporales"
+      ],
+      "evidence": "{pct} % libre"
+    },
+    "disk_health": {
+      "title": "Windows cree que algo va mal en el disco {name}",
+      "text": "El propio disco informó de un problema. Los datos que contiene podrían estar en riesgo.",
+      "steps": [
+        "Lleve el ordenador a un técnico: puede que haya que cambiar el disco"
+      ],
+      "evidence": "estado del disco según Windows: {health}"
+    },
+    "disk_wear": {
+      "title": "El disco {name} está muy desgastado",
+      "text": "El disco ha gastado el {wear} % de su vida útil prevista. Al 100 % puede empezar a perder datos.",
+      "steps": [
+        "Planee cambiar el disco"
+      ],
+      "evidence": "desgaste {wear} % según el disco"
+    },
+    "disk_temp": {
+      "title": "El disco {name} se sobrecalienta",
+      "text": "La temperatura del disco es {temp} °C; su propio límite es {limit} °C.",
+      "evidence": "{temp} °C de {limit} °C"
+    },
+    "disk_errors": {
+      "title": "El disco {name} no pudo leer algunos datos",
+      "text": "El disco informó de {n} errores de lectura que no se pudieron corregir. Esto pasa antes de que un disco falle.",
+      "steps": [
+        "Lleve el ordenador a un técnico"
+      ],
+      "evidence": "errores de lectura no corregibles: {n}"
+    },
+    "uptime": {
+      "title": "Hace mucho que no se reinicia el ordenador",
+      "text": "El ordenador lleva {days} funcionando sin reiniciar. Un apagado normal con el «Inicio rápido» de Windows activado no cuenta como reinicio. Por eso se acumulan pequeños fallos y no se instalan las actualizaciones.",
+      "steps": [
+        "Haga clic en Inicio → Encendido → Reiniciar"
+      ],
+      "evidence": "{days} sin reiniciar"
+    },
+    "bsod": {
+      "title": "Hubo pantallas azules",
+      "text": "{period} Windows se bloqueó {times}. Normalmente la causa es un controlador o un hardware averiado.",
+      "steps": [
+        "Recuerde qué instaló antes del primer fallo (un programa, un controlador o una actualización)",
+        "Actualice Windows y los controladores con Windows Update",
+        "Si los fallos siguen, lleve el ordenador a un técnico y dele el código de error"
+      ]
+    },
+    "unexpected": {
+      "title": "El ordenador se apagó solo",
+      "text": "{period} el ordenador se apagó o se reinició {times} sin que nadie lo pidiera: se fue la luz, se colgó o hubo una pantalla azul.",
+      "evidence": "apagados inesperados: {n}",
+      "causes": "Por qué, según los registros de Windows: {list}.",
+      "why": {
+        "power_loss": "La corriente se cortó de golpe — Windows no tuvo tiempo de anotar nada. Normalmente la culpa es del enchufe, el alargador o la fuente de alimentación del ordenador. Con menos frecuencia es un sobrecalentamiento fuerte: entonces una protección corta la corriente por sí sola.",
+        "power_button": "El ordenador se colgó tanto que no respondía, y lo apagaron manteniendo pulsado el botón de encendido. Causas habituales de los cuelgues: sobrecalentamiento, el controlador de la tarjeta gráfica o una memoria defectuosa.",
+        "sleep": "El fallo ocurrió mientras el ordenador entraba en suspensión, despertaba o salía de la hibernación. Normalmente la culpa es de un controlador o de un ajuste de suspensión, no de una pieza rota.",
+        "bluescreen": "Antes del apagado hubo una pantalla azul: Windows se detuvo por un error grave. Vea el hallazgo sobre las pantallas azules.",
+        "hardware": "Al volver a encenderse, Windows encontró errores de hardware (procesador o memoria). Así que lo más probable es que el apagado se debiera a una avería."
+      },
+      "cause_steps": {
+        "power_loss_desktop": "Si se apaga con carga (un juego, un vídeo) y el enchufe está bien, probablemente la fuente de alimentación es demasiado débil o está gastada: lleve el ordenador a un técnico",
+        "power_button": [
+          "Recuerde qué estaba abierto cuando se colgó el ordenador (un juego, el navegador, un programa)",
+          "Actualice el controlador de la tarjeta gráfica desde la web de su fabricante",
+          "Si se cuelga a menudo, lleve el ordenador a un técnico: hay que revisar la memoria y la refrigeración"
+        ],
+        "sleep": [
+          "Actualice Windows y los controladores con Windows Update",
+          "Si sigue pasando, apague el ordenador con Inicio → Apagar en lugar de dejarlo en suspensión",
+          "Si no ayuda, un técnico puede actualizar la BIOS de la placa base"
+        ],
+        "hardware": [
+          "Lleve el ordenador a un técnico: hay que revisar la memoria y el procesador"
+        ]
+      }
+    },
+    "whea": {
+      "title": "El hardware informa de errores",
+      "text": "El procesador, la memoria o sus conexiones informaron de errores de hardware ",
+      "fatal": "— incluidos algunos que no se pudieron corregir.",
+      "corrected": "— por ahora corregidos.",
+      "steps": [
+        "Lleve el ordenador a un técnico: hay que revisar la memoria y el procesador"
+      ],
+      "evidence": "no corregibles: {fatal}, corregidos: {corrected}"
+    },
+    "gpu_tdr": {
+      "title": "La tarjeta gráfica dejó de responder",
+      "text": "{period} Windows reinició el controlador de vídeo {times}: la pantalla parpadeó o se oscureció un par de segundos.",
+      "steps": [
+        "Actualice el controlador de vídeo desde la web del fabricante del {maker}"
+      ],
+      "maker_laptop": "portátil",
+      "maker_other": "tarjeta gráfica",
+      "evidence": "fallos de la tarjeta gráfica: {n}"
+    },
+    "disk_events": {
+      "title": "Hubo errores del disco",
+      "text": "El disco no pudo leer o escribir datos",
+      "serious": ", y Windows encontró daños en los archivos.",
+      "plain": ".",
+      "steps": [
+        "Si los errores siguen, lleve el ordenador a un técnico"
+      ]
+    },
+    "app_crash": {
+      "title": "{app} falla a menudo",
+      "text": "{period} se cerró con un error o se colgó {times}.",
+      "steps": [
+        "Actualice este programa",
+        "Si no ayuda, vuelva a instalarlo"
+      ]
+    },
+    "battery_worn": {
+      "title": "La batería está muy desgastada",
+      "text": "La batería guarda solo el {health} % de la carga de una nueva. Por eso el portátil dura bastante menos sin enchufe. Es el desgaste normal con el tiempo, no una avería.",
+      "steps": [
+        "Si la aplicación del fabricante del portátil tiene un modo de carga suave (hasta el 80 %), actívelo: la batería se desgastará más despacio",
+        "Si la carga no dura lo suficiente, cambie la batería en un servicio técnico"
+      ],
+      "evidence": "capacidad actual {full} mWh de {design} mWh cuando era nueva, ciclos: {cycles}"
+    }
+  },
+  "setup": {
+    "title": "Instalación de Pulsr",
+    "head": "Instalar Pulsr",
+    "body": "Pulsr vigila la salud del ordenador y explica con palabras sencillas qué va mal. No cambia nada en el sistema y no envía datos a ningún sitio.\n\nSe instala solo para usted, sin permisos de administrador.",
+    "update": "Pulsr ya está instalado — se actualizará a esta versión.",
+    "desktop": "Acceso directo en el escritorio",
+    "autostart": "Vigilar en segundo plano al entrar en Windows (recomendado)",
+    "autostart_hint": "Pulsr se iniciará solo al entrar en Windows y esperará en silencio en el icono junto al reloj, anotando el estado del ordenador una vez por minuto. Así el historial está completo y puede avisarle de un problema.",
+    "install": "Instalar",
+    "copy": "Copiando archivos…",
+    "shortcuts": "Creando accesos directos…",
+    "register": "Añadiendo a la lista de aplicaciones…",
+    "autostart_step": "Activando la vigilancia en segundo plano…",
+    "done_head": "¡Listo!",
+    "done_body": "Pulsr está instalado. Está en el menú Inicio{desktop}.",
+    "done_desktop": " y en el escritorio",
+    "open": "Abrir Pulsr",
+    "failed": "No se pudo instalar: {e}\nCierre Pulsr si está abierto e inténtelo de nuevo.",
+    "u_title": "Desinstalar Pulsr",
+    "u_head": "¿Desinstalar Pulsr?",
+    "u_body": "Se eliminarán el programa, sus accesos directos y la vigilancia en segundo plano.",
+    "u_data": "Borrar también el historial de vigilancia",
+    "u_button": "Desinstalar",
+    "u_done": "Pulsr se ha desinstalado. Puede cerrar esta ventana."
+  },
+  "event_subjects": {
+    "unexpected": "el ordenador se apagó de forma incorrecta",
+    "tdr": "la tarjeta gráfica dejó de responder, el controlador se reinició",
+    "bsod": "pantalla azul",
+    "bsod_code": "pantalla azul, código de error {code}",
+    "whea_fatal": "error no corregible: {part}",
+    "whea_corrected": "error corregido: {part}",
+    "app_error": "{app} — se cerró con un error",
+    "app_hang": "{app} — se colgó y se cerró",
+    "disk_suffix": " (disco {n})",
+    "parts": {
+      "оборудование": "hardware",
+      "процессор": "procesador",
+      "процессор (AMD)": "procesador (AMD)",
+      "память": "memoria",
+      "шина PCI Express": "bus PCI Express"
+    },
+    "disk": {
+      "сбойный участок на диске": "zona dañada en el disco",
+      "ошибка контроллера диска": "error del controlador del disco",
+      "ошибка чтения или записи данных на диск": "error al leer o escribir datos en el disco",
+      "диск ответил не сразу, операцию пришлось повторить": "el disco no respondió enseguida, hubo que repetir la operación",
+      "контроллер диска сброшен из-за зависания": "el controlador del disco se reinició porque se colgó",
+      "повреждена файловая система": "el sistema de archivos está dañado",
+      "том нужно проверить на ошибки (chkdsk)": "hay que revisar el volumen en busca de errores (chkdsk)"
+    },
+    "shutdown_bluescreen": "se apagó por una pantalla azul",
+    "shutdown_hardware": "se apagó; al volver a encenderse se encontraron errores de hardware",
+    "shutdown_power_button": "se colgó y lo apagaron con el botón de encendido",
+    "shutdown_sleep": "falló al entrar en suspensión o al despertar",
+    "shutdown_power_loss": "la corriente se cortó de repente"
+  }
+}

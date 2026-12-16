@@ -6,14 +6,14 @@ from datetime import UTC, datetime
 
 import pytest
 
-from pcdoctor import metrics as m
-from pcdoctor.events import BSOD, UNEXPECTED, EventGroup, EventsReport
-from pcdoctor.findings import RED, YELLOW, Context, evaluate
-from pcdoctor.history import History
-from pcdoctor.rules_config import load_rules
-from pcdoctor.runner import Runner
-from pcdoctor.sampler import Tick
-from pcdoctor.sources.base import DiskHealth
+from pulsr import metrics as m
+from pulsr.events import BSOD, UNEXPECTED, EventGroup, EventsReport
+from pulsr.findings import RED, YELLOW, Context, evaluate
+from pulsr.history import History
+from pulsr.rules_config import load_rules
+from pulsr.runner import Runner
+from pulsr.sampler import Tick
+from pulsr.sources.base import DiskHealth
 
 NOW = 1_800_000_000
 
@@ -202,7 +202,7 @@ def test_events(history, rules):
 
 
 def test_unexpected_shutdown_explains_why(history, rules):
-    from pcdoctor.events import SHUTDOWN_SUBJECTS
+    from pulsr.events import SHUTDOWN_SUBJECTS
 
     report = EventsReport(
         7,
@@ -290,8 +290,8 @@ def test_runner_reports_new_and_resolved_findings(history, rules):
 
 
 def test_battery_worn_only_below_threshold():
-    from pcdoctor.findings import Context, evaluate
-    from pcdoctor.rules_config import load_rules
+    from pulsr.findings import Context, evaluate
+    from pulsr.rules_config import load_rules
 
     rules = load_rules()
 

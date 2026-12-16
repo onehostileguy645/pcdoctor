@@ -1,10 +1,10 @@
-"""Сборка pcdoctor для другого ПК.
+"""Сборка Pulsr для другого ПК.
 
-    .venv\\Scripts\\python.exe tools\\build.py exe        # dist\\pcdoctor.exe (PyInstaller)
-    .venv\\Scripts\\python.exe tools\\build.py portable   # dist\\pcdoctor.zip
+    .venv\\Scripts\\python.exe tools\\build.py exe        # dist\\Pulsr.exe (PyInstaller)
+    .venv\\Scripts\\python.exe tools\\build.py portable   # dist\\pulsr.zip
 
 portable: копия установленного Python (python.exe подписан Python Software Foundation,
-поэтому Smart App Control его пропускает) + pcdoctor + зависимости. Ничего не скачивается:
+поэтому Smart App Control его пропускает) + Pulsr + зависимости. Ничего не скачивается:
 всё берётся из этого .venv и из установленного Python.
 """
 
@@ -21,7 +21,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "dist"
 BUILD = ROOT / "build"
-SRC = ROOT / "src" / "pcdoctor"
+SRC = ROOT / "src" / "pulsr"
 
 # Части стандартной библиотеки, которые программе не нужны.
 SKIP_LIB = {"site-packages", "test", "idlelib", "turtledemo", "ensurepip",
@@ -45,31 +45,29 @@ def _ignore_cache(_dir, names):
 def build_exe() -> Path:
     entry = BUILD / "entry.py"
     entry.parent.mkdir(parents=True, exist_ok=True)
-    entry.write_text(
-        "import sys\nfrom pcdoctor.cli import main\nsys.exit(main())\n", encoding="utf-8"
-    )
+    entry.write_text("import sys\nfrom pulsr.cli import main\nsys.exit(main())\n", encoding="utf-8")
     cmd = [
         sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean", "--onefile",
-        "--windowed", "--name", "pcdoctor",
-        "--icon", str(SRC / "assets" / "pcdoctor.ico"),
+        "--windowed", "--name", "Pulsr",
+        "--icon", str(SRC / "assets" / "pulsr.ico"),
         "--distpath", str(DIST), "--workpath", str(BUILD / "pyinstaller"),
         "--specpath", str(BUILD),
-        "--collect-data", "pcdoctor",
+        "--collect-data", "pulsr",
         "--collect-submodules", "uvicorn",
         "--hidden-import", "pynvml",
         str(entry),
     ]  # fmt: skip
     subprocess.run(cmd, check=True, cwd=ROOT)
-    return DIST / "pcdoctor.exe"
+    return DIST / "Pulsr.exe"
 
 
 # ---------- setup exe ----------
 
-SETUP_EXE = "pcdoctor-setup.exe"
+SETUP_EXE = "pulsr-setup.exe"
 
 
 def build_setup_exe() -> Path:
-    """Маленький pcdoctor-setup.exe (≈20 КБ): качает свежий архив с сайта и открывает установку.
+    """Маленький pulsr-setup.exe (≈20 КБ): качает свежий архив с сайта и открывает установку.
     Компилятор C# есть в каждой Windows 10/11 (.NET Framework 4.8), ставить ничего не нужно."""
     windir = Path(os.environ.get("SystemRoot", r"C:\Windows"))
     fw = windir / "Microsoft.NET" / "Framework64" / "v4.0.30319"
@@ -78,7 +76,7 @@ def build_setup_exe() -> Path:
     out = DIST / SETUP_EXE
     cmd = [
         str(fw / "csc.exe"), "/nologo", "/optimize+", "/target:winexe", "/platform:anycpu",
-        f"/out:{out}", f"/win32icon:{SRC / 'assets' / 'pcdoctor.ico'}",
+        f"/out:{out}", f"/win32icon:{SRC / 'assets' / 'pulsr.ico'}",
         f"/win32manifest:{here / 'app.manifest'}",
         "/r:System.dll", "/r:System.Drawing.dll", "/r:System.Windows.Forms.dll",
         f"/r:{fw / 'System.IO.Compression.dll'}",
@@ -102,8 +100,8 @@ def _marker_ok(requirement: str) -> tuple[str, bool]:
     return req.name, ok
 
 
-def runtime_distributions(root: str = "pcdoctor") -> list[md.Distribution]:
-    """pcdoctor и все его зависимости без dev-пакетов."""
+def runtime_distributions(root: str = "pulsr") -> list[md.Distribution]:
+    """Pulsr и все его зависимости без dev-пакетов."""
     seen: dict[str, md.Distribution] = {}
     todo = [root]
     while todo:
@@ -135,21 +133,21 @@ def _copy_distribution(dist: md.Distribution, app: Path) -> None:
 
 
 # Запускалки (UTF-8 + chcp 65001, иначе кириллица превратится в кракозябры).
-SETUP_NAME = "Встановити pcdoctor (Установить, Install).cmd"
+SETUP_NAME = "Встановити Pulsr (Установить, Install).cmd"
 APP_NAME = "Открыть без установки.cmd"
-ZIP_NAME = "pcdoctor.zip"
+ZIP_NAME = "pulsr.zip"
 
 MANUAL = r"""
 :manual
 chcp 65001 >nul
 echo.
-echo   UA  Спочатку розпакуйте архів pcdoctor.zip: клацніть по ньому правою кнопкою
+echo   UA  Спочатку розпакуйте архів pulsr.zip: клацніть по ньому правою кнопкою
 echo       миші, виберіть «Видобути все...», потім відкрийте папку й запустіть цей файл.
 echo.
-echo   RU  Сначала распакуйте архив pcdoctor.zip: щёлкните по нему правой кнопкой
+echo   RU  Сначала распакуйте архив pulsr.zip: щёлкните по нему правой кнопкой
 echo       мыши, выберите «Извлечь все...», потом откройте папку и запустите этот файл.
 echo.
-echo   EN  First extract pcdoctor.zip: right-click it, choose «Extract All...»,
+echo   EN  First extract pulsr.zip: right-click it, choose «Extract All...»,
 echo       then open the folder and run this file again.
 echo.
 pause
@@ -162,24 +160,24 @@ exit /b 1
 LAUNCH_SETUP = (
     r"""@echo off
 setlocal
-set "PY=%~dp0pcdoctor\python\pythonw.exe"
+set "PY=%~dp0Pulsr\python\pythonw.exe"
 if exist "%PY%" goto run
 set "ZIP="
 set "U=%USERPROFILE%"
 for %%D in ("%U%\Downloads" "%U%\Downloads\Telegram Desktop" "%U%\Desktop" ^
  "%U%\OneDrive\Desktop" "%U%\Documents") do (
-  for /f "delims=" %%F in ('dir /b /o:d "%%~D\pcdoctor*.zip" 2^>nul') do set "ZIP=%%~D\%%F"
+  for /f "delims=" %%F in ('dir /b /o:d "%%~D\pulsr*.zip" 2^>nul') do set "ZIP=%%~D\%%F"
 )
 if not defined ZIP goto manual
-set "DEST=%TEMP%\pcdoctor-setup"
+set "DEST=%TEMP%\pulsr-setup"
 if exist "%DEST%" rmdir /s /q "%DEST%"
 mkdir "%DEST%"
 "%SystemRoot%\System32\tar.exe" -xf "%ZIP%" -C "%DEST%"
 if errorlevel 1 goto manual
-set "PY=%DEST%\pcdoctor\python\pythonw.exe"
+set "PY=%DEST%\Pulsr\python\pythonw.exe"
 if not exist "%PY%" goto manual
 :run
-start "" "%PY%" -m pcdoctor setup
+start "" "%PY%" -m pulsr setup
 exit /b 0
 """
     + MANUAL
@@ -188,23 +186,36 @@ exit /b 0
 LAUNCH_APP = (
     r"""@echo off
 if not exist "%~dp0python\pythonw.exe" goto manual
-start "" "%~dp0python\pythonw.exe" -m pcdoctor app
+start "" "%~dp0python\pythonw.exe" -m pulsr app
 exit /b 0
 """
     + MANUAL
 ).replace("\n", "\r\n")
 
 LAUNCH_CLI = r"""@echo off
-rem pcdoctor command line: pcdoctor.cmd report --copy, pcdoctor.cmd autostart on, ...
-"%~dp0python\python.exe" -m pcdoctor %*
+rem Pulsr command line: pulsr.cmd report --copy, pulsr.cmd autostart on, ...
+"%~dp0python\python.exe" -m pulsr %*
 """
 
 
-def build_portable() -> Path:
+# Мост для копий, которые ещё зовутся pcdoctor (до 3.0): их обновлялка ждёт в архиве папку
+# pcdoctor\ с app\pcdoctor и запускает «-m pcdoctor update-apply». Внутри тот же Pulsr плюс
+# крошечный пакет pcdoctor, который просто передаёт команду Pulsr.
+LEGACY_ZIP = "pcdoctor.zip"
+SHIM_MAIN = '''"""Старое имя программы (до 3.0). Передаёт команду Pulsr."""
+import sys
+
+from pulsr.cli import main
+
+sys.exit(main())
+'''
+
+
+def build_portable(bridge: bool = False) -> Path:
     base = Path(sys.base_prefix)
-    top = DIST / "pcdoctor-portable"  # корень архива: запускалка установки + папка pcdoctor
+    top = DIST / ("pcdoctor-bridge" if bridge else "pulsr-portable")  # корень архива
     shutil.rmtree(top, ignore_errors=True)
-    out = top / "pcdoctor"
+    out = top / ("pcdoctor" if bridge else "Pulsr")
     py = out / "python"
     app = out / "app"
     py.mkdir(parents=True)
@@ -232,19 +243,23 @@ def build_portable() -> Path:
     pth = py / f"python{sys.version_info.major}{sys.version_info.minor}._pth"
     pth.write_text("Lib\nDLLs\n..\\app\n", encoding="utf-8")
 
-    shutil.copytree(SRC, app / "pcdoctor", ignore=_ignore_cache)
+    shutil.copytree(SRC, app / "pulsr", ignore=_ignore_cache)
+    if bridge:
+        shim = app / "pcdoctor"
+        shim.mkdir()
+        (shim / "__init__.py").write_text('"""Старое имя Pulsr."""\n', encoding="utf-8")
+        (shim / "__main__.py").write_text(SHIM_MAIN, encoding="utf-8")
     for dist in runtime_distributions():
         _copy_distribution(dist, app)
 
     (top / SETUP_NAME).write_bytes(LAUNCH_SETUP.encode("utf-8"))
     (out / APP_NAME).write_bytes(LAUNCH_APP.encode("utf-8"))
-    (out / "pcdoctor.cmd").write_text(LAUNCH_CLI, encoding="ascii")
+    (out / "pulsr.cmd").write_text(LAUNCH_CLI, encoding="ascii")
     for readme in ("README.md", "README.ru.md"):
         shutil.copy2(ROOT / readme, out / readme)
 
-    for old in ("pcdoctor-portable.zip", ZIP_NAME):
-        (DIST / old).unlink(missing_ok=True)
-    archive = DIST / ZIP_NAME
+    archive = DIST / (LEGACY_ZIP if bridge else ZIP_NAME)
+    archive.unlink(missing_ok=True)
     with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         for path in sorted(top.rglob("*")):
             if path.is_file():
@@ -253,33 +268,34 @@ def build_portable() -> Path:
 
 
 def build_site() -> Path:
-    """Папка site/ для Vercel: страница, свежий pcdoctor.zip и version.json для проверки
+    """Папка site/ для Vercel: страница, свежий pulsr.zip и version.json для проверки
     обновлений. Выложить: из папки site выполнить `vercel --prod` (или перетащить папку в
     vercel.com → Add New → Project)."""
     import json
 
-    from pcdoctor import __version__
+    from pulsr import __version__
 
     site = ROOT / "site"
-    zip_path = build_portable()
-    shutil.copy2(zip_path, site / ZIP_NAME)
-    from pcdoctor.i18n import LANGS
-    from pcdoctor.whatsnew import items
+    shutil.copy2(build_portable(), site / ZIP_NAME)
+    shutil.copy2(build_portable(bridge=True), site / LEGACY_ZIP)
+    from pulsr.i18n import LANGS
+    from pulsr.whatsnew import items
 
     notes = {lang: " ".join(items(__version__, lang)) for lang in LANGS}
     import hashlib
 
-    data = (site / ZIP_NAME).read_bytes()
-    doc = {
-        "version": __version__,
-        "page": "./",
-        "notes": notes,
-        "zip": ZIP_NAME,
-        "sha256": hashlib.sha256(data).hexdigest(),
-        "size": len(data),
-    }
-    text = json.dumps(doc, ensure_ascii=False, indent=2)
-    (site / "version.json").write_text(text, encoding="utf-8")
+    for manifest, archive in (("pulsr.json", ZIP_NAME), ("version.json", LEGACY_ZIP)):
+        data = (site / archive).read_bytes()
+        doc = {
+            "version": __version__,
+            "page": "./",
+            "notes": notes,
+            "zip": archive,
+            "sha256": hashlib.sha256(data).hexdigest(),
+            "size": len(data),
+        }
+        text = json.dumps(doc, ensure_ascii=False, indent=2)
+        (site / manifest).write_text(text, encoding="utf-8")
     shutil.copy2(build_setup_exe(), site / SETUP_EXE)
     return site / ZIP_NAME
 

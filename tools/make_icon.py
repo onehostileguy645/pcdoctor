@@ -1,4 +1,4 @@
-"""Рисует значки приложения в src/pcdoctor/assets без сторонних библиотек.
+"""Рисует значки приложения в src/pulsr/assets без сторонних библиотек.
 
 Синий скруглённый квадрат с белой линией пульса. Размеры 16–256 пикселей:
 маленькие — в формате BMP (их понимают и Windows, и Tk), 256 — PNG.
@@ -15,8 +15,8 @@ import struct
 import zlib
 from pathlib import Path
 
-ASSETS = Path(__file__).resolve().parents[1] / "src" / "pcdoctor" / "assets"
-OUT = ASSETS / "pcdoctor.ico"
+ASSETS = Path(__file__).resolve().parents[1] / "src" / "pulsr" / "assets"
+OUT = ASSETS / "pulsr.ico"
 SIZES = (16, 20, 24, 32, 40, 48, 64, 256)
 TRAY_SIZES = (16, 20, 24, 32, 40, 48, 64)
 DOTS = {"tray-yellow.ico": (0xFB, 0xB3, 0x15), "tray-red.ico": (0xDC, 0x3C, 0x3D)}

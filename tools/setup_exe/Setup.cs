@@ -1,6 +1,6 @@
-// pcdoctor-setup.exe — один маленький файл, который можно просто переслать.
-// Скачивает свежий pcdoctor.zip с сайта программы, сверяет SHA-256 из version.json,
-// распаковывает во %TEMP%\pcdoctor-setup и открывает обычное окно установки pcdoctor.
+// pulsr-setup.exe — один маленький файл, который можно просто переслать.
+// Скачивает свежий pulsr.zip с сайта программы, сверяет SHA-256 из pulsr.json,
+// распаковывает во %TEMP%\pulsr-setup и открывает обычное окно установки Pulsr.
 // Собирается встроенным в Windows компилятором C# (.NET Framework 4.8): tools\build.py setup-exe
 using System;
 using System.Diagnostics;
@@ -37,7 +37,7 @@ static class Setup
 
         var form = new Form
         {
-            Text = "pcdoctor",
+            Text = "Pulsr",
             FormBorderStyle = FormBorderStyle.FixedDialog,
             MaximizeBox = false,
             MinimizeBox = true,
@@ -50,8 +50,8 @@ static class Setup
         var label = new Label
         {
             Left = 20, Top = 20, Width = 420, Height = 44,
-            Text = T("Завантажую pcdoctor з сайту…", "Скачиваю pcdoctor с сайта…",
-                     "Downloading pcdoctor…"),
+            Text = T("Завантажую Pulsr з сайту…", "Скачиваю Pulsr с сайта…",
+                     "Downloading Pulsr…"),
         };
         var bar = new ProgressBar { Left = 20, Top = 72, Width = 420, Height = 22, Maximum = 1000 };
         form.Controls.Add(label);
@@ -71,7 +71,7 @@ static class Setup
                         label.Text = T("Відкриваю встановлення…", "Открываю установку…",
                                        "Opening the installer…");
                     });
-                    var psi = new ProcessStartInfo(py, "-m pcdoctor setup")
+                    var psi = new ProcessStartInfo(py, "-m pulsr setup")
                     {
                         UseShellExecute = false,
                         WorkingDirectory = Path.GetDirectoryName(Path.GetDirectoryName(py)),
@@ -94,7 +94,7 @@ static class Setup
                             "Можна також завантажити програму вручну: ",
                             "Можно также скачать программу вручную: ",
                             "You can also download it by hand: ") + Site,
-                            "pcdoctor", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                            "Pulsr", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     });
                 }
                 form.BeginInvoke((MethodInvoker)form.Close);
@@ -112,24 +112,24 @@ static class Setup
         string json;
         using (var wc = new WebClient())
         {
-            wc.Headers[HttpRequestHeader.UserAgent] = "pcdoctor-setup";
+            wc.Headers[HttpRequestHeader.UserAgent] = "pulsr-setup";
             wc.Headers[HttpRequestHeader.CacheControl] = "no-cache";
-            json = wc.DownloadString(Site + "version.json");
+            json = wc.DownloadString(Site + "pulsr.json");
         }
         string zipName = Field(json, "zip");
         string sha = Field(json, "sha256").ToLowerInvariant();
         long size = long.Parse(Regex.Match(json, "\"size\"\\s*:\\s*(\\d+)").Groups[1].Value);
         if (!Regex.IsMatch(zipName, "^[A-Za-z0-9._-]+\\.zip$") || !Regex.IsMatch(sha, "^[0-9a-f]{64}$")
             || size <= 0 || size > MaxZip)
-            throw new InvalidDataException("version.json");
+            throw new InvalidDataException("pulsr.json");
 
-        string dest = Path.Combine(Path.GetTempPath(), "pcdoctor-setup");
+        string dest = Path.Combine(Path.GetTempPath(), "pulsr-setup");
         if (Directory.Exists(dest)) Directory.Delete(dest, true);
         Directory.CreateDirectory(dest);
-        string zipPath = Path.Combine(Path.GetTempPath(), "pcdoctor-setup.zip");
+        string zipPath = Path.Combine(Path.GetTempPath(), "pulsr-setup.zip");
 
         var request = (HttpWebRequest)WebRequest.Create(Site + zipName);
-        request.UserAgent = "pcdoctor-setup";
+        request.UserAgent = "pulsr-setup";
         request.AllowAutoRedirect = false; // архив — только с этого сайта
         using (var resp = (HttpWebResponse)request.GetResponse())
         using (var input = resp.GetResponseStream())
@@ -154,8 +154,8 @@ static class Setup
                     form.BeginInvoke((MethodInvoker)delegate
                     {
                         bar.Value = Math.Min(permille, 1000);
-                        label.Text = T("Завантажую pcdoctor з сайту… ", "Скачиваю pcdoctor с сайта… ",
-                                       "Downloading pcdoctor… ") + mb + " / " + total + T(" МБ", " МБ", " MB");
+                        label.Text = T("Завантажую Pulsr з сайту… ", "Скачиваю Pulsr с сайта… ",
+                                       "Downloading Pulsr… ") + mb + " / " + total + T(" МБ", " МБ", " MB");
                     });
                 }
             }
@@ -185,7 +185,7 @@ static class Setup
             }
         }
         File.Delete(zipPath);
-        string py = Path.Combine(dest, "pcdoctor", "python", "pythonw.exe");
+        string py = Path.Combine(dest, "Pulsr", "python", "pythonw.exe");
         if (!File.Exists(py)) throw new InvalidDataException("pythonw.exe");
         return py;
     }

@@ -7,24 +7,24 @@ from datetime import UTC, datetime
 
 import pytest
 
-from pcdoctor import metrics as m
-from pcdoctor.ai import AiUnavailable, DisabledAi, get_client
-from pcdoctor.cli import report_command
-from pcdoctor.config import Config, load_config
-from pcdoctor.events import APP_CRASH, BSOD, DumpInfo, EventGroup, EventsReport
-from pcdoctor.findings import RED, YELLOW, Finding
-from pcdoctor.history import History
-from pcdoctor.machine_info import DiskModel, MachineInfo, parse_machine
-from pcdoctor.report import (
+from pulsr import metrics as m
+from pulsr.ai import AiUnavailable, DisabledAi, get_client
+from pulsr.cli import report_command
+from pulsr.config import Config, load_config
+from pulsr.events import APP_CRASH, BSOD, DumpInfo, EventGroup, EventsReport
+from pulsr.findings import RED, YELLOW, Finding
+from pulsr.history import History
+from pulsr.machine_info import DiskModel, MachineInfo, parse_machine
+from pulsr.report import (
     AI_INSTRUCTION,
     ReportData,
     past_findings,
     render,
     summarize,
 )
-from pcdoctor.sanitize import PrivateValues, scrub
-from pcdoctor.snapshot import GpuInfo, Snapshot
-from pcdoctor.sources.base import DiskSpace, MemoryReading
+from pulsr.sanitize import PrivateValues, scrub
+from pulsr.snapshot import GpuInfo, Snapshot
+from pulsr.sources.base import DiskSpace, MemoryReading
 
 NOW = 1_800_000_000
 
@@ -340,7 +340,7 @@ def test_ai_flag_in_config(tmp_path):
 
 
 def test_every_language_has_ai_answer_line():
-    from pcdoctor.i18n import LANGS
-    from pcdoctor.report import LANGUAGE_LINE
+    from pulsr.i18n import LANGS
+    from pulsr.report import LANGUAGE_LINE
 
     assert set(LANGUAGE_LINE) == set(LANGS)

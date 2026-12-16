@@ -1,7 +1,7 @@
 import pytest
 
-from pcdoctor import __version__
-from pcdoctor.cli import main
+from pulsr import __version__
+from pulsr.cli import main
 
 
 def test_version(capsys):

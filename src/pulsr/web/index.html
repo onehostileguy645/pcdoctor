@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pulsr</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <main>
+    <section id="status" class="status status--empty" aria-live="polite">
+      <div class="status__icon" aria-hidden="true"></div>
+      <div>
+        <h1 class="status__title"></h1>
+        <p class="status__text"></p>
+        <p class="status__checked"></p>
+      </div>
+    </section>
+
+    <section>
+      <h2 data-t="sections.findings"></h2>
+      <div id="findings"></div>
+    </section>
+
+    <section class="report">
+      <h2 data-t="sections.report"></h2>
+      <p data-t="report.hint"></p>
+      <button id="copy" type="button" class="button" data-t="report.button"></button>
+      <p id="copy-result" class="report__result" aria-live="polite"></p>
+      <textarea id="copy-text" class="report__text" readonly hidden></textarea>
+    </section>
+
+    <section>
+      <h2 data-t="sections.now"></h2>
+      <div id="cards" class="cards"></div>
+    </section>
+
+    <section class="viz-root">
+      <div class="section-head">
+        <h2 data-t="sections.charts"></h2>
+        <div class="periods" role="group">
+          <button type="button" data-period="24h" aria-pressed="true"></button>
+          <button type="button" data-period="7d" aria-pressed="false"></button>
+        </div>
+      </div>
+      <p class="muted" data-t="charts.legend"></p>
+      <div id="charts" class="charts"></div>
+    </section>
+
+    <section>
+      <h2 data-t="sections.events"></h2>
+      <p class="muted" data-t="events.hint"></p>
+      <div id="events"></div>
+    </section>
+
+    <footer class="muted" data-t="footer"></footer>
+  </main>
+  <div id="tooltip" class="tooltip" hidden></div>
+</body>
+</html>

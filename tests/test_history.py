@@ -6,7 +6,7 @@ import sqlite3
 
 import pytest
 
-from pcdoctor.history import MIGRATIONS, History, HistoryError, migrate
+from pulsr.history import MIGRATIONS, History, HistoryError, migrate
 
 DAY = 86400
 NOW = 1_800_000_000  # фиксированные «часы» для тестов, ровно на границе часа

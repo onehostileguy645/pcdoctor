@@ -11,12 +11,12 @@ from importlib import resources
 
 import pytest
 
-from pcdoctor import i18n
-from pcdoctor import metrics as m
-from pcdoctor.events import APP_CRASH, BSOD, DISK, UNEXPECTED, EventGroup, EventsReport
-from pcdoctor.findings import Context, evaluate, title_for
-from pcdoctor.history import History
-from pcdoctor.rules_config import load_rules
+from pulsr import i18n
+from pulsr import metrics as m
+from pulsr.events import APP_CRASH, BSOD, DISK, UNEXPECTED, EventGroup, EventsReport
+from pulsr.findings import Context, evaluate, title_for
+from pulsr.history import History
+from pulsr.rules_config import load_rules
 
 NOW = 1_800_000_000
 CYRILLIC = re.compile(r"[а-яА-ЯёЁіїєґІЇЄҐ]")
@@ -39,7 +39,7 @@ def _flat(node, path=""):
 
 
 def _raw(lang: str) -> dict:
-    path = resources.files("pcdoctor") / "web" / "i18n" / f"{lang}.json"
+    path = resources.files("pulsr") / "web" / "i18n" / f"{lang}.json"
     return json.loads(path.read_text(encoding="utf-8"))
 
 
@@ -82,13 +82,13 @@ def test_no_cyrillic_except_event_keys(lang):
     ],
 )  # fmt: skip
 def test_plurals(lang, n, text):
-    from pcdoctor.gui.texts import Texts
+    from pulsr.gui.texts import Texts
 
     assert Texts(lang).plural("times", n).replace("\ufeff", "") == text  # метка Tk для хинди
 
 
 def test_decimal_separator_follows_language():
-    from pcdoctor.gui.texts import Texts, num
+    from pulsr.gui.texts import Texts, num
 
     Texts("en")
     assert num(12.5, 1) == "12.5"
@@ -177,8 +177,8 @@ def test_window_recounts_findings_in_chosen_language(tmp_path, busy):
     """Наблюдение записало находки по-русски, окно на украинском — пересчитывает само."""
     from dataclasses import asdict
 
-    from pcdoctor import dashboard
-    from pcdoctor.sources.base import DiskHealth
+    from pulsr import dashboard
+    from pulsr.sources.base import DiskHealth
 
     rules = load_rules(tmp_path / "нет.toml")
     ctx = Context(tjmax=100, form="desktop", disk_health=[DiskHealth("SSD", "SSD", "Warning")])
@@ -197,9 +197,9 @@ def test_runner_refreshes_findings_on_wake(tmp_path, monkeypatch):
     """Смена языка: окно будит наблюдение, и оно переписывает находки без нового замера."""
     import threading
 
-    from pcdoctor import settings
-    from pcdoctor.runner import Runner
-    from pcdoctor.sampler import Tick
+    from pulsr import settings
+    from pulsr.runner import Runner
+    from pulsr.sampler import Tick
 
     monkeypatch.setattr(settings, "settings_path", lambda: tmp_path / "s.json")
 
@@ -235,7 +235,7 @@ def test_runner_refreshes_findings_on_wake(tmp_path, monkeypatch):
 
 
 def test_actions_map():
-    from pcdoctor.gui.window import actions_for
+    from pulsr.gui.window import actions_for
 
     assert actions_for("ram") == ("taskmgr",)
     assert actions_for("disk_free:C:") == ("storage",)
@@ -244,7 +244,7 @@ def test_actions_map():
 
 
 def test_language_choice_order(tmp_path, monkeypatch):
-    from pcdoctor import settings
+    from pulsr import settings
 
     monkeypatch.setattr(settings, "settings_path", lambda: tmp_path / "s.json")
     monkeypatch.setattr(i18n, "windows_language", lambda: "uk")

@@ -1,4 +1,4 @@
-"""Общее для тестов: всё, что программа пишет в %LOCALAPPDATA%\\pcdoctor (журнал, история,
+"""Общее для тестов: всё, что программа пишет в %LOCALAPPDATA%\\Pulsr (журнал, история,
 настройки, папка обновлений) и в %APPDATA% (ярлыки, «Автозагрузка»), — во временной папке,
 никогда не в настоящем профиле."""
 
@@ -9,7 +9,7 @@ import os
 
 import pytest
 
-from pcdoctor import settings
+from pulsr import settings
 
 
 @pytest.fixture(autouse=True, scope="session")

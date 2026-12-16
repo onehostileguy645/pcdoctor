@@ -11,8 +11,8 @@ from pathlib import Path
 
 import pytest
 
-from pcdoctor import events as ev_mod
-from pcdoctor.events import (
+from pulsr import events as ev_mod
+from pulsr.events import (
     APP_CRASH,
     BSOD,
     DISK,
@@ -31,9 +31,9 @@ from pcdoctor.events import (
     parse_raw,
     shutdown_cause,
 )
-from pcdoctor.events_text import render, times, to_json_dict
-from pcdoctor.powershell import PowerShellError
-from pcdoctor.sanitize import PC, USER_DIR, PrivateValues, clean
+from pulsr.events_text import render, times, to_json_dict
+from pulsr.powershell import PowerShellError
+from pulsr.sanitize import PC, USER_DIR, PrivateValues, clean
 
 SAMPLE = Path(__file__).parent / "data" / "events_sample.json"
 

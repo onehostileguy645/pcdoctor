@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import pytest
 
-from pcdoctor.snapshot import GPU_ASLEEP, GPU_POWER_UNKNOWN, SOURCE_ERROR, Sources, collect
-from pcdoctor.snapshot_table import NO_DATA, render
-from pcdoctor.sources.base import (
+from pulsr.snapshot import GPU_ASLEEP, GPU_POWER_UNKNOWN, SOURCE_ERROR, Sources, collect
+from pulsr.snapshot_table import NO_DATA, render
+from pulsr.sources.base import (
     DiskHealth,
     DiskSpace,
     GpuCounters,

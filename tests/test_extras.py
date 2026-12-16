@@ -7,9 +7,9 @@ import time
 
 import pytest
 
-from pcdoctor import settings, update
-from pcdoctor.gui.texts import Texts
-from pcdoctor.sources import network, space, startup
+from pulsr import settings, update
+from pulsr.gui.texts import Texts
+from pulsr.sources import network, space, startup
 
 
 def test_connectivity_classes():
@@ -63,9 +63,9 @@ def test_read_space_real():
 
 
 def test_update_parsing_is_strict():
-    base = "https://pcdoctor-x.vercel.app/version.json"
+    base = "https://pulsr-x.vercel.app/version.json"
     info = update.parse(json.dumps({"version": "9.1", "notes": {"uk": "нове"}}).encode(), base)
-    assert info and info.page == "https://pcdoctor-x.vercel.app/" and info.notes["uk"] == "нове"
+    assert info and info.page == "https://pulsr-x.vercel.app/" and info.notes["uk"] == "нове"
     other = json.dumps({"version": "9.1", "page": "https://evil.example/x"}).encode()
     assert update.parse(other, base) is None  # загрузка только с того же сайта
     assert update.parse(b"{not json", base) is None
@@ -89,8 +89,8 @@ class FakeTray:
 
 
 def test_weekly_summary_once_a_week(tmp_settings, tmp_path):
-    from pcdoctor.gui.window import WEEK, weekly_summary
-    from pcdoctor.history import History
+    from pulsr.gui.window import WEEK, weekly_summary
+    from pulsr.history import History
 
     h = History(tmp_path / "h.db")
     tray, t, now = FakeTray(), Texts("uk"), time.time()
@@ -151,14 +151,12 @@ def _zip_bytes(names: dict) -> bytes:
 def test_update_download_checks_hash_and_size(tmp_path, monkeypatch):
     import hashlib
 
-    base = "https://pcdoctor-x.vercel.app/version.json"
-    data = _zip_bytes(
-        {"pcdoctor/python/pythonw.exe": b"MZ", "pcdoctor/app/pcdoctor/__init__.py": b""}
-    )
-    doc = {"version": "99.0", "zip": "pcdoctor.zip", "size": len(data),
+    base = "https://pulsr-x.vercel.app/version.json"
+    data = _zip_bytes({"Pulsr/python/pythonw.exe": b"MZ", "Pulsr/app/Pulsr/__init__.py": b""})
+    doc = {"version": "99.0", "zip": "pulsr.zip", "size": len(data),
            "sha256": hashlib.sha256(data).hexdigest()}  # fmt: skip
     info = update.parse(json.dumps(doc).encode(), base)
-    assert info.zip == "https://pcdoctor-x.vercel.app/pcdoctor.zip"
+    assert info.zip == "https://pulsr-x.vercel.app/pulsr.zip"
     served = {"body": data, "url": info.zip}
     monkeypatch.setattr(update.urllib.request, "urlopen",
                         lambda req, timeout: _Resp(served["body"], served["url"]))  # fmt: skip
@@ -168,10 +166,10 @@ def test_update_download_checks_hash_and_size(tmp_path, monkeypatch):
     with pytest.raises(ValueError):
         update.download(info, tmp_path / "u2")
     assert not list((tmp_path / "u2").glob("*.zip"))
-    served["body"], served["url"] = data, "https://evil.example/pcdoctor.zip"
+    served["body"], served["url"] = data, "https://evil.example/pulsr.zip"
     with pytest.raises(ValueError):
         update.download(info, tmp_path / "u3")
-    bad = dict(doc, zip="https://evil.example/pcdoctor.zip")
+    bad = dict(doc, zip="https://evil.example/pulsr.zip")
     assert update.parse(json.dumps(bad).encode(), base).zip == ""  # чужой архив не принимаем
 
 

@@ -1,10 +1,12 @@
-# pcdoctor
+# Pulsr
 
 **English** · [Русский](README.ru.md)
 
-![pcdoctor: problem found](docs/screenshots/app-problem.png)
+*Until version 3.0 the app was called pcdoctor. Installed copies move to the new name by themselves, keeping history and settings.*
 
-**pcdoctor** is a small Windows app that watches the health of a PC and explains it in plain
+![Pulsr: problem found](docs/screenshots/app-problem.png)
+
+**Pulsr** is a small Windows app that watches the health of a PC and explains it in plain
 words. It is built for people who do not know computers: one big status (all good / needs
 attention / problem), live readings, what was found and what to check first. It only
 **reads**: it never changes settings, cleans, deletes or "optimizes" anything.
@@ -35,11 +37,11 @@ Download page: **https://pcdoctor-delta.vercel.app**
   Windows Settings).
 - **What is slowing the PC down right now**: the five heaviest programs by CPU and memory,
   with friendly names (system parts of Windows are hidden), and a Task Manager button.
-- **Why the PC turned off by itself.** For every unexpected shutdown pcdoctor reads the
+- **Why the PC turned off by itself.** For every unexpected shutdown Pulsr reads the
   Windows record and says which it was: power was lost, it froze and was turned off with the
   power button, a sleep or wake failure, a blue screen, or hardware errors. The advice matches
   the cause.
-- **Lives next to the clock.** The window's X button hides pcdoctor to the notification area
+- **Lives next to the clock.** The window's X button hides Pulsr to the notification area
   (like Telegram). The icon gets a yellow or red dot when something needs attention, and a
   notification pops up if a problem appears while the window is hidden.
 - **History in the background.** Once a minute it records CPU load and temperature, memory,
@@ -70,7 +72,7 @@ Everything lives on the *Settings* tab, in three cards:
 | | Weekly summary | Once a week a short message next to the clock |
 | About | Version · author | *Check now* — look for an update right away |
 
-Settings are stored only on this computer, in `%LOCALAPPDATA%\pcdoctor\settings.json`.
+Settings are stored only on this computer, in `%LOCALAPPDATA%\Pulsr\settings.json`.
 
 ## Screenshots
 
@@ -83,33 +85,33 @@ The large picture at the top uses synthetic demo data (overheating, almost full 
 
 ## Install
 
-**The simple way:** download **`pcdoctor-setup.exe`** (about 60 KB) from the download page.
+**The simple way:** download **`pulsr-setup.exe`** (about 60 KB) from the download page.
 It downloads the program and opens the installer. If Windows shows «Windows protected your
 PC», click *More info* → *Run anyway* (the file is not code-signed).
 
 **From the zip:**
 
-1. Download **`pcdoctor.zip`**.
-2. Open it (double-click) and double-click **`Встановити pcdoctor (Установить, Install).cmd`**.
+1. Download **`Pulsr.zip`**.
+2. Open it (double-click) and double-click **`Встановити Pulsr (Установить, Install).cmd`**.
    The launcher finds the zip in *Downloads*, *Downloads\Telegram Desktop*, the Desktop or
    *Documents* and extracts it by itself; elsewhere it explains how to extract it.
 3. Choose the language, whether you want a desktop shortcut and background watching, and
-   press **Install**, then **Open pcdoctor**.
+   press **Install**, then **Open Pulsr**.
 
-pcdoctor is installed for the current user only, to `%LOCALAPPDATA%\Programs\pcdoctor`, **no
+Pulsr is installed for the current user only, to `%LOCALAPPDATA%\Programs\Pulsr`, **no
 admin rights**. It appears in the Start menu and in *Settings → Apps*. Installing a new
 version over an old one closes the running copy first. You install it once: new versions
 arrive by themselves.
 
 To try it without installing: extract the zip and double-click **`Открыть без установки.cmd`**
-in the `pcdoctor` folder.
+in the `Pulsr` folder.
 
 The zip carries its own copy of Python (signed by the Python Software Foundation) and Tk for
 the window, so nothing else is downloaded and Smart App Control does not block it.
 
 ## Uninstall
 
-*Settings → Apps → Installed apps → pcdoctor → Uninstall*. The window removes the app, its
+*Settings → Apps → Installed apps → Pulsr → Uninstall*. The window removes the app, its
 shortcuts and background watching. Your history is kept unless you tick the box to delete it
 too.
 
@@ -118,25 +120,25 @@ too.
 ```powershell
 py -3.12 -m venv .venv
 .venv\Scripts\python.exe -m pip install -e ".[dev]"
-.venv\Scripts\pythonw.exe -m pcdoctor
+.venv\Scripts\pythonw.exe -m Pulsr
 ```
 
 - Checks: `.venv\Scripts\python.exe -m pytest` and `.venv\Scripts\ruff.exe check .`
-- Build the zip: `.venv\Scripts\python.exe tools\build.py portable` (→ `dist\pcdoctor.zip`).
+- Build the zip: `.venv\Scripts\python.exe tools\build.py portable` (→ `dist\Pulsr.zip`).
 - Icon: `tools\make_icon.py`.
-- Translations: `src\pcdoctor\web\i18n\<code>.json`. Russian (`ru.json`) is the reference: every
+- Translations: `src\Pulsr\web\i18n\<code>.json`. Russian (`ru.json`) is the reference: every
   other file must have the same keys and the same `{placeholders}`, which the tests check. A
   new language also needs its code in `i18n.LANGS`, a name in `i18n.NAMES` and a line in
   `report.LANGUAGE_LINE`.
 
 **Releasing a new version** (site: https://pcdoctor-delta.vercel.app, Vercel project
-`pcdoctor`):
+`Pulsr`):
 
-1. Raise `__version__` in `src\pcdoctor\__init__.py`.
-2. Add the changes to `src\pcdoctor\whatsnew.py` (shown in a window after the update and on
+1. Raise `__version__` in `src\Pulsr\__init__.py`.
+2. Add the changes to `src\Pulsr\whatsnew.py` (shown in a window after the update and on
    the site).
-3. Run `.venv\Scripts\python.exe tools\build.py site` (fresh `pcdoctor.zip`, `pcdoctor-setup.exe`
-   and `version.json` with SHA-256 in `site\`).
+3. Run `.venv\Scripts\python.exe tools\build.py site` (fresh `Pulsr.zip`, `pulsr-setup.exe`
+   and `pulsr.json` with SHA-256 in `site\`).
 4. Run `vercel deploy --prod` from `site\`.
 
 Installed copies check every 15 minutes, and right away when the window is opened, so the
@@ -155,19 +157,19 @@ update usually arrives within about 20 minutes.
 | `autostart on` / `off` / `status` | Background watching at Windows sign-in (asks first) |
 | `panel` | The old browser panel at `http://127.0.0.1:8765` (version 1) |
 
-In the zip: `pcdoctor.cmd <command>`.
+In the zip: `Pulsr.cmd <command>`.
 
 **Background watching** (installer checkbox, the switch on the *Settings* tab, or
-`autostart on`) is turned on only after you confirm. It puts a `pcdoctor` shortcut in the
-current user's Startup folder, with no admin rights: at sign-in pcdoctor starts hidden next
+`autostart on`) is turned on only after you confirm. It puts a `Pulsr` shortcut in the
+current user's Startup folder, with no admin rights: at sign-in Pulsr starts hidden next
 to the clock. It is listed in Task Manager → Startup apps and can be switched off there too.
 Turning it off deletes the shortcut. Versions before 2.6 used a Task Scheduler task; it is
 moved to the shortcut automatically.
 
-For a reproducible demo use synthetic data: `pythonw -m pcdoctor app --db demo.db` (the
+For a reproducible demo use synthetic data: `pythonw -m Pulsr app --db demo.db` (the
 hidden `--db` flag reads a separate history file and does not start background watching).
 
-## What pcdoctor reads
+## What Pulsr reads
 
 | Source | What | Admin rights |
 |---|---|---|
@@ -176,10 +178,10 @@ hidden `--db` flag reads a separate history file and does not start background w
 | DXGI, `cfgmgr32` | List of GPUs and whether the GPU is asleep | no |
 | `GetSystemPowerStatus` | Whether there is a battery (laptop or desktop), charge, time left | no |
 | Battery driver (`IOCTL_BATTERY_QUERY_INFORMATION`, read only) | Battery capacity when new and now, charge cycles | no |
-| Network List Manager (COM, `GetConnectivity`) | Whether there is internet, as Windows reports it; pcdoctor sends nothing | no |
+| Network List Manager (COM, `GetConnectivity`) | Whether there is internet, as Windows reports it; Pulsr sends nothing | no |
 | Registry `...\CurrentVersion\Run`, Startup folders, `StartupApproved` (read) | Programs that start with Windows and whether they are turned off | no |
 | `os.scandir`, `SHQueryRecycleBinW` | Size of Downloads, temporary files and the Recycle Bin (sizes only, time-limited) | no |
-| `version.json` and `pcdoctor.zip` on https://pcdoctor-delta.vercel.app (HTTPS, every 15 min, can be turned off) | New version; self-update checked by size and SHA-256 | no |
+| `pulsr.json` and `Pulsr.zip` on https://pcdoctor-delta.vercel.app (HTTPS, every 15 min, can be turned off) | New version; self-update checked by size and SHA-256 | no |
 | `NtQuerySystemInformation` (process list) | Which programs use the most CPU and memory; program names from the file's own description | no |
 | NVIDIA NVML (driver) | NVIDIA temperature, load and limits, only while the GPU is awake | no |
 | LibreHardwareMonitor web server on `127.0.0.1:8085` | Exact CPU/GPU temperatures, **only if you run it yourself** | LHM needs it |
@@ -189,25 +191,25 @@ hidden `--db` flag reads a separate history file and does not start background w
 | Crash-dump folders | Number of dump files only, never their contents | no |
 | Registry (read) | CPU name, Windows light/dark theme | no |
 
-**What it writes:** `%LOCALAPPDATA%\pcdoctor\` (`history.db`, `logs\` 1 MB × 3, `run.lock`,
+**What it writes:** `%LOCALAPPDATA%\Pulsr\` (`history.db`, `logs\` 1 MB × 3, `run.lock`,
 `settings.json` with your settings, optionally your own `config.toml` and `rules.toml`). The
 installer additionally writes the program folder, two shortcuts and the *Apps* entry
-(`HKCU\...\Uninstall\pcdoctor`); the uninstaller removes them. The clipboard changes only when
+(`HKCU\...\Uninstall\Pulsr`); the uninstaller removes them. The clipboard changes only when
 you press the button. The Startup shortcut is created only after you confirm background
 watching.
 
-- Your own thresholds: `%LOCALAPPDATA%\pcdoctor\rules.toml`, on top of the built-in ones.
-- Other options: `%LOCALAPPDATA%\pcdoctor\config.toml` (`[general] language`, `[logging]`,
+- Your own thresholds: `%LOCALAPPDATA%\Pulsr\rules.toml`, on top of the built-in ones.
+- Other options: `%LOCALAPPDATA%\Pulsr\config.toml` (`[general] language`, `[logging]`,
   `[ai] enabled = false`).
-- Log: `%LOCALAPPDATA%\pcdoctor\logs\pcdoctor.log`.
+- Log: `%LOCALAPPDATA%\Pulsr\logs\Pulsr.log`.
 
-## What pcdoctor does NOT do
+## What Pulsr does NOT do
 
 - Does not fix, clean, delete, optimize, update drivers or change settings.
 - Does not send anything anywhere: no telemetry, no accounts. It goes online by itself only to
-  update: every 15 minutes it reads a small `version.json` from
+  update: every 15 minutes it reads a small `pulsr.json` from
   https://pcdoctor-delta.vercel.app. If a newer version is out, an installed copy downloads
-  `pcdoctor.zip` from the same site, checks its size and SHA-256 and offers to install it,
+  `Pulsr.zip` from the same site, checks its size and SHA-256 and offers to install it,
   keeping history and settings. *Settings → Update automatically* turns it off. The app window
   opens no network port.
 - Does not call an AI by itself. You copy the report and decide where to paste it.
@@ -237,11 +239,11 @@ start and once an hour, Windows event and disk checks run in a separate PowerShe
   all.
 - **The installers are not code-signed.** Windows may ask "Do you want to run this file?" or
   show «Windows protected your PC»; Microsoft Defender sometimes flags the small
-  `pcdoctor-setup.exe` by mistake. The zip with the `.cmd` launcher is the fallback. A signed
+  `pulsr-setup.exe` by mistake. The zip with the `.cmd` launcher is the fallback. A signed
   installer needs a code signing certificate.
 - **Background watching runs only from the installed copy.** In the "without installing"
-  mode history is collected only while pcdoctor is open or next to the clock.
-- **Windows 11 hides new tray icons** under the `^` arrow. To keep pcdoctor always visible,
+  mode history is collected only while Pulsr is open or next to the clock.
+- **Windows 11 hides new tray icons** under the `^` arrow. To keep Pulsr always visible,
   drag its icon onto the taskbar or turn it on in *Settings → Personalization → Taskbar →
   Other system tray icons*.
 - **CPU temperature needs LibreHardwareMonitor.** Without it there is only an approximate
@@ -253,7 +255,7 @@ start and once an hour, Windows event and disk checks run in a separate PowerShe
   Unknown CPUs (e.g. AMD FX) get no temperature verdict.
 - **Fake motherboard sensors.** Many desktop boards report a fixed value (often 27.8 °C). If
   it has not changed for a day, the app hides it instead of showing a wrong number.
-- **Disk wear, temperature and error counters need admin rights.** Without them pcdoctor
+- **Disk wear, temperature and error counters need admin rights.** Without them Pulsr
   only sees the disk's own "healthy / warning / unhealthy" status.
 - **AMD and Intel GPU temperatures** come only from LibreHardwareMonitor.
 - **GPU load is what Windows reports.** At low clock speeds a short burst of work can show
@@ -269,7 +271,7 @@ start and once an hour, Windows event and disk checks run in a separate PowerShe
   a native-speaker review. Windows event names are translated by templates; a rare unknown
   event keeps its Russian name.
 - **Hindi in Tk.** Tk on Windows draws long lines in pieces of about 200 bytes, which can cut
-  a Devanagari syllable in two. pcdoctor puts an invisible marker after each space in Hindi
+  a Devanagari syllable in two. Pulsr puts an invisible marker after each space in Hindi
   text so the pieces always break between words. It is used only on screen, never in the
   report or the clipboard.
 - **Battery health** is what the battery itself reports. Some laptops report no capacity:
@@ -282,8 +284,8 @@ start and once an hour, Windows event and disk checks run in a separate PowerShe
 
 ## Demo video script (about 90 seconds)
 
-1. **(0–10 s)** Desktop. "My PC is slow and hot. Let's ask pcdoctor." Double-click the
-   pcdoctor icon on the desktop. The app window opens in a second.
+1. **(0–10 s)** Desktop. "My PC is slow and hot. Let's ask Pulsr." Double-click the
+   Pulsr icon on the desktop. The app window opens in a second.
 2. **(10–25 s)** A big red banner "There is a problem". Point out that the status is shown
    three ways: icon, word and colour. Point at the live mini charts moving.
 3. **(25–45 s)** Scroll to the first finding, "The processor is hot although the computer is
@@ -293,6 +295,6 @@ start and once an hour, Windows event and disk checks run in a separate PowerShe
    a tooltip with time and value. Dashed lines are "attention", "problem" and "limit".
 5. **(60–75 s)** Press **Report for AI**. After about 10 s: "Copied ✓". Open any AI chat,
    Ctrl+V, show that the user name and PC name were replaced with placeholders.
-6. **(75–90 s)** "pcdoctor only reads. It changes nothing and sends nothing." Open *Settings*,
-   switch the language and the dark theme. Press X: pcdoctor hides next to the clock and keeps
-   watching. Show *Settings → Apps → pcdoctor*: removable like any app.
+6. **(75–90 s)** "Pulsr only reads. It changes nothing and sends nothing." Open *Settings*,
+   switch the language and the dark theme. Press X: Pulsr hides next to the clock and keeps
+   watching. Show *Settings → Apps → Pulsr*: removable like any app.

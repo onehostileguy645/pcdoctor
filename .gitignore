@@ -10,7 +10,8 @@ dist/
 backups/
 
 # сайт для Vercel: архив и version.json кладёт tools/build.py site
-site/pcdoctor.zip
-site/version.json
+site/*.zip
+site/*.json
+!site/vercel.json
 .vercel/
-site/pcdoctor-setup.exe
+site/*.exe

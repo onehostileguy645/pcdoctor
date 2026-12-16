@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import struct
 
-from pcdoctor.sources.gpu_power import d_state_from_power_data, vendor_from_instance_id
-from pcdoctor.sources.lhm import parse_lhm
-from pcdoctor.sources.pdh import gpu_load_by_luid, memory_by_luid, tenths_kelvin_to_celsius
-from pcdoctor.sources.storage import parse_disk_health
+from pulsr.sources.gpu_power import d_state_from_power_data, vendor_from_instance_id
+from pulsr.sources.lhm import parse_lhm
+from pulsr.sources.pdh import gpu_load_by_luid, memory_by_luid, tenths_kelvin_to_celsius
+from pulsr.sources.storage import parse_disk_health
 
 
 def test_power_data_to_d_state():

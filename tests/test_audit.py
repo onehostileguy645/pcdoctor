@@ -9,11 +9,11 @@ from pathlib import Path
 
 import pytest
 
-from pcdoctor import autostart
-from pcdoctor.cli import main
-from pcdoctor.sources.lhm import HttpLhm
+from pulsr import autostart
+from pulsr.cli import main
+from pulsr.sources.lhm import HttpLhm
 
-SRC = Path(__file__).parents[1] / "src" / "pcdoctor"
+SRC = Path(__file__).parents[1] / "src" / "pulsr"
 NS = {"t": "http://schemas.microsoft.com/windows/2004/02/mit/task"}
 
 
@@ -83,7 +83,7 @@ def test_autostart_no_console_answer_means_no(fake_tasks):
 
 
 def test_task_xml_is_safe_and_runs_forever():
-    xml = autostart.task_xml(r"C:\p & q\pythonw.exe", "-m pcdoctor run --hidden", "PC\\Иван")
+    xml = autostart.task_xml(r"C:\p & q\pythonw.exe", "-m pulsr run --hidden", "PC\\Иван")
     root = ET.fromstring(xml.encode("utf-16"))
     assert root.find(".//t:Principal/t:RunLevel", NS).text == "LeastPrivilege"
     assert root.find(".//t:LogonTrigger/t:UserId", NS).text == "PC\\Иван"
@@ -116,7 +116,7 @@ def test_lhm_ignores_system_proxy(monkeypatch):
     import urllib.request
     from http.server import BaseHTTPRequestHandler, HTTPServer
 
-    from pcdoctor.sources import lhm
+    from pulsr.sources import lhm
 
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
@@ -183,11 +183,11 @@ def test_unexpected_error_is_reported(monkeypatch, capsys, tmp_path):
     def boom(*a, **kw):
         raise RuntimeError("сломалось")
 
-    monkeypatch.setattr("pcdoctor.snapshot.collect", boom)
+    monkeypatch.setattr("pulsr.snapshot.collect", boom)
     assert main(["snapshot"]) == 1
     err = capsys.readouterr().err
     assert "сломалось" in err and "журнале" in err
-    assert "сломалось" in (tmp_path / "pcdoctor" / "logs" / "pcdoctor.log").read_text("utf-8")
+    assert "сломалось" in (tmp_path / "Pulsr" / "logs" / "pulsr.log").read_text("utf-8")
 
 
 def test_no_console_streams(monkeypatch, tmp_path):
@@ -203,7 +203,7 @@ def test_no_console_streams(monkeypatch, tmp_path):
 def test_fastapi_telemetry_is_off_even_with_env(monkeypatch, tmp_path):
     monkeypatch.setenv("FASTAPI_OTEL_AUTO_CONFIGURE", "true")
     monkeypatch.setenv("OTEL_EXPORTER_OTLP_ENDPOINT", "http://collector.example:4318")
-    from pcdoctor.panel import create_app
+    from pulsr.panel import create_app
 
     app = create_app(tmp_path / "h.db")
     cfg = app._telemetry
@@ -237,8 +237,8 @@ def test_launchers_explain_unextracted_zip():
 
 
 def test_tests_never_touch_the_real_profile():
-    """Тесты не пишут в настоящий %LOCALAPPDATA%\\pcdoctor (журнал, история, настройки)."""
-    from pcdoctor.config import app_dir
+    """Тесты не пишут в настоящий %LOCALAPPDATA%\\Pulsr (журнал, история, настройки)."""
+    from pulsr.config import app_dir
 
-    real = Path(os.path.expandvars(r"%USERPROFILE%\AppData\Local")) / "pcdoctor"
+    real = Path(os.path.expandvars(r"%USERPROFILE%\AppData\Local")) / "Pulsr"
     assert app_dir().resolve() != real.resolve()

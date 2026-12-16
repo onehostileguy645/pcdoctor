@@ -8,11 +8,11 @@ from dataclasses import asdict
 import pytest
 from fastapi.testclient import TestClient
 
-from pcdoctor import metrics as m
-from pcdoctor.findings import RED, YELLOW, Finding
-from pcdoctor.history import History
-from pcdoctor.panel import STALE_AFTER, create_app, free_port
-from pcdoctor.rules_config import load_rules
+from pulsr import metrics as m
+from pulsr.findings import RED, YELLOW, Finding
+from pulsr.history import History
+from pulsr.panel import STALE_AFTER, create_app, free_port
+from pulsr.rules_config import load_rules
 
 PORT = 8765
 BASE = f"http://127.0.0.1:{PORT}"
@@ -186,7 +186,7 @@ def test_security_headers_and_no_docs(db):
 
 
 def test_static_files_have_no_external_urls():
-    from pcdoctor.panel import WEB
+    from pulsr.panel import WEB
 
     for name in ("index.html", "app.js", "style.css"):
         text = (WEB / name).read_text(encoding="utf-8")
@@ -204,8 +204,8 @@ def test_free_port_skips_busy():
 
 
 def test_runner_writes_state_for_panel(tmp_path):
-    from pcdoctor.runner import Runner
-    from pcdoctor.sampler import Tick
+    from pulsr.runner import Runner
+    from pulsr.sampler import Tick
 
     class FakeSampler:
         def tick(self):

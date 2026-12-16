@@ -8,11 +8,11 @@ import tkinter as tk
 
 import pytest
 
-from pcdoctor import install
-from pcdoctor import metrics as m
-from pcdoctor.gui.texts import Texts, num
-from pcdoctor.history import History
-from pcdoctor.live import LiveDisk, LiveGpu, LiveThread, LiveTick
+from pulsr import install
+from pulsr import metrics as m
+from pulsr.gui.texts import Texts, num
+from pulsr.history import History
+from pulsr.live import LiveDisk, LiveGpu, LiveThread, LiveTick
 
 # ---------- тексты ----------
 
@@ -189,7 +189,7 @@ def pump(root, seconds: float) -> None:
 
 
 def test_window_shows_live_values_and_findings(root, tmp_path):
-    from pcdoctor.gui import window
+    from pulsr.gui import window
 
     db = tmp_path / "h.db"
     fill_history(db, time.time())
@@ -234,7 +234,7 @@ def test_window_shows_live_values_and_findings(root, tmp_path):
 
 
 def test_window_with_empty_history(root, tmp_path):
-    from pcdoctor.gui import window
+    from pulsr.gui import window
 
     app = window.App(root, db_path=tmp_path / "empty.db", live_factory=FakeSampler,
                      observe=False, tray=False)  # fmt: skip
@@ -281,12 +281,12 @@ def fake_system(tmp_path, monkeypatch):
     local, roaming, desk = tmp_path / "Local", tmp_path / "Roaming", tmp_path / "Desktop"
     monkeypatch.setenv("LOCALAPPDATA", str(local))
     monkeypatch.setenv("APPDATA", str(roaming))
-    monkeypatch.setattr(install, "desktop_link", lambda: desk / "pcdoctor.lnk")
-    package = tmp_path / "распаковано" / "pcdoctor"
+    monkeypatch.setattr(install, "desktop_link", lambda: desk / "pulsr.lnk")
+    package = tmp_path / "распаковано" / "Pulsr"
     (package / "python").mkdir(parents=True)
     (package / "python" / "pythonw.exe").write_bytes(b"MZ")
-    (package / "app" / "pcdoctor" / "assets").mkdir(parents=True)
-    (package / "app" / "pcdoctor" / "__init__.py").write_text("", encoding="utf-8")
+    (package / "app" / "pulsr" / "assets").mkdir(parents=True)
+    (package / "app" / "pulsr" / "__init__.py").write_text("", encoding="utf-8")
     monkeypatch.setattr(install, "package_root", lambda: package)
     links: dict = {}
 
@@ -295,38 +295,96 @@ def fake_system(tmp_path, monkeypatch):
         lnk.write_bytes(b"lnk")
         links[lnk] = kw
 
-    import pcdoctor.shortcut
+    import pulsr.shortcut
 
-    monkeypatch.setattr(pcdoctor.shortcut, "create_shortcut", fake_shortcut)
+    monkeypatch.setattr(pulsr.shortcut, "create_shortcut", fake_shortcut)
     reg = FakeReg()
     monkeypatch.setattr(install, "winreg", reg)
+    import pulsr.legacy
+
+    monkeypatch.setattr(pulsr.legacy, "winreg", reg)  # реестр — только поддельный
     removed: list = []
     monkeypatch.setattr(install, "_remove_after_exit", lambda folders: removed.extend(folders))
     stopped: list = []
-    monkeypatch.setattr(install, "_stop_installed_copies", lambda: stopped.append(1))
-    import pcdoctor.autostart
+    monkeypatch.setattr(
+        install, "_stop_installed_copies", lambda folder=None: stopped.append(folder)
+    )
+    import pulsr.autostart
 
-    monkeypatch.setattr(pcdoctor.autostart, "is_enabled", lambda: False)
+    monkeypatch.setattr(pulsr.autostart, "is_enabled", lambda: False)
     return {"links": links, "reg": reg, "removed": removed, "desk": desk, "stopped": stopped}
+
+
+def test_upgrade_from_pcdoctor_moves_everything(fake_system):
+    """До 3.0 программа звалась pcdoctor: установка Pulsr забирает историю, настройки,
+    ярлык на рабочем столе и автозапуск, а старое убирает."""
+    from pulsr import legacy
+    from pulsr.config import app_dir
+
+    old_data = legacy.old_data_dir()
+    old_data.mkdir(parents=True)
+    (old_data / "history.db").write_bytes(b"history")
+    (old_data / "settings.json").write_text('{"lang": "uk"}', encoding="utf-8")
+    (old_data / "logs").mkdir()
+    (legacy.old_install_dir() / "python").mkdir(parents=True)
+    desk = fake_system["desk"]
+    desk.mkdir(parents=True)
+    old_desk = desk / "pcdoctor.lnk"
+    old_desk.write_bytes(b"lnk")
+    for link in (legacy.old_start_menu_link(), legacy.old_startup_link()):
+        link.parent.mkdir(parents=True, exist_ok=True)
+        link.write_bytes(b"lnk")
+    fake_system["reg"].keys[legacy.OLD_UNINSTALL_KEY] = {"DisplayName": "pcdoctor"}
+    runs: list = []
+    import subprocess
+
+    original = subprocess.run
+    subprocess.run = lambda args, **kw: runs.append(args)
+    try:
+        install.install(install.Options(desktop=False, autostart=False))
+    finally:
+        subprocess.run = original
+
+    assert (app_dir() / "history.db").read_bytes() == b"history"
+    assert (app_dir() / "settings.json").is_file() and not (app_dir() / "logs").exists()
+    assert desk / "pulsr.lnk" in fake_system["links"]  # был ярлык на столе — остался
+    assert any("autostart" in a for a in runs)  # был автозапуск — включён для Pulsr
+    assert not old_desk.exists() and not legacy.old_start_menu_link().exists()
+    assert not legacy.old_startup_link().exists()
+    assert legacy.OLD_UNINSTALL_KEY not in fake_system["reg"].keys
+    assert legacy.old_install_dir() in fake_system["stopped"]
+    assert set(fake_system["removed"]) == {legacy.old_install_dir(), old_data}
+
+
+def test_old_data_never_overwrites_new_history(tmp_path):
+    from pulsr import legacy
+
+    old, new = tmp_path / "pcdoctor", tmp_path / "Pulsr"
+    old.mkdir()
+    new.mkdir()
+    (old / "history.db").write_bytes(b"old")
+    (new / "history.db").write_bytes(b"new")
+    assert legacy.move_data(old, new) == []
+    assert (new / "history.db").read_bytes() == b"new"
 
 
 def test_install_and_uninstall(fake_system):
     py = install.install(install.Options(desktop=True, autostart=False))
     target = install.install_dir()
     assert py == target / "python" / "pythonw.exe" and py.is_file()
-    assert (target / "app" / "pcdoctor" / "__init__.py").is_file()
+    assert (target / "app" / "pulsr" / "__init__.py").is_file()
     links = fake_system["links"]
-    assert install.start_menu_link() in links and fake_system["desk"] / "pcdoctor.lnk" in links
+    assert install.start_menu_link() in links and fake_system["desk"] / "pulsr.lnk" in links
     args = links[install.start_menu_link()]
-    assert args["target"] == py and args["arguments"] == "-m pcdoctor"
+    assert args["target"] == py and args["arguments"] == "-m pulsr"
     entry = fake_system["reg"].keys[install.UNINSTALL_KEY]
-    assert entry["DisplayName"] == "pcdoctor"
-    assert entry["UninstallString"].endswith("-m pcdoctor uninstall")
+    assert entry["DisplayName"] == "Pulsr"
+    assert entry["UninstallString"].endswith("-m pulsr uninstall")
 
     before = len(fake_system["stopped"])
     install.install(install.Options(desktop=False))  # повторная установка = обновление
     assert install.is_installed()
-    # Обновление сначала закрывает работающий pcdoctor, иначе его файлы заняты.
+    # Обновление сначала закрывает работающий Pulsr, иначе его файлы заняты.
     assert len(fake_system["stopped"]) > before
 
     install.uninstall(remove_data=False)
@@ -337,7 +395,7 @@ def test_install_and_uninstall(fake_system):
 
 def test_uninstall_can_remove_history(fake_system):
     install.install(install.Options(desktop=False))
-    from pcdoctor.config import app_dir
+    from pulsr.config import app_dir
 
     app_dir().mkdir(parents=True)
     install.uninstall(remove_data=True)
@@ -352,17 +410,17 @@ def test_remove_after_exit_only_touches_own_folders(monkeypatch, tmp_path):
 
 
 def test_real_shortcut_has_app_id(tmp_path):
-    from pcdoctor.shortcut import create_shortcut
+    from pulsr.shortcut import create_shortcut
 
     lnk = tmp_path / "ярлык.lnk"
-    create_shortcut(lnk, tmp_path / "pythonw.exe", "-m pcdoctor", description="тест")
+    create_shortcut(lnk, tmp_path / "pythonw.exe", "-m pulsr", description="тест")
     data = lnk.read_bytes()
-    assert "pcdoctor.app".encode("utf-16-le") in data
-    assert "-m pcdoctor".encode("utf-16-le") in data
+    assert "Pulsr.app".encode("utf-16-le") in data
+    assert "-m pulsr".encode("utf-16-le") in data
 
 
 def test_icon_is_valid_ico():
-    from pcdoctor.gui.window import icon_path
+    from pulsr.gui.window import icon_path
 
     path = icon_path()
     assert path is not None
@@ -371,20 +429,20 @@ def test_icon_is_valid_ico():
 
 
 def test_app_is_default_command(monkeypatch):
-    from pcdoctor import cli
+    from pulsr import cli
 
     called = threading.Event()
-    import pcdoctor.gui.main
+    import pulsr.gui.main
 
     monkeypatch.setattr(
-        pcdoctor.gui.main, "run_app", lambda db_path=None, tray_only=False: called.set() or 0
+        pulsr.gui.main, "run_app", lambda db_path=None, tray_only=False: called.set() or 0
     )
     assert cli.main([]) == 0
     assert called.is_set()
 
 
 def test_removal_command_quotes_paths_for_cmd(tmp_path):
-    folder = tmp_path / "папка с пробелом" / "pcdoctor"
+    folder = tmp_path / "папка с пробелом" / "Pulsr"
     line = install.removal_command([folder])
     assert line.startswith('"') and " /d /s /c " in line
     assert f'rmdir /s /q "{folder}"' in line and '\\"' not in line
@@ -394,7 +452,7 @@ def test_removal_command_quotes_paths_for_cmd(tmp_path):
 
 
 def test_theme_setting_roundtrip(tmp_path):
-    from pcdoctor import settings
+    from pulsr import settings
 
     path = tmp_path / "settings.json"
     assert settings.theme(path) == "system"
@@ -405,8 +463,8 @@ def test_theme_setting_roundtrip(tmp_path):
 
 
 def test_theme_switch_rebuilds_window(root, tmp_path, monkeypatch):
-    from pcdoctor import settings
-    from pcdoctor.gui import window
+    from pulsr import settings
+    from pulsr.gui import window
 
     monkeypatch.setattr(settings, "settings_path", lambda: tmp_path / "settings.json")
     app = window.App(root, db_path=tmp_path / "h.db", live_factory=FakeSampler,
@@ -424,7 +482,7 @@ def test_theme_switch_rebuilds_window(root, tmp_path, monkeypatch):
 
 
 def test_close_button_without_tray_quits(root, tmp_path):
-    from pcdoctor.gui import window
+    from pulsr.gui import window
 
     app = window.App(root, db_path=tmp_path / "h.db", live_factory=FakeSampler,
                      observe=False, tray=False)  # fmt: skip
@@ -435,19 +493,19 @@ def test_close_button_without_tray_quits(root, tmp_path):
 def test_real_tray_icon_appears_and_goes_away():
     import ctypes
 
-    from pcdoctor.gui.tray import Tray
-    from pcdoctor.gui.window import _asset, icon_path
+    from pulsr.gui.tray import Tray
+    from pulsr.gui.window import _asset, icon_path
 
     opened = []
     for _ in range(2):  # второй раз в том же процессе — проверка перерегистрации класса окна
-        tray = Tray({"ok": icon_path(), "red": _asset("tray-red.ico")}, "pcdoctor — тест",
+        tray = Tray({"ok": icon_path(), "red": _asset("tray-red.ico")}, "Pulsr — тест",
                     {"open": "Открыть", "quit": "Выйти"}, opened.append, opened.append)  # fmt: skip
         tray.start()
         assert tray.ready.wait(5) and tray.ok
         hwnd = tray.hwnd
         assert hwnd and ctypes.windll.user32.IsWindow(hwnd)
-        # (FindWindowW тут не годится: установленная pcdoctor может сидеть у часов)
-        tray.set_status("red", "pcdoctor — есть проблема")
+        # (FindWindowW тут не годится: установленная Pulsr может сидеть у часов)
+        tray.set_status("red", "Pulsr — есть проблема")
         time.sleep(0.2)
         tray.stop()
         assert not tray.is_alive()
@@ -459,8 +517,8 @@ def test_real_tray_icon_appears_and_goes_away():
 
 def test_tooltip_survives_card_redraw(root):
     """Карточка перерисовывается каждую секунду — подсказка у того же значка не мигает."""
-    from pcdoctor.gui import theme
-    from pcdoctor.gui.widgets import Tooltip, show_tooltip
+    from pulsr.gui import theme
+    from pulsr.gui.widgets import Tooltip, show_tooltip
 
     pal, fonts = theme.LIGHT, theme.make_fonts(set(root.tk.call("font", "families")))
     root.deiconify()
@@ -482,8 +540,8 @@ def test_tooltip_survives_card_redraw(root):
 
 
 def test_page_scrolls_smoothly_by_pixels(root):
-    from pcdoctor.gui import theme
-    from pcdoctor.gui.window import Page
+    from pulsr.gui import theme
+    from pulsr.gui.window import Page
 
     root.deiconify()
     root.geometry("400x300")
@@ -507,9 +565,9 @@ def test_page_scrolls_smoothly_by_pixels(root):
 
 
 def test_battery_card_and_apps_list(root, tmp_path, monkeypatch):
-    from pcdoctor.gui import window
-    from pcdoctor.sources.apps import AppUsage
-    from pcdoctor.sources.battery import BatteryInfo
+    from pulsr.gui import window
+    from pulsr.sources.apps import AppUsage
+    from pulsr.sources.battery import BatteryInfo
 
     class LaptopSampler(FakeSampler):
         def read(self) -> LiveTick:
@@ -538,7 +596,7 @@ def test_battery_card_and_apps_list(root, tmp_path, monkeypatch):
 
 
 def test_apps_sampler_merges_same_names(monkeypatch):
-    from pcdoctor.sources import apps
+    from pulsr.sources import apps
 
     snaps = iter([
         {10: ("python.exe", 0, 10 * apps.MB), 11: ("pythonw.exe", 0, 20 * apps.MB),
@@ -560,10 +618,10 @@ def test_apps_sampler_merges_same_names(monkeypatch):
 
 
 def test_care_page_internet_card_and_update_banner(root, tmp_path, monkeypatch):
-    from pcdoctor.gui import window
-    from pcdoctor.sources.space import FolderSize
-    from pcdoctor.sources.startup import StartupItem
-    from pcdoctor.update import UpdateInfo
+    from pulsr.gui import window
+    from pulsr.sources.space import FolderSize
+    from pulsr.sources.startup import StartupItem
+    from pulsr.update import UpdateInfo
 
     class NetSampler(FakeSampler):
         def read(self) -> LiveTick:
@@ -605,16 +663,16 @@ def test_care_page_internet_card_and_update_banner(root, tmp_path, monkeypatch):
 
 
 def test_update_apply_installs_and_restarts(fake_system, monkeypatch):
-    """Новая версия ставит себя поверх старой и запускает pcdoctor снова (без настоящей
+    """Новая версия ставит себя поверх старой и запускает Pulsr снова (без настоящей
     установки: папки, реестр и ярлыки ненастоящие)."""
-    from pcdoctor import settings, update
+    from pulsr import settings, update
 
     started: list = []
     monkeypatch.setattr(update.subprocess, "Popen", lambda args, **kw: started.append(args))
     monkeypatch.setattr(update.time, "sleep", lambda s: None)
     assert update.apply(wait_pid=2**31 - 7, start="tray") == 0  # такого процесса нет
     target = install.install_dir()
-    assert (target / "app" / "pcdoctor" / "__init__.py").is_file()
+    assert (target / "app" / "pulsr" / "__init__.py").is_file()
     assert fake_system["stopped"]  # перед заменой файлов закрыл старые копии
     assert started and started[0][-2:] == ["app", "--tray"]
     assert started[0][0] == str(target / "python" / "pythonw.exe")
@@ -623,9 +681,9 @@ def test_update_apply_installs_and_restarts(fake_system, monkeypatch):
 
 
 def test_ready_update_banner_and_quiet_apply(root, tmp_path, monkeypatch):
-    from pcdoctor import update
-    from pcdoctor.gui import window
-    from pcdoctor.update import UpdateInfo
+    from pulsr import update
+    from pulsr.gui import window
+    from pulsr.update import UpdateInfo
 
     launched: list = []
     monkeypatch.setattr(update, "launch_apply", lambda path, start: launched.append(start))
@@ -643,7 +701,7 @@ def test_ready_update_banner_and_quiet_apply(root, tmp_path, monkeypatch):
 
 
 def test_chart_grows_on_click_and_goes_back(root, tmp_path):
-    from pcdoctor.gui import window
+    from pulsr.gui import window
 
     db = tmp_path / "h.db"
     fill_history(db, time.time())
@@ -700,7 +758,7 @@ def test_chart_grows_on_click_and_goes_back(root, tmp_path):
 
 def test_page_scroll_keeps_moving_between_wheel_notches(root, tmp_path):
     """Щелчки колеса раз в 90 мс: страница не должна останавливаться между ними."""
-    from pcdoctor.gui import window
+    from pulsr.gui import window
 
     app = window.App(root, db_path=tmp_path / "h.db", live_factory=FakeSampler, observe=False,
                      tray=False)  # fmt: skip
@@ -735,8 +793,8 @@ def test_page_scroll_keeps_moving_between_wheel_notches(root, tmp_path):
 
 
 def test_background_notice_and_whats_new(root, tmp_path, monkeypatch):
-    from pcdoctor import settings
-    from pcdoctor.gui import window
+    from pulsr import settings
+    from pulsr.gui import window
 
     class Tray:
         def __init__(self):
@@ -754,7 +812,7 @@ def test_background_notice_and_whats_new(root, tmp_path, monkeypatch):
     root.deiconify()
     pump(root, 0.2)
     app.hide_to_tray()
-    assert app.tray.notes == ["pcdoctor работает в фоне"]
+    assert app.tray.notes == ["Pulsr работает в фоне"]
     app.show_window()
     app.hide_to_tray()  # сразу ещё раз — без второго уведомления
     assert len(app.tray.notes) == 1
@@ -782,8 +840,8 @@ def test_background_notice_and_whats_new(root, tmp_path, monkeypatch):
 
 
 def test_shortcuts_and_window_memory(root, tmp_path):
-    from pcdoctor import settings
-    from pcdoctor.gui import window
+    from pulsr import settings
+    from pulsr.gui import window
 
     db = tmp_path / "h.db"
     fill_history(db, time.time())
@@ -821,9 +879,9 @@ def test_shortcuts_and_window_memory(root, tmp_path):
 
 
 def test_update_toast_and_clickable_notification(root, tmp_path, monkeypatch):
-    from pcdoctor import update
-    from pcdoctor.gui import window
-    from pcdoctor.update import UpdateInfo
+    from pulsr import update
+    from pulsr.gui import window
+    from pulsr.update import UpdateInfo
 
     launched: list = []
     monkeypatch.setattr(update, "launch_apply", lambda path, start: launched.append(start))
@@ -876,9 +934,9 @@ def test_update_toast_and_clickable_notification(root, tmp_path, monkeypatch):
 
 
 def test_language_dropdown_and_uzbek(root, tmp_path):
-    from pcdoctor import i18n
-    from pcdoctor.gui import window
-    from pcdoctor.gui.widgets import Dropdown
+    from pulsr import i18n
+    from pulsr.gui import window
+    from pulsr.gui.widgets import Dropdown
 
     app = window.App(root, db_path=tmp_path / "h.db", live_factory=FakeSampler, observe=False,
                      tray=False)  # fmt: skip
@@ -904,13 +962,13 @@ def test_language_dropdown_and_uzbek(root, tmp_path):
 
 
 def test_uzbek_report_language_line():
-    from pcdoctor.report import LANGUAGE_LINE
+    from pulsr.report import LANGUAGE_LINE
 
     assert "O‘zbek" in LANGUAGE_LINE["uz"]
 
 
 def test_smooth_shapes_have_soft_edges(root):
-    from pcdoctor.gui import aa
+    from pulsr.gui import aa
 
     pill = aa.rounded_rect(0.5, 0.5, 39.5, 15.5, 7.5)
     img = aa.image(root, 40, 16, "#000000", [(pill, "#ffffff")], ("t",))
@@ -923,8 +981,8 @@ def test_smooth_shapes_have_soft_edges(root):
 def test_update_check_timing(root, tmp_path, monkeypatch):
     import time as _time
 
-    from pcdoctor import settings, update
-    from pcdoctor.gui import window
+    from pulsr import settings, update
+    from pulsr.gui import window
 
     runs: list = []
     monkeypatch.setattr(window, "_update_worker", lambda calls, manual=False: runs.append(1))
@@ -952,8 +1010,8 @@ def test_update_check_timing(root, tmp_path, monkeypatch):
 
 def test_settings_page_holds_all_options(root, tmp_path, monkeypatch):
     """Вкладка «Настройки»: язык, тема, крупный текст, фон, обновления, сводка, о программе."""
-    from pcdoctor import settings, update
-    from pcdoctor.gui import window
+    from pulsr import settings, update
+    from pulsr.gui import window
 
     app = window.App(root, db_path=tmp_path / "h.db", live_factory=FakeSampler, observe=False,
                      tray=False)  # fmt: skip

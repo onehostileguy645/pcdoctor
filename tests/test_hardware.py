@@ -10,30 +10,30 @@ from datetime import UTC, datetime
 import pytest
 from tests.test_snapshot import Const, make_sources
 
-from pcdoctor import metrics as m
-from pcdoctor.events import GPU_TDR, UNEXPECTED, EventGroup, EventsReport
-from pcdoctor.findings import (
+from pulsr import metrics as m
+from pulsr.events import GPU_TDR, UNEXPECTED, EventGroup, EventsReport
+from pulsr.findings import (
     ANY_COOLING,
     DESKTOP_COOLING,
     LAPTOP_COOLING,
     Context,
     evaluate,
 )
-from pcdoctor.history import History
-from pcdoctor.panel import FAKE_TEMP_MIN_SAMPLES, board_temp_is_fake
-from pcdoctor.rules_config import load_rules
-from pcdoctor.sampler import _skip_partition
-from pcdoctor.snapshot import collect
-from pcdoctor.sources.base import DiskHealth, GpuCounters, GpuPower, Unavailable
-from pcdoctor.sources.chassis import DESKTOP, LAPTOP, form_from_battery_flag
-from pcdoctor.sources.gpu_power import (
+from pulsr.history import History
+from pulsr.panel import FAKE_TEMP_MIN_SAMPLES, board_temp_is_fake
+from pulsr.rules_config import load_rules
+from pulsr.sampler import _skip_partition
+from pulsr.snapshot import collect
+from pulsr.sources.base import DiskHealth, GpuCounters, GpuPower, Unavailable
+from pulsr.sources.chassis import DESKTOP, LAPTOP, form_from_battery_flag
+from pulsr.sources.gpu_power import (
     NO_NVIDIA,
     NVIDIA_ASLEEP,
     NVIDIA_AWAKE,
     NVIDIA_UNKNOWN,
     nvidia_decision,
 )
-from pcdoctor.sources.lhm import parse_lhm
+from pulsr.sources.lhm import parse_lhm
 
 NOW = 1_800_000_000
 AMD = 0x1002

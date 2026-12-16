@@ -3,7 +3,7 @@ requires = ["setuptools>=69"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "pcdoctor"
+name = "pulsr"
 description = "Диагностика ПК с понятным отчётом для обычного пользователя"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -15,16 +15,16 @@ dev = ["pytest>=8", "ruff>=0.6", "httpx2>=2"]
 build = ["pyinstaller>=6"]
 
 [project.scripts]
-pcdoctor = "pcdoctor.cli:main"
+pulsr = "pulsr.cli:main"
 
 [tool.setuptools.dynamic]
-version = { attr = "pcdoctor.__version__" }
+version = { attr = "pulsr.__version__" }
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
-pcdoctor = ["rules.toml", "web/*.html", "web/*.js", "web/*.css", "web/i18n/*.json", "assets/*.ico"]
+pulsr = ["rules.toml", "web/*.html", "web/*.js", "web/*.css", "web/i18n/*.json", "assets/*.ico"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
