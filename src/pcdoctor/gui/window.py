@@ -700,7 +700,7 @@ class WhatsNewDialog(tk.Toplevel):
                  bg=pal.bg, fg=pal.text).pack(anchor="w")  # fmt: skip
         tk.Label(frame, text=texts("app.whatsnew.sub"), font=fonts.body(10), bg=pal.bg,
                  fg=pal.muted).pack(anchor="w", pady=(px(4), px(12)))  # fmt: skip
-        for line in items(version, texts.lang):
+        for line in texts.safe(items(version, texts.lang)):
             row = tk.Frame(frame, bg=pal.bg)
             row.pack(fill="x", pady=(0, px(6)))
             tk.Label(row, text="•", font=fonts.body(11), bg=pal.bg, fg=pal.ok).pack(

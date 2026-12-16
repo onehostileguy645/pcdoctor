@@ -4,6 +4,53 @@
 from __future__ import annotations
 
 CHANGES: dict[str, dict[str, list[str]]] = {
+    "2.8.0": {
+        "uk": [
+            "Нова вкладка «Налаштування»: мова, темна тема, великий текст, спостереження у фоні, оновлення й щотижнева сводка — усе в одному місці.",
+            "Кнопка «Перевірити зараз» шукає нову версію одразу.",
+            "Ще п’ять мов: іспанська, китайська, корейська, японська й гінді.",
+        ],
+        "ru": [
+            "Новая вкладка «Настройки»: язык, тёмная тема, крупный текст, наблюдение в фоне, обновления и сводка раз в неделю — всё в одном месте.",
+            "Кнопка «Проверить сейчас» ищет новую версию сразу.",
+            "Ещё пять языков: испанский, китайский, корейский, японский и хинди.",
+        ],
+        "en": [
+            "A new «Settings» tab: language, dark theme, larger text, background watching, updates and the weekly summary — all in one place.",
+            "The «Check now» button looks for a new version right away.",
+            "Five more languages: Spanish, Chinese, Korean, Japanese and Hindi.",
+        ],
+        "uz": [
+            "Yangi «Sozlamalar» bo‘limi: til, qorong‘i mavzu, katta matn, fonda kuzatish, yangilanishlar va haftalik xulosa — hammasi bir joyda.",
+            "«Hozir tekshirish» tugmasi yangi versiyani darhol qidiradi.",
+            "Yana beshta til: ispan, xitoy, koreys, yapon va hind.",
+        ],
+        "es": [
+            "Nueva pestaña «Ajustes»: idioma, tema oscuro, texto grande, vigilancia en segundo plano, actualizaciones y resumen semanal, todo en un sitio.",
+            "El botón «Comprobar ahora» busca una versión nueva al momento.",
+            "Cinco idiomas más: español, chino, coreano, japonés e hindi.",
+        ],
+        "zh": [
+            "新的“设置”页面：语言、深色主题、大字体、后台监测、更新和每周总结，全都在一个地方。",
+            "“立即检查”按钮可以马上查找新版本。",
+            "新增五种语言：西班牙语、中文、韩语、日语和印地语。",
+        ],
+        "ko": [
+            "새 ‘설정’ 탭: 언어, 어두운 테마, 큰 글자, 백그라운드 감시, 업데이트, 주간 요약을 한곳에서.",
+            "‘지금 확인’ 버튼으로 새 버전을 바로 찾습니다.",
+            "언어 다섯 개 추가: 스페인어, 중국어, 한국어, 일본어, 힌디어.",
+        ],
+        "ja": [
+            "新しい「設定」タブ：言語、ダークテーマ、大きな文字、バックグラウンドの見守り、更新、週ごとのまとめがひとまとめに。",
+            "「今すぐ確認」ボタンで新しいバージョンをすぐに探せます。",
+            "5つの言語を追加：スペイン語、中国語、韓国語、日本語、ヒンディー語。",
+        ],
+        "hi": [
+            "नया «सेटिंग्स» टैब: भाषा, डार्क थीम, बड़ा टेक्स्ट, बैकग्राउंड निगरानी, अपडेट और साप्ताहिक सारांश — सब एक जगह।",
+            "«अभी जाँचें» बटन नया वर्शन तुरंत ढूँढता है।",
+            "पाँच नई भाषाएँ: स्पेनिश, चीनी, कोरियाई, जापानी और हिन्दी।",
+        ],
+    },
     "2.7.0": {
         "uk": [
             "Тепер видно, чому комп’ютер вимкнувся сам: зникло живлення, він завис і його вимкнули кнопкою, збій сну, синій екран або помилки заліза.",

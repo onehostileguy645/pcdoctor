@@ -267,8 +267,7 @@ start and once an hour, Windows event and disk checks run in a separate PowerShe
   "User" is not replaced as a word. Read the report before sharing it.
 - **Translations.** The Spanish, Chinese, Korean, Japanese and Hindi texts were written without
   a native-speaker review. Windows event names are translated by templates; a rare unknown
-  event keeps its Russian name. The «What's new» window falls back to English for these five
-  languages.
+  event keeps its Russian name.
 - **Hindi in Tk.** Tk on Windows draws long lines in pieces of about 200 bytes, which can cut
   a Devanagari syllable in two. pcdoctor puts an invisible marker after each space in Hindi
   text so the pieces always break between words. It is used only on screen, never in the
