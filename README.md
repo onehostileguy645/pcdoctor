@@ -11,7 +11,7 @@ words. It is built for people who do not know computers: one big status (all goo
 attention / problem), live readings, what was found and what to check first. It only
 **reads**: it never changes settings, cleans, deletes or "optimizes" anything.
 
-Download page: **https://pcdoctor-delta.vercel.app**
+Download page: **https://pulsr-delta.vercel.app**
 
 ## What it does
 
@@ -91,7 +91,7 @@ PC», click *More info* → *Run anyway* (the file is not code-signed).
 
 **From the zip:**
 
-1. Download **`Pulsr.zip`**.
+1. Download **`pulsr.zip`**.
 2. Open it (double-click) and double-click **`Встановити Pulsr (Установить, Install).cmd`**.
    The launcher finds the zip in *Downloads*, *Downloads\Telegram Desktop*, the Desktop or
    *Documents* and extracts it by itself; elsewhere it explains how to extract it.
@@ -124,20 +124,20 @@ py -3.12 -m venv .venv
 ```
 
 - Checks: `.venv\Scripts\python.exe -m pytest` and `.venv\Scripts\ruff.exe check .`
-- Build the zip: `.venv\Scripts\python.exe tools\build.py portable` (→ `dist\Pulsr.zip`).
+- Build the zip: `.venv\Scripts\python.exe tools\build.py portable` (→ `dist\pulsr.zip`).
 - Icon: `tools\make_icon.py`.
 - Translations: `src\Pulsr\web\i18n\<code>.json`. Russian (`ru.json`) is the reference: every
   other file must have the same keys and the same `{placeholders}`, which the tests check. A
   new language also needs its code in `i18n.LANGS`, a name in `i18n.NAMES` and a line in
   `report.LANGUAGE_LINE`.
 
-**Releasing a new version** (site: https://pcdoctor-delta.vercel.app, Vercel project
-`Pulsr`):
+**Releasing a new version** (site: https://pulsr-delta.vercel.app, Vercel project
+`pcdoctor`):
 
 1. Raise `__version__` in `src\Pulsr\__init__.py`.
 2. Add the changes to `src\Pulsr\whatsnew.py` (shown in a window after the update and on
    the site).
-3. Run `.venv\Scripts\python.exe tools\build.py site` (fresh `Pulsr.zip`, `pulsr-setup.exe`
+3. Run `.venv\Scripts\python.exe tools\build.py site` (fresh `pulsr.zip`, `pulsr-setup.exe`
    and `pulsr.json` with SHA-256 in `site\`).
 4. Run `vercel deploy --prod` from `site\`.
 
@@ -157,7 +157,7 @@ update usually arrives within about 20 minutes.
 | `autostart on` / `off` / `status` | Background watching at Windows sign-in (asks first) |
 | `panel` | The old browser panel at `http://127.0.0.1:8765` (version 1) |
 
-In the zip: `Pulsr.cmd <command>`.
+In the zip: `pulsr.cmd <command>`.
 
 **Background watching** (installer checkbox, the switch on the *Settings* tab, or
 `autostart on`) is turned on only after you confirm. It puts a `Pulsr` shortcut in the
@@ -181,7 +181,7 @@ hidden `--db` flag reads a separate history file and does not start background w
 | Network List Manager (COM, `GetConnectivity`) | Whether there is internet, as Windows reports it; Pulsr sends nothing | no |
 | Registry `...\CurrentVersion\Run`, Startup folders, `StartupApproved` (read) | Programs that start with Windows and whether they are turned off | no |
 | `os.scandir`, `SHQueryRecycleBinW` | Size of Downloads, temporary files and the Recycle Bin (sizes only, time-limited) | no |
-| `pulsr.json` and `Pulsr.zip` on https://pcdoctor-delta.vercel.app (HTTPS, every 15 min, can be turned off) | New version; self-update checked by size and SHA-256 | no |
+| `pulsr.json` and `pulsr.zip` on https://pulsr-delta.vercel.app (HTTPS, every 15 min, can be turned off) | New version; self-update checked by size and SHA-256 | no |
 | `NtQuerySystemInformation` (process list) | Which programs use the most CPU and memory; program names from the file's own description | no |
 | NVIDIA NVML (driver) | NVIDIA temperature, load and limits, only while the GPU is awake | no |
 | LibreHardwareMonitor web server on `127.0.0.1:8085` | Exact CPU/GPU temperatures, **only if you run it yourself** | LHM needs it |
@@ -201,15 +201,15 @@ watching.
 - Your own thresholds: `%LOCALAPPDATA%\Pulsr\rules.toml`, on top of the built-in ones.
 - Other options: `%LOCALAPPDATA%\Pulsr\config.toml` (`[general] language`, `[logging]`,
   `[ai] enabled = false`).
-- Log: `%LOCALAPPDATA%\Pulsr\logs\Pulsr.log`.
+- Log: `%LOCALAPPDATA%\Pulsr\logs\pulsr.log`.
 
 ## What Pulsr does NOT do
 
 - Does not fix, clean, delete, optimize, update drivers or change settings.
 - Does not send anything anywhere: no telemetry, no accounts. It goes online by itself only to
   update: every 15 minutes it reads a small `pulsr.json` from
-  https://pcdoctor-delta.vercel.app. If a newer version is out, an installed copy downloads
-  `Pulsr.zip` from the same site, checks its size and SHA-256 and offers to install it,
+  https://pulsr-delta.vercel.app. If a newer version is out, an installed copy downloads
+  `pulsr.zip` from the same site, checks its size and SHA-256 and offers to install it,
   keeping history and settings. *Settings → Update automatically* turns it off. The app window
   opens no network port.
 - Does not call an AI by itself. You copy the report and decide where to paste it.

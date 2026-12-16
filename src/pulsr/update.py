@@ -32,9 +32,10 @@ from pulsr import __version__
 log = logging.getLogger(__name__)
 
 # Адрес задаётся при выпуске версии (сайт на Vercel). Пусто — проверка выключена.
-# pulsr.json — для Pulsr. Рядом лежит version.json для старых копий pcdoctor (до 3.0): он
-# ведёт на pcdoctor.zip — тот же Pulsr в папке со старым именем, который переносит всё к себе.
-UPDATE_URL = "https://pcdoctor-delta.vercel.app/pulsr.json"
+# pulsr.json — для Pulsr. Рядом лежит version.json для старых копий pcdoctor (до 3.0): они
+# спрашивают старый адрес pcdoctor-delta.vercel.app и получают pcdoctor.zip — тот же Pulsr в
+# папке со старым именем, который переносит всё к себе.
+UPDATE_URL = "https://pulsr-delta.vercel.app/pulsr.json"
 CHECK_EVERY = 15 * 60  # version.json крошечный: проверять часто не накладно
 MAX_BYTES = 16 * 1024
 MAX_ZIP = 80 * 1024**2  # архив больше — что-то не то, не качаем

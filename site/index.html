@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="uk">
+<html lang="ru">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pulsr — здоров’я комп’ютера</title>
+<title>Pulsr — здоровье компьютера</title>
 <style>
   :root { color-scheme: light dark; --bg:#f4f3f0; --card:#fff; --text:#1d1d1f; --muted:#6b6b70; --accent:#2a7de1; }
   @media (prefers-color-scheme: dark) { :root { --bg:#1b1b1d; --card:#262629; --text:#ececef; --muted:#a0a0a8; } }
@@ -18,25 +18,15 @@
   nav { margin-bottom:24px; } nav button { background:none; border:1px solid var(--muted); color:var(--text);
         border-radius:8px; padding:4px 12px; margin-right:6px; cursor:pointer; font:inherit; font-size:14px; }
   nav button.on { background:var(--accent); border-color:var(--accent); color:#fff; }
-  [data-l] { display:none; } body.uk [data-l=uk], body.ru [data-l=ru], body.en [data-l=en] { display:block; }
+  [data-l] { display:none; } body.ru [data-l=ru], body.en [data-l=en] { display:block; }
   small { color:var(--muted); }
 </style>
 </head>
-<body class="uk">
+<body class="ru">
 <main>
-  <nav><button data-set="uk" class="on">Українська</button><button data-set="ru">Русский</button><button data-set="en">English</button></nav>
+  <nav><button data-set="ru" class="on">Русский</button><button data-set="en">English</button></nav>
   <h1>Pulsr</h1>
 
-  <div data-l="uk">
-    <p class="sub">Стежить за станом комп’ютера й пояснює все простими словами. Нічого не змінює й нікуди не надсилає.</p>
-    <div class="card"><a class="btn" href="pulsr-setup.exe">Завантажити Pulsr</a><span class="ver" id="v-uk"></span></div>
-    <div class="card"><b>Як встановити</b><ol>
-      <li>Натисніть «Завантажити Pulsr» і відкрийте файл <b>pulsr-setup.exe</b>.</li>
-      <li>Якщо з’явиться синє вікно «Windows захистила ваш ПК» — натисніть «Докладніше», потім «Усе одно запустити». Так Windows реагує на кожну нову програму без платного підпису.</li>
-      <li>Програма сама завантажить усе потрібне (≈16 МБ, до хвилини).</li>
-      <li>Виберіть мову й натисніть «Встановити», потім «Відкрити Pulsr».</li></ol>
-      <p><small>Права адміністратора не потрібні. Встановлювати потрібно лише раз: далі програма оновлюється сама, історія й налаштування зберігаються.</small></p></div>
-  </div>
 
   <div data-l="ru">
     <p class="sub">Следит за состоянием компьютера и объясняет всё простыми словами. Ничего не меняет и никуда не отправляет.</p>
@@ -64,9 +54,9 @@
   const pick = (l) => { document.body.className = l;
     document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.set === l)); };
   document.querySelectorAll("nav button").forEach(b => b.onclick = () => pick(b.dataset.set));
-  const nav = (navigator.language || "uk").slice(0, 2); pick(nav === "ru" ? "ru" : nav === "en" ? "en" : "uk");
-  fetch("version.json").then(r => r.json()).then(v => {
-    for (const l of ["uk", "ru", "en"]) document.getElementById("v-" + l).textContent = "v" + v.version + " · Windows 10/11";
+  const nav = (navigator.language || "ru").slice(0, 2); pick(nav === "en" ? "en" : "ru");
+  fetch("pulsr.json").then(r => r.json()).then(v => {
+    for (const l of ["ru", "en"]) document.getElementById("v-" + l).textContent = "v" + v.version + " · Windows 10/11";
   }).catch(() => {});
 </script>
 </body>

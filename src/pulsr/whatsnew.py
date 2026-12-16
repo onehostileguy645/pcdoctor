@@ -4,6 +4,11 @@
 from __future__ import annotations
 
 CHANGES: dict[str, dict[str, list[str]]] = {
+    "3.0.1": {
+        "uk": ["Нова адреса сайту: pulsr-delta.vercel.app. Оновлення тепер приходять звідти."],
+        "ru": ["Новый адрес сайта: pulsr-delta.vercel.app. Обновления теперь приходят оттуда."],
+        "en": ["New website address: pulsr-delta.vercel.app. Updates now come from there."],
+    },
     "3.0.0": {
         "uk": [
             "Нове ім’я: тепер програма називається Pulsr. Історія, налаштування, ярлик і автозапуск перенесені самі.",

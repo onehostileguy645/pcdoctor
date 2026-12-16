@@ -16,7 +16,7 @@ using System.Windows.Forms;
 
 static class Setup
 {
-    const string Site = "https://pcdoctor-delta.vercel.app/";
+    const string Site = "https://pulsr-delta.vercel.app/";
     const long MaxZip = 80L * 1024 * 1024;
 
     static string lang = "en";
