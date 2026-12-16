@@ -219,7 +219,8 @@
       "history": "Tarix",
       "journal": "Jurnal",
       "help": "Yordam",
-      "care": "Tartib"
+      "care": "Tartib",
+      "settings": "Sozlamalar"
     },
     "live": "jonli",
     "paused": "pauza",
@@ -344,7 +345,7 @@
       "net": "Internet — kompyuterning tashqi dunyo bilan aloqasi: saytlar, pochta, messenjerlar. Kompyuter routerga (provayderingizdan antennali quti) Wi‑Fi yoki kabel orqali ulanadi, router esa internetga. «Internet yo‘q» — router bilan aloqa bor, lekin undan nariga yo‘q degani. pcdoctor o‘zi hech narsa yubormaydi, faqat Windows’dan so‘raydi.",
       "space": "Disk — barcha fayllar turadigan «shkaf». 10–15 % dan kam joy bo‘sh qolsa, Windows sekinlashadi va yangilanishlarni o‘rnata olmaydi. Bu yerda odatiy «axlat» joylari qancha joy egallashi ko‘rinadi. Ularni oching va keraksizini o‘zingiz o‘chiring.",
       "startup": "Avtoyuklanish dasturlari — Windows kompyuter yoqilishi bilan o‘zi ishga tushiradigan dasturlar. Ular qancha ko‘p bo‘lsa, kompyuter shuncha uzoq «uyg‘onadi» va ko‘proq xotira band bo‘ladi. Avtoyuklanishni o‘chirish — o‘chirib tashlash emas: dastur qoladi, faqat o‘zi ishga tushmaydi.",
-      "settings": "Dasturni o‘zingizga qulay qiling. Barcha sozlamalar faqat shu kompyuterda saqlanadi."
+      "settings": "Bu yerda dasturni o‘zingizga qulay qilishingiz mumkin: til, mavzu, katta matn, yangilanishlar va fonda kuzatish. Barcha sozlamalar faqat shu kompyuterda saqlanadi."
     },
     "help": {
       "title": "Yordam",
@@ -385,7 +386,7 @@
         ],
         [
           "Tezkor tugmalar bormi?",
-          "Ha. Ctrl+1…5 — varaqqa o‘tish (1 — «Umumiy», 5 — «Yordam»). F5 — ma’lumotni hozir yangilash. Esc — kattalashgan grafikni joyiga qaytarish. Sichqoncha g‘ildiragi, PageUp/PageDown, Home/End — aylantirish. Dastur oyna o‘lchami, joyi va oxirgi varaqni eslab qoladi."
+          "Ha. Ctrl+1…6 — varaqqa o‘tish (1 — «Umumiy», 6 — «Yordam»). F5 — ma’lumotni hozir yangilash. Esc — kattalashgan grafikni joyiga qaytarish. Sichqoncha g‘ildiragi, PageUp/PageDown, Home/End — aylantirish. Dastur oyna o‘lchami, joyi va oxirgi varaqni eslab qoladi."
         ]
       ],
       "terms": [
@@ -510,7 +511,18 @@
       "weekly": "Haftalik xulosa",
       "weekly_hint": "Haftada bir marta soat yonida qisqa xabar chiqadi: hammasi yaxshi yoki nimagadir qarash kerak.",
       "updates": "Avtomatik yangilanish",
-      "updates_hint": "Dastur kuniga bir necha marta o‘z saytidan yangi versiya chiqqanini so‘raydi va uni o‘zi o‘rnatadi. Kompyuter haqida hech narsa yuborilmaydi."
+      "updates_hint": "Dastur kuniga bir necha marta o‘z saytidan yangi versiya chiqqanini so‘raydi va uni o‘zi o‘rnatadi. Kompyuter haqida hech narsa yuborilmaydi.",
+      "look": "Ko‘rinish",
+      "work": "Dastur ishi",
+      "about": "Dastur haqida",
+      "lang_hint": "Oyna, hisobot va maslahatlar qaysi tilda ko‘rsatilsin.",
+      "dark_hint": "Qorong‘i fon kechqurun ko‘zni kamroq qamashtiradi. Xohlagan paytda yoqing.",
+      "check_now": "Hozir tekshirish",
+      "check_hint": "Dastur yangilanishlarni o‘zi tekshiradi. Tugma — hoziroq tekshirish.",
+      "checking": "Tekshirilmoqda…",
+      "up_to_date": "Sizda eng so‘nggi versiya.",
+      "check_failed": "Tekshirib bo‘lmadi: internet yo‘q yoki sayt javob bermayapti. Keyinroq urinib ko‘ring.",
+      "found": "Yangi versiya {v} topildi — pastki o‘ng burchakda «Yangilash» tugmasi chiqadi."
     },
     "weekly": {
       "title": "pcdoctor: haftangiz",

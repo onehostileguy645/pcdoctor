@@ -40,6 +40,7 @@ from pcdoctor.gui.widgets import (
     dot,
     info_icon,
     round_rect,
+    same_width,
 )
 from pcdoctor.history import History
 from pcdoctor.live import LiveSampler, LiveThread
@@ -56,7 +57,7 @@ TITLE = "pcdoctor"
 LIVE_MS = 1000
 DB_MS = 15_000
 CHARTS_MS = 60_000
-PAGES = ("overview", "history", "journal", "care", "help")
+PAGES = ("overview", "history", "journal", "care", "settings", "help")
 CARE_EVERY = 600  # «Порядок» пересчитывается не чаще раза в 10 минут
 
 # Кнопки в находках: открыть нужное окно Windows. Сами они ничего не меняют.
@@ -181,37 +182,39 @@ class StatusBox(Box):
         return max(y, cy + r)
 
 
-class BackgroundBox(Box):
-    """Строка «Наблюдение в фоне: включено/выключено» с кнопкой."""
+class SettingsCard(Box):
+    """Карточка настроек: в каждой строке слева название и пояснение, справа — переключатель,
+    список или кнопка. Строки разделены тонкой линией."""
 
-    def __init__(self, master, pal, fonts, scale, texts, on_click):
+    def __init__(self, master, pal, fonts, scale, title: str):
         super().__init__(master, pal, fonts, scale)
-        self.t = texts
-        self.enabled: bool | None = None
-        self.button = Button(self, pal, fonts, scale, texts("app.background.enable"), on_click,
-                             bg=pal.surface)  # fmt: skip
+        self.title = title
+        self.rows: list[tuple[str, str, tk.Widget | None]] = []
 
-    def set(self, enabled: bool | None) -> None:
-        self.enabled = enabled
-        key = "app.background.disable" if enabled else "app.background.enable"
-        self.button.set_text(self.t(key), enabled=enabled is not None)
-        self.redraw()
+    def add(self, name: str, hint: str, widget: tk.Widget | None = None) -> None:
+        self.rows.append((name, hint, widget))
 
     def draw(self, w: int) -> float:
         p, f, px = self.pal, self.fonts, self.px
-        pad = px(20)
-        bw = int(self.button["width"])
-        self.create_window(w - pad, pad - px(4), window=self.button, anchor="ne")
-        item = self.create_text(pad, pad, text=self.t("app.background.title"),
-                                font=f.heading(11), fill=p.text, anchor="nw")  # fmt: skip
-        box = self.bbox(item)
-        y = box[3]
-        info_icon(self, box[2] + px(8), (box[1] + box[3]) / 2, self.t("app.info.background"))
-        if self.enabled is not None:
-            key = "app.background.on" if self.enabled else "app.background.off"
-            y = self.text(pad, y + px(4), self.t(key), f.body(10), fill=p.muted,
-                          width=w - 2 * pad - bw - px(16))  # fmt: skip
-        return max(y, pad + px(34))
+        pad = px(22)
+        y = self.text(pad, pad - px(2), self.title, f.heading(12))
+        for i, (name, hint, widget) in enumerate(self.rows):
+            y += px(14)
+            if i:
+                self.create_line(pad, y, w - pad, y, fill=p.border)
+                y += px(14)
+            ww = int(widget.winfo_reqwidth()) if widget is not None else 0
+            text_w = max(px(160), w - 2 * pad - ww - px(24))
+            top = y
+            y = self.text(pad, y, name, f.body(11), width=text_w)
+            if hint:
+                y = self.text(pad, y + px(3), hint, f.small(9), fill=p.muted, width=text_w)
+            if widget is not None:
+                wh = int(widget.winfo_reqheight())
+                cy = top + max(wh, y - top) / 2
+                self.create_window(w - pad, cy, window=widget, anchor="e")
+                y = max(y, top + wh)
+        return y
 
 
 class FindingBox(Box):
@@ -563,23 +566,19 @@ class LanguagePicker(tk.Frame):
         box = tk.Frame(self, bg=pal.bg)
         box.place(relx=0.5, rely=0.42, anchor="center")
         tk.Label(box, text="pcdoctor", font=fonts.title(26), bg=pal.bg, fg=pal.text).pack()
-        tk.Label(
-            box, text="Выберите язык  ·  Оберіть мову  ·  Choose your language  ·  Tilni tanlang",
-            font=fonts.body(12), bg=pal.bg, fg=pal.muted,
-        ).pack(pady=(px(8), px(28)))  # fmt: skip
-        row = tk.Frame(box, bg=pal.bg)
-        row.pack()
-        for code in ("uk", "ru", "en", "uz"):
-            Button(row, pal, fonts, scale, "   " + i18n.NAMES[code] + "   ",
-                   lambda code=code: on_pick(code), primary=True).pack(
-                side="left", padx=px(8)
-            )  # fmt: skip
-        tk.Label(
-            box, text="Язык можно поменять потом вверху окна · Мову можна змінити згодом "
-            "угорі вікна · You can change it later at the top of the window · Tilni keyin oyna "
-            "tepasida o‘zgartirish mumkin",
-            font=fonts.small(9), bg=pal.bg, fg=pal.faint,
-        ).pack(pady=(px(28), 0))  # fmt: skip
+        tk.Label(box, text=i18n.CHOOSE, font=fonts.body(12), bg=pal.bg, fg=pal.muted,
+                 justify="center").pack(pady=(px(8), px(24)))  # fmt: skip
+        grid = tk.Frame(box, bg=pal.bg)
+        grid.pack()
+        buttons = []
+        for i, code in enumerate(i18n.PICK_ORDER):
+            btn = Button(grid, pal, fonts, scale, i18n.NAMES[code],
+                         lambda code=code: on_pick(code), primary=True)  # fmt: skip
+            btn.grid(row=i // 3, column=i % 3, padx=px(6), pady=px(6))
+            buttons.append(btn)
+        same_width(buttons, px(28))
+        tk.Label(box, text=i18n.CHANGE_LATER, font=fonts.small(9), bg=pal.bg, fg=pal.faint,
+                 justify="center").pack(pady=(px(24), 0))  # fmt: skip
 
 
 class ReportDialog(tk.Toplevel):
@@ -867,7 +866,7 @@ class App:
         self.theme_mode = settings.theme()
         self.pal = theme.current_palette(self.theme_mode)
         self._families = set(_families(root))
-        self.fonts = theme.make_fonts(self._families, _zoom())
+        self.fonts = theme.make_fonts(self._families, _zoom(), self.t.lang)
         self.s = root.winfo_fpixels("1i") / 96
         self._last_scroll = 0.0
         self.history = History(db_path)
@@ -915,7 +914,7 @@ class App:
         root.bind_all("<Button-1>", _hide_tooltip_unless_info, add="+")
         root.bind_all("<Escape>", lambda e: Tooltip.hide(), add="+")
         root.bind_all("<Escape>", lambda e: self._escape(), add="+")
-        for i, key in enumerate(PAGES, start=1):  # Ctrl+1…5 — вкладки
+        for i, key in enumerate(PAGES, start=1):  # Ctrl+1…6 — вкладки
             root.bind_all(f"<Control-Key-{i}>", lambda e, k=key: self.show_page(k))
         root.bind_all("<F5>", lambda e: self._refresh_all())
         root.protocol("WM_DELETE_WINDOW", self.hide_to_tray)
@@ -1003,6 +1002,7 @@ class App:
             return
         settings.put("lang", lang)
         self.t = Texts(lang)
+        self.fonts = theme.make_fonts(self._families, _zoom(), lang)
         if self.tray is not None:
             self.tray.menu.update(
                 {"open": self.t("app.tray.open"), "quit": self.t("app.tray.quit")}
@@ -1125,9 +1125,9 @@ class App:
         settings.put("update_checked", time.time())
         threading.Thread(target=self._update_job, name="update", daemon=True).start()
 
-    def _update_job(self) -> None:
+    def _update_job(self, manual: bool = False) -> None:
         try:
-            _update_worker(self._calls)
+            _update_worker(self._calls, manual)
         finally:
             self._update_busy = False
 
@@ -1135,6 +1135,7 @@ class App:
         self.update_info = info
         if info is None:
             return
+        self._set_check_note(self.t("app.settings.found", v=info.version))
         for child in self.update_slot.winfo_children():
             child.destroy()
         UpdateBox(self.update_slot, self.pal, self.fonts, self.s, self.t, info).pack(
@@ -1149,6 +1150,7 @@ class App:
         ответил за 2 часа, пока окно спрятано, — обновляемся тихо; при выходе — тоже."""
         first = getattr(self, "update_ready", None) is None
         self.update_ready = (info, root)
+        self._set_check_note(self.t("app.settings.found", v=info.version))
         for child in self.update_slot.winfo_children():
             child.destroy()
         UpdateBox(self.update_slot, self.pal, self.fonts, self.s, self.t, info,
@@ -1242,7 +1244,7 @@ class App:
 
     def _set_big_text(self, on: bool) -> None:
         settings.put("big_text", bool(on))
-        self.fonts = theme.make_fonts(self._families, _zoom())
+        self.fonts = theme.make_fonts(self._families, _zoom(), self.t.lang)
         self._rebuild()
 
     def _rebuild(self) -> None:
@@ -1259,7 +1261,7 @@ class App:
         self._style_title_bar()
         self.page = "overview"
         self._build()
-        self.background_box.set(self.background_on)
+        self._background_known(self.background_on)
         if page != "overview":
             self.show_page(page)
         self._refresh_now()
@@ -1308,16 +1310,6 @@ class App:
         )
         self.report_btn.pack(side="right")
         attach_tooltip(self.report_btn, self.t("app.info.report"), p, f, self.s)
-        self.theme_switch = Switch(
-            header, p, f, self.s, self.t("app.theme.label"), p.dark, self._set_dark
-        )
-        self.theme_switch.pack(side="right", padx=(0, px(18)))
-        self.lang_switch = Dropdown(
-            header, p, f, self.s, [(code, i18n.NAMES[code]) for code in i18n.LANGS],
-            self._set_lang,
-        )  # fmt: skip
-        self.lang_switch.select(self.t.lang)
-        self.lang_switch.pack(side="right", padx=(0, px(18)))
 
         self.tabs = Tabs(
             outer,
@@ -1339,6 +1331,7 @@ class App:
         self._build_history(self.pages["history"].body)
         self._build_journal(self.pages["journal"].body)
         self._build_care(self.pages["care"].body)
+        self._build_settings(self.pages["settings"].body)
         self._build_help(self.pages["help"].body)
         self.pages["overview"].pack(fill="both", expand=True)
 
@@ -1404,8 +1397,7 @@ class App:
         self._section_title(body, self.t("app.findings.title"), self.t("app.info.findings"))
         self.findings_box = tk.Frame(body, bg=p.bg)
         self.findings_box.pack(fill="x", pady=(0, px(6)))
-        self.background_box = BackgroundBox(body, p, f, self.s, self.t, self._toggle_background)
-        self.background_box.pack(fill="x", pady=(px(10), px(16)))
+        tk.Frame(body, bg=p.bg, height=px(10)).pack()
 
     def _section_title(self, body: tk.Frame, text: str, info: str, top: int = 10) -> tk.Frame:
         """Заголовок раздела со значком «i» рядом."""
@@ -1485,15 +1477,88 @@ class App:
         )
         self.past_box = tk.Frame(body, bg=p.bg)
 
-    def _setting_row(self, box: tk.Frame, key: str, value: bool, on_change) -> None:
-        """Строка настроек: переключатель и пояснение под ним."""
+    def _build_settings(self, body: tk.Frame) -> None:
+        """Все настройки в одном месте: вид, работа программы, о программе."""
+        from pcdoctor import __version__
+
         p, f, px = self.pal, self.fonts, self.px
-        row = tk.Frame(box, bg=p.surface)
-        row.pack(fill="x", pady=(0, px(10)))
-        Switch(row, p, f, self.s, self.t(f"app.settings.{key}"), value, on_change,
-               bg=p.surface).pack(anchor="w")  # fmt: skip
-        tk.Label(row, text=self.t(f"app.settings.{key}_hint"), font=f.small(9), bg=p.surface,
-                 fg=p.muted, justify="left", wraplength=px(820)).pack(anchor="w")  # fmt: skip
+        t = self.t
+        self._section_title(body, t("app.settings.title"), t("app.info.settings"), 16)
+
+        def switch(card, value, on_change) -> Switch:
+            return Switch(card, p, f, self.s, "", value, on_change, bg=p.surface)
+
+        look = SettingsCard(body, p, f, self.s, t("app.settings.look"))
+        self.lang_switch = Dropdown(look, p, f, self.s,
+                                    [(c, i18n.NAMES[c]) for c in i18n.LANGS], self._set_lang,
+                                    bg=p.surface)  # fmt: skip
+        self.lang_switch.select(t.lang)
+        look.add(t("app.language.label"), t("app.settings.lang_hint"), self.lang_switch)
+        self.theme_switch = switch(look, p.dark, self._set_dark)
+        look.add(t("app.theme.label"), t("app.settings.dark_hint"), self.theme_switch)
+        look.add(
+            t("app.settings.big_text"),
+            t("app.settings.big_text_hint"),
+            switch(look, bool(settings.get("big_text", False)), self._set_big_text),
+        )
+        look.pack(fill="x", pady=(0, px(14)))
+
+        work = SettingsCard(body, p, f, self.s, t("app.settings.work"))
+        self.background_switch = switch(work, bool(self.background_on),
+                                        lambda on: self._toggle_background())  # fmt: skip
+        self.background_card = work
+        work.add(t("app.background.title"), self._background_hint(), self.background_switch)
+        work.add(t("app.settings.updates"), t("app.settings.updates_hint"),
+                 switch(work, bool(settings.get("updates", True)),
+                        lambda on: settings.put("updates", bool(on))))  # fmt: skip
+        work.add(t("app.settings.weekly"), t("app.settings.weekly_hint"),
+                 switch(work, bool(settings.get("weekly", True)),
+                        lambda on: settings.put("weekly", bool(on))))  # fmt: skip
+        work.pack(fill="x", pady=(0, px(14)))
+
+        about = SettingsCard(body, p, f, self.s, t("app.settings.about"))
+        self.check_now_btn = Button(about, p, f, self.s, t("app.settings.check_now"),
+                                    self._check_now, bg=p.surface)  # fmt: skip
+        self.about_card = about
+        about.add(
+            t("app.version", v=__version__) + "  ·  " + AUTHOR,
+            getattr(self, "_check_note", "") or t("app.settings.check_hint"),
+            self.check_now_btn,
+        )
+        about.pack(fill="x", pady=(0, px(16)))
+
+    def _background_hint(self) -> str:
+        if self.background_on is None:
+            return self.t("app.info.background")
+        return self.t("app.background.on" if self.background_on else "app.background.off")
+
+    def _check_now(self) -> None:
+        """Кнопка «Проверить сейчас»: проверка без ожидания 15 минут, итог — под версией."""
+        from pcdoctor import update
+
+        if self._update_busy or not update.UPDATE_URL:
+            return
+        if getattr(self, "update_ready", None) is not None:
+            self._toast_dismissed = False
+            self._show_update_toast()
+            return
+        self._set_check_note(self.t("app.settings.checking"))
+        self._update_busy = True
+        settings.put("update_checked", time.time())
+        threading.Thread(target=self._update_job, args=(True,), name="update",
+                         daemon=True).start()  # fmt: skip
+
+    def _set_check_note(self, text: str) -> None:
+        self._check_note = text
+        card = getattr(self, "about_card", None)
+        if card is not None and card.winfo_exists() and card.rows:
+            name, _hint, widget = card.rows[0]
+            card.rows[0] = (name, text, widget)
+            card.redraw()
+
+    def _update_none(self, failed: bool) -> None:
+        key = "app.settings.check_failed" if failed else "app.settings.up_to_date"
+        self._set_check_note(self.t(key))
 
     def _build_care(self, body: tk.Frame) -> None:
         p, f, px = self.pal, self.fonts, self.px
@@ -1523,15 +1588,6 @@ class App:
 
     def _build_help(self, body: tk.Frame) -> None:
         p, f, px = self.pal, self.fonts, self.px
-        self._section_title(body, self.t("app.settings.title"), self.t("app.info.settings"), 16)
-        self.settings_box = tk.Frame(body, bg=p.surface, padx=px(20), pady=px(14))
-        self.settings_box.pack(fill="x")
-        self._setting_row(self.settings_box, "big_text", bool(settings.get("big_text", False)),
-                          self._set_big_text)  # fmt: skip
-        self._setting_row(self.settings_box, "weekly", bool(settings.get("weekly", True)),
-                          lambda on: settings.put("weekly", bool(on)))  # fmt: skip
-        self._setting_row(self.settings_box, "updates", bool(settings.get("updates", True)),
-                          lambda on: settings.put("updates", bool(on)))  # fmt: skip
         tk.Label(body, text=self.t("app.help.faq"), font=f.heading(13), bg=p.bg,
                  fg=p.text).pack(anchor="w", pady=(px(16), px(8)))  # fmt: skip
         for question, answer in self.t.raw("app.help.items"):
@@ -1843,7 +1899,7 @@ class App:
                 f,
                 self.s,
                 self.t,
-                item,
+                self.t.safe(item) | {"rule_id": item["rule_id"]},
                 item["rule_id"] in self.expanded_findings,
                 self._toggle_finding,
             ).pack(fill="x", pady=(0, self.px(10)))
@@ -2135,7 +2191,14 @@ class App:
 
     def _background_known(self, enabled: bool | None) -> None:
         self.background_on = enabled
-        self.background_box.set(enabled)
+        sw = getattr(self, "background_switch", None)
+        if sw is None or not sw.winfo_exists():
+            return
+        sw.set(bool(enabled))
+        card = self.background_card
+        name, _hint, widget = card.rows[0]
+        card.rows[0] = (name, self._background_hint(), widget)
+        card.redraw()
 
     def _toggle_background(self) -> None:
         from tkinter import messagebox
@@ -2151,6 +2214,7 @@ class App:
                     self.t("app.background.confirm"),
                     parent=self.root,
                 ):
+                    self._background_known(self.background_on)  # переключатель — обратно
                     return
                 autostart.enable()
         except Exception as e:
@@ -2293,16 +2357,20 @@ def _background_worker(calls: queue.Queue) -> None:
 # ---------- вспомогательное ----------
 
 
-def _update_worker(calls: queue.Queue) -> None:
-    """Проверить; если pcdoctor установлен — сразу скачать, проверить и распаковать."""
+def _update_worker(calls: queue.Queue, manual: bool = False) -> None:
+    """Проверить; если pcdoctor установлен — сразу скачать, проверить и распаковать.
+    manual — человек нажал «Проверить сейчас»: ему нужен ответ и когда новой версии нет."""
     from pcdoctor import update
 
+    failed = False
     try:
         info = update.check()
     except Exception:
         log.exception("Проверка обновлений")
-        info = None
+        info, failed = None, True
     if info is None:
+        if manual:
+            calls.put(("_update_none", (failed or update.last_failed,)))
         return
     if info.zip and update.running_installed():
         try:

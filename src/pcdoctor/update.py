@@ -84,8 +84,13 @@ def parse(data: bytes, base: str) -> UpdateInfo | None:
     return info
 
 
+last_failed = False  # последняя проверка не дошла до сайта (для кнопки «Проверить сейчас»)
+
+
 def check(url: str = UPDATE_URL, timeout: float = 10.0) -> UpdateInfo | None:
     """Новая версия или None (нет новой, нет адреса, нет интернета — всё равно None)."""
+    global last_failed
+    last_failed = True
     if not url or not url.startswith("https://"):
         return None
     request = urllib.request.Request(url, headers={"User-Agent": f"pcdoctor/{__version__}"})
@@ -97,6 +102,7 @@ def check(url: str = UPDATE_URL, timeout: float = 10.0) -> UpdateInfo | None:
     except (OSError, ValueError) as e:
         log.info("Проверка обновлений: %s", e)
         return None
+    last_failed = False
     if len(data) > MAX_BYTES:
         return None
     info = parse(data, url)

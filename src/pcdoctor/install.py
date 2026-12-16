@@ -121,7 +121,7 @@ def install(options: Options, progress=lambda text: None) -> Path:
         except (shutil.Error, OSError) as e:
             log.exception("Файлы не скопированы")
             raise RuntimeError("часть файлов занята другой программой") from e
-        for extra in ("README.md",):
+        for extra in ("README.md", "README.ru.md"):
             if (source / extra).is_file():
                 shutil.copy2(source / extra, target / extra)
 

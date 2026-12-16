@@ -504,6 +504,14 @@ class ListCard(Box):
         return y
 
 
+def same_width(buttons, extra: int = 0) -> None:
+    """Одинаковая ширина у группы кнопок (сетка выбора языка)."""
+    widest = max(int(b["width"]) for b in buttons) + extra
+    for b in buttons:
+        b.configure(width=widest)
+        b.draw()
+
+
 class Button(tk.Canvas):
     """Плоская кнопка со скруглением; primary — залитая акцентом."""
 
@@ -615,12 +623,12 @@ class Switch(tk.Canvas):
         self.label, self.value, self.on_change = label, value, on_change
         self._font = fonts.body(10)
         probe = tk.Label(master, text=label, font=self._font)
-        self.text_w = probe.winfo_reqwidth()
+        self.text_w = probe.winfo_reqwidth() + round(10 * scale) if label else 0
         probe.destroy()
         self.track_w, self.track_h = round(40 * scale), round(22 * scale)
         super().__init__(
             master,
-            width=self.text_w + round(10 * scale) + self.track_w,
+            width=self.text_w + self.track_w,
             height=round(38 * scale),
             highlightthickness=0,
             bd=0,
@@ -635,12 +643,19 @@ class Switch(tk.Canvas):
         self.draw()
         self.on_change(self.value)
 
+    def set(self, value: bool) -> None:
+        """Показать значение, не вызывая on_change (например, после отказа в окне «Включить?»)."""
+        if value != self.value:
+            self.value = value
+            self.draw()
+
     def draw(self) -> None:
         self.delete("all")
         p = self.pal
         h = int(self["height"])
-        self.create_text(0, h / 2, text=self.label, anchor="w", font=self._font, fill=p.muted)
-        x0 = self.text_w + round(10 * self.s)
+        if self.label:
+            self.create_text(0, h / 2, text=self.label, anchor="w", font=self._font, fill=p.muted)
+        x0 = self.text_w
         y0 = (h - self.track_h) / 2
         fill = p.accent if self.value else p.border
         round_rect(self, x0, y0, x0 + self.track_w, y0 + self.track_h, self.track_h / 2,

@@ -810,7 +810,7 @@ def test_shortcuts_and_window_memory(root, tmp_path):
     assert app.chart_big is None
     key("<F5>")
     pump(root, 0.2)
-    key("<Control-Key-5>")
+    key("<Control-Key-6>")
     pump(root, 0.2)
     assert app.page == "help"
     app._remember_window()
@@ -927,7 +927,7 @@ def test_update_check_timing(root, tmp_path, monkeypatch):
     from pcdoctor.gui import window
 
     runs: list = []
-    monkeypatch.setattr(window, "_update_worker", lambda calls: runs.append(1))
+    monkeypatch.setattr(window, "_update_worker", lambda calls, manual=False: runs.append(1))
     app = window.App(root, db_path=tmp_path / "h.db", live_factory=FakeSampler, observe=False,
                      tray=False)  # fmt: skip
     now = _time.time()
@@ -946,5 +946,42 @@ def test_update_check_timing(root, tmp_path, monkeypatch):
     app.show_window()
     pump(root, 0.3)
     assert len(runs) == 2
+    assert root.errors == []
+    app.close()
+
+
+def test_settings_page_holds_all_options(root, tmp_path, monkeypatch):
+    """Вкладка «Настройки»: язык, тема, крупный текст, фон, обновления, сводка, о программе."""
+    from pcdoctor import settings, update
+    from pcdoctor.gui import window
+
+    app = window.App(root, db_path=tmp_path / "h.db", live_factory=FakeSampler, observe=False,
+                     tray=False)  # fmt: skip
+    root.deiconify()
+    root.geometry("1100x700")
+    app.show_page("settings")
+    pump(root, 0.3)
+    assert app.tabs and app.page == "settings"
+    assert [len(c.rows) for c in (app.lang_switch.master, app.background_card, app.about_card)] == [
+        3,
+        3,
+        1,
+    ]
+    # «Наблюдение в фоне»: переключатель показывает то, что узнали о системе
+    app._background_known(True)
+    assert app.background_switch.value is True
+    assert app.background_card.rows[0][1] == app.t("app.background.on")
+    # «Проверить сейчас»: нет новой версии — так и пишем
+    monkeypatch.setattr(update, "check", lambda *a, **k: None)
+    monkeypatch.setattr(update, "last_failed", False)
+    app._check_now()
+    pump(root, 0.5)
+    assert app.about_card.rows[0][1] == app.t("app.settings.up_to_date")
+    # каждый язык строит окно без ошибок, для иероглифов — свой шрифт
+    for code in ("es", "zh", "ko", "ja", "hi"):
+        app._set_lang(code)
+        pump(root, 0.2)
+        assert app.t.lang == code and app.page == "settings"
+    assert settings.get("lang") == "hi"
     assert root.errors == []
     app.close()

@@ -239,7 +239,8 @@ def build_portable() -> Path:
     (top / SETUP_NAME).write_bytes(LAUNCH_SETUP.encode("utf-8"))
     (out / APP_NAME).write_bytes(LAUNCH_APP.encode("utf-8"))
     (out / "pcdoctor.cmd").write_text(LAUNCH_CLI, encoding="ascii")
-    shutil.copy2(ROOT / "README.md", out / "README.md")
+    for readme in ("README.md", "README.ru.md"):
+        shutil.copy2(ROOT / readme, out / readme)
 
     for old in ("pcdoctor-portable.zip", ZIP_NAME):
         (DIST / old).unlink(missing_ok=True)
@@ -262,9 +263,10 @@ def build_site() -> Path:
     site = ROOT / "site"
     zip_path = build_portable()
     shutil.copy2(zip_path, site / ZIP_NAME)
+    from pcdoctor.i18n import LANGS
     from pcdoctor.whatsnew import items
 
-    notes = {lang: " ".join(items(__version__, lang)) for lang in ("uk", "ru", "en", "uz")}
+    notes = {lang: " ".join(items(__version__, lang)) for lang in LANGS}
     import hashlib
 
     data = (site / ZIP_NAME).read_bytes()

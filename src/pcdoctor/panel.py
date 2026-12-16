@@ -32,13 +32,14 @@ from pcdoctor.dashboard import (  # noqa: F401 — часть API панели �
     build_status,
 )
 from pcdoctor.history import History
+from pcdoctor.i18n import LANGS
 from pcdoctor.rules_config import RulesConfig, load_rules
 
 log = logging.getLogger(__name__)
 
 HOST = "127.0.0.1"
 DEFAULT_PORT = 8765
-LANGUAGES = ("ru", "uk", "en", "uz")  # новый язык: добавить web/i18n/<код>.json и код сюда
+LANGUAGES = LANGS  # новый язык: добавить web/i18n/<код>.json и код в i18n.LANGS
 
 WEB = resources.files("pcdoctor") / "web"
 # FastAPI умеет отправлять телеметрию (OpenTelemetry), если её включить переменной среды.

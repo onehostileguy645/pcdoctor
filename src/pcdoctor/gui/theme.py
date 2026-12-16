@@ -174,7 +174,19 @@ class Fonts:
 BIG_TEXT_ZOOM = 1.2
 
 
-def make_fonts(families: set[str], zoom: float = 1.0) -> Fonts:
+# Для иероглифов и деванагари у Segoe UI нет букв — берём шрифт Windows для этого языка.
+SCRIPT_FONTS = {
+    "zh": ("Microsoft YaHei UI", "Microsoft YaHei", "SimHei"),
+    "ja": ("Yu Gothic UI", "Meiryo UI", "Meiryo", "MS UI Gothic"),
+    "ko": ("Malgun Gothic", "Gulim"),
+    "hi": ("Nirmala UI", "Mangal"),
+}
+
+
+def make_fonts(families: set[str], zoom: float = 1.0, lang: str = "") -> Fonts:
+    own = [n for n in SCRIPT_FONTS.get(lang, ()) if n in families]
+    if own:
+        return Fonts(own[0], own[0], own[0], zoom)
     display = pick_font(families, "Segoe UI Variable Display", "Segoe UI")
     text = pick_font(families, "Segoe UI Variable Text", "Segoe UI")
     semibold = pick_font(families, "Segoe UI Variable Display Semibold", "Segoe UI Semibold", text)

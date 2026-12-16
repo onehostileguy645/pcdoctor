@@ -219,7 +219,8 @@
       "history": "History",
       "journal": "Log",
       "help": "Help",
-      "care": "Tidy up"
+      "care": "Tidy up",
+      "settings": "Settings"
     },
     "live": "live",
     "paused": "paused",
@@ -344,7 +345,7 @@
       "net": "The internet is the computer's link to the outside world: websites, mail, messengers. The computer connects to the router (the box with antennas from your provider) by Wi‑Fi or cable, and the router connects to the internet. «No internet» means the router is reachable but nothing beyond it. pcdoctor sends nothing itself; it only asks Windows.",
       "space": "The disk is the «wardrobe» where all files live. When less than 10–15 % is free, Windows slows down and cannot install updates. Here you see how much the usual clutter spots take. Open them and delete what you do not need yourself.",
       "startup": "Startup programs are the ones Windows launches by itself right after the computer turns on. The more there are, the longer the computer takes to «wake up» and the more memory is used. Turning startup off is not uninstalling: the program stays, it just does not launch by itself.",
-      "settings": "Make the program more comfortable for you. All settings are stored on this computer only."
+      "settings": "Here you can make the program more comfortable for you: language, theme, large text, updates and background monitoring. All settings are stored only on this computer."
     },
     "help": {
       "title": "Help",
@@ -385,7 +386,7 @@
         ],
         [
           "Are there keyboard shortcuts?",
-          "Yes. Ctrl+1…5 — switch tabs (1 — «Overview», 5 — «Help»). F5 — refresh the data now. Esc — put an enlarged chart back. Mouse wheel, PageUp/PageDown, Home/End — scroll. The program remembers the window size, position and the last tab."
+          "Yes. Ctrl+1…6 — switch tabs (1 — «Overview», 6 — «Help»). F5 — refresh the data now. Esc — put an enlarged chart back. Mouse wheel, PageUp/PageDown, Home/End — scroll. The program remembers the window size, position and the last tab."
         ]
       ],
       "terms": [
@@ -510,7 +511,18 @@
       "weekly": "Weekly summary",
       "weekly_hint": "Once a week a short message appears next to the clock: all good, or something worth a look.",
       "updates": "Update automatically",
-      "updates_hint": "A few times a day the program asks its website for a new version and installs it by itself. Nothing about the computer is sent."
+      "updates_hint": "A few times a day the program asks its website for a new version and installs it by itself. Nothing about the computer is sent.",
+      "look": "Appearance",
+      "work": "How the program works",
+      "about": "About",
+      "lang_hint": "The language of the window, the report and the tips.",
+      "dark_hint": "A dark background is easier on the eyes in the evening. Turn it on whenever you like.",
+      "check_now": "Check now",
+      "check_hint": "The program checks for updates by itself. Use the button to check right now.",
+      "checking": "Checking…",
+      "up_to_date": "You have the latest version.",
+      "check_failed": "Couldn’t check: no internet or the site isn’t answering. Try again later.",
+      "found": "Found a new version {v}. An «Update» button will appear in the bottom-right corner."
     },
     "weekly": {
       "title": "pcdoctor: your week",

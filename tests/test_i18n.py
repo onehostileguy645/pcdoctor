@@ -1,4 +1,4 @@
-"""Языки: русский, украинский, английский. Все ключи на месте, подстановки совпадают,
+"""Языки интерфейса (i18n.LANGS). Все ключи на месте, подстановки совпадают,
 находки и события переводятся, а окно переключает язык без перезапуска."""
 
 from __future__ import annotations
@@ -43,7 +43,10 @@ def _raw(lang: str) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-@pytest.mark.parametrize("lang", ["uk", "en"])
+OTHER = [lang for lang in i18n.LANGS if lang != "ru"]
+
+
+@pytest.mark.parametrize("lang", OTHER)
 def test_translation_has_every_key_and_placeholder(lang):
     ru, other = _flat(_raw("ru")), _flat(_raw(lang))
     assert set(ru) == set(other), set(ru) ^ set(other)
@@ -55,8 +58,9 @@ def test_translation_has_every_key_and_placeholder(lang):
         ), key
 
 
-def test_english_has_no_cyrillic_except_event_keys():
-    for key, value in _flat(_raw("en")).items():
+@pytest.mark.parametrize("lang", [x for x in OTHER if x != "uk"])
+def test_no_cyrillic_except_event_keys(lang):
+    for key, value in _flat(_raw(lang)).items():
         if key.startswith("event_subjects.parts") or key.startswith("event_subjects.disk."):
             continue  # ключи этих словарей — русские названия из events.py, значения английские
         if key in ("lang",):
@@ -72,12 +76,15 @@ def test_english_has_no_cyrillic_except_event_keys():
         ("ru", 1, "1 раз"), ("ru", 3, "3 раза"), ("ru", 5, "5 раз"),
         ("uk", 1, "1 раз"), ("uk", 3, "3 рази"), ("uk", 11, "11 разів"),
         ("en", 1, "1 time"), ("en", 2, "2 times"),
+        ("es", 1, "1 vez"), ("es", 3, "3 veces"),
+        ("zh", 3, "3 次"), ("ko", 3, "3번"), ("ja", 3, "3回"),
+        ("hi", 1, "1 बार"), ("hi", 3, "3 बार"),
     ],
 )  # fmt: skip
 def test_plurals(lang, n, text):
     from pcdoctor.gui.texts import Texts
 
-    assert Texts(lang).plural("times", n) == text
+    assert Texts(lang).plural("times", n).replace("\ufeff", "") == text  # метка Tk для хинди
 
 
 def test_decimal_separator_follows_language():
@@ -137,7 +144,7 @@ def _events() -> EventsReport:
     )
 
 
-@pytest.mark.parametrize("lang", ["uk", "en"])
+@pytest.mark.parametrize("lang", OTHER)
 def test_findings_in_other_languages(tmp_path, busy, lang):
     ctx = Context(tjmax=100, uptime_days=9, form="laptop", events=_events(), lang=lang)
     found = evaluate(busy, ctx, load_rules(tmp_path / "нет.toml"), NOW)
@@ -152,10 +159,11 @@ def test_findings_in_other_languages(tmp_path, busy, lang):
     for f in found:
         assert f.title not in ru_texts, f.title  # переведено, а не русский текст
         text = " ".join([f.title, f.explanation, *f.check_first, f.evidence])
-        if lang == "en":
+        if lang not in ("uk", "ru"):
             assert not CYRILLIC.search(text), text
     disk = next(f for f in found if f.rule_id == "disk_free:C:")
-    assert ("7.5 GB" if lang == "en" else "7,5 ГБ") in disk.explanation
+    want = {"uk": "7,5 ГБ", "es": "7,5 GB", "uz": "7,5 GB"}.get(lang, "7.5 GB")
+    assert want in disk.explanation
 
 
 def test_title_for_rule_ids():

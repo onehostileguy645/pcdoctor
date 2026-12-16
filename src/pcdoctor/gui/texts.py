@@ -21,7 +21,11 @@ class Texts:
             if not isinstance(node, dict) or part not in node:
                 return key
             node = node[part]
-        return node
+        return i18n.tk_safe(node, self.lang)
+
+    def safe(self, value):
+        """Текст не из файлов перевода (находки, названия программ) — для рисования."""
+        return i18n.tk_safe(value, self.lang)
 
     def __call__(self, key: str, **kw) -> str:
         value = self.raw(key)
@@ -30,7 +34,7 @@ class Texts:
         text = str(value)
         for k, v in kw.items():
             text = text.replace("{" + k + "}", str(v))
-        return text
+        return i18n.tk_safe(text, self.lang)
 
     def pair(self, key: str) -> tuple[str, str]:
         value = self.raw(key)
@@ -43,10 +47,11 @@ class Texts:
         if not isinstance(forms, dict):
             return str(n)
         form = i18n.plural_form(self.lang, n)
-        return str(forms.get(form, forms.get("other", "{n}"))).replace("{n}", str(n))
+        text = str(forms.get(form, forms.get("other", "{n}"))).replace("{n}", str(n))
+        return i18n.tk_safe(text, self.lang)
 
     def subject(self, text: str) -> str:
-        return i18n.translate_subject(text, self.lang)
+        return i18n.tk_safe(i18n.translate_subject(text, self.lang), self.lang)
 
     def ago(self, ts: float | None, now: float | None = None) -> str:
         if ts is None:

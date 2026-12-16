@@ -337,3 +337,10 @@ def test_ai_flag_in_config(tmp_path):
     assert load_config(path)[0].ai_enabled is True
     path.write_text('[ai]\nenabled = "да"\n', encoding="utf-8")
     assert load_config(path)[0].ai_enabled is False
+
+
+def test_every_language_has_ai_answer_line():
+    from pcdoctor.i18n import LANGS
+    from pcdoctor.report import LANGUAGE_LINE
+
+    assert set(LANGUAGE_LINE) == set(LANGS)
