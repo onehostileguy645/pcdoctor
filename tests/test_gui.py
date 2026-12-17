@@ -1020,6 +1020,11 @@ def test_settings_page_holds_all_options(root, tmp_path, monkeypatch):
     app.show_page("settings")
     pump(root, 0.3)
     assert app.tabs and app.page == "settings"
+    assert [name for name, _ in app.pc_card.rows][:2] == ["Процессор", "Видеокарта"]
+    copied: list = []
+    monkeypatch.setattr("pulsr.clipboard.copy_text", copied.append)
+    app._copy_pc()
+    assert copied and copied[0].startswith("Процессор: ") and "\ufeff" not in copied[0]
     assert [len(c.rows) for c in (app.lang_switch.master, app.background_card, app.about_card)] == [
         3,
         3,

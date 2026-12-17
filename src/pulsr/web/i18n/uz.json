@@ -547,7 +547,19 @@
       "sub": "Pulsr o‘zi yangilandi. Tarixingiz va sozlamalaringiz saqlangan.",
       "ok": "Yaxshi"
     },
-    "version": "{v} versiya"
+    "version": "{v} versiya",
+    "pc": {
+      "title": "Bu kompyuter",
+      "cpu": "Protsessor",
+      "gpu": "Videokarta",
+      "ram": "Xotira",
+      "system": "Tizim",
+      "gb": "{gb} GB",
+      "vram": "o‘z xotirasi {gb} GB",
+      "no_gpu": "Alohida videokarta yo‘q — protsessorga o‘rnatilgani ishlaydi",
+      "copy": "Nusxa olish",
+      "copied": "Nusxa olindi ✓"
+    }
   },
   "rules": {
     "gb": "GB",

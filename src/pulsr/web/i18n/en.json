@@ -547,7 +547,19 @@
       "sub": "Pulsr updated itself. Your history and settings are kept.",
       "ok": "OK"
     },
-    "version": "version {v}"
+    "version": "version {v}",
+    "pc": {
+      "title": "This computer",
+      "cpu": "Processor",
+      "gpu": "Graphics card",
+      "ram": "Memory",
+      "system": "System",
+      "gb": "{gb} GB",
+      "vram": "own memory {gb} GB",
+      "no_gpu": "No separate graphics card — the one built into the processor is used",
+      "copy": "Copy",
+      "copied": "Copied ✓"
+    }
   },
   "rules": {
     "gb": "GB",

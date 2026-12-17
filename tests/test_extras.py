@@ -181,3 +181,18 @@ def test_update_extract_rejects_escape(tmp_path):
     archive.write_bytes(_zip_bytes({"something/else.txt": b"x"}))
     with pytest.raises(ValueError):
         update.extract(archive)
+
+
+def test_pc_info_names():
+    from pulsr import pcinfo
+
+    assert pcinfo.short_cpu("12th Gen Intel(R) Core(TM) i7-12650H") == "Intel Core i7-12650H"
+    assert pcinfo.short_cpu("AMD Ryzen 5 5600H with Radeon Graphics") == "AMD Ryzen 5 5600H"
+    assert pcinfo.short_cpu("Intel(R) Core(TM) i5-4590 CPU @ 3.30GHz") == "Intel Core i5-4590"
+    assert pcinfo.short_cpu(None) == ""
+    assert pcinfo.windows_name(26100, "24H2") == "Windows 11 24H2"
+    assert pcinfo.windows_name(19045, "22H2") == "Windows 10 22H2"
+    assert pcinfo.windows_name(None, None) == "Windows 10"
+    info = pcinfo.read()  # на любом ПК не падает
+    assert info.ram_gb is None or info.ram_gb > 0
+    assert pcinfo.clean("Intel(R) Arc(TM) 140V GPU (8GB)") == "Intel Arc 140V GPU (8GB)"

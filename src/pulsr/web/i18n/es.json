@@ -547,7 +547,19 @@
       "sub": "Pulsr se ha actualizado solo. Su historial y ajustes se conservan.",
       "ok": "Vale"
     },
-    "version": "versión {v}"
+    "version": "versión {v}",
+    "pc": {
+      "title": "Este ordenador",
+      "cpu": "Procesador",
+      "gpu": "Tarjeta gráfica",
+      "ram": "Memoria",
+      "system": "Sistema",
+      "gb": "{gb} GB",
+      "vram": "memoria propia {gb} GB",
+      "no_gpu": "No hay tarjeta gráfica aparte: se usa la integrada en el procesador",
+      "copy": "Copiar",
+      "copied": "Copiado ✓"
+    }
   },
   "rules": {
     "gb": "GB",

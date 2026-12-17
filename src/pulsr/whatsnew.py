@@ -4,6 +4,35 @@
 from __future__ import annotations
 
 CHANGES: dict[str, dict[str, list[str]]] = {
+    "3.1.0": {
+        "uk": [
+            "На картці «Процесор» тепер видно його модель, а в «Налаштуваннях» — нова картка «Цей комп’ютер»: процесор, відеокарта, пам’ять і Windows, з кнопкою «Скопіювати».",
+        ],
+        "ru": [
+            "На карточке «Процессор» теперь видна его модель, а в «Настройках» — новая карточка «Этот компьютер»: процессор, видеокарта, память и Windows, с кнопкой «Скопировать».",
+        ],
+        "en": [
+            "The «Processor» card now shows its model, and «Settings» has a new «This computer» card: processor, graphics card, memory and Windows, with a «Copy» button.",
+        ],
+        "uz": [
+            "«Protsessor» kartasida endi uning modeli ko‘rinadi, «Sozlamalar»da esa yangi «Bu kompyuter» kartasi bor: protsessor, videokarta, xotira va Windows, «Nusxa olish» tugmasi bilan.",
+        ],
+        "es": [
+            "La tarjeta «Procesador» ahora muestra su modelo, y en «Ajustes» hay una nueva tarjeta «Este ordenador»: procesador, tarjeta gráfica, memoria y Windows, con un botón «Copiar».",
+        ],
+        "zh": [
+            "“处理器”卡片现在会显示型号；“设置”里新增“这台电脑”卡片：处理器、显卡、内存和 Windows，并带有“复制”按钮。",
+        ],
+        "ko": [
+            "‘프로세서’ 카드에 이제 모델명이 표시되고, ‘설정’에 ‘이 컴퓨터’ 카드가 새로 생겼습니다: 프로세서, 그래픽 카드, 메모리, Windows와 ‘복사’ 버튼.",
+        ],
+        "ja": [
+            "「プロセッサー」カードにモデル名が表示されるようになり、「設定」に新しい「このコンピューター」カードが加わりました：プロセッサー、グラフィックカード、メモリ、Windows と「コピー」ボタン。",
+        ],
+        "hi": [
+            "«प्रोसेसर» कार्ड पर अब उसका मॉडल दिखता है, और «सेटिंग्स» में नया «यह कंप्यूटर» कार्ड है: प्रोसेसर, ग्राफ़िक्स कार्ड, मेमोरी और Windows, «कॉपी करें» बटन के साथ।",
+        ],
+    },
     "3.0.1": {
         "uk": ["Нова адреса сайту: pulsr-delta.vercel.app. Оновлення тепер приходять звідти."],
         "ru": ["Новый адрес сайта: pulsr-delta.vercel.app. Обновления теперь приходят оттуда."],

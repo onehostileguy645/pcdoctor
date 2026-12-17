@@ -217,6 +217,30 @@ class SettingsCard(Box):
         return y
 
 
+class PcCard(Box):
+    """«Этот компьютер»: короткая таблица «что — какое» и кнопка «Скопировать» у заголовка."""
+
+    def __init__(self, master, pal, fonts, scale, title: str, rows: list[tuple[str, str]], button):
+        super().__init__(master, pal, fonts, scale)
+        self.title, self.rows, self.button = title, rows, button
+
+    def draw(self, w: int) -> float:
+        p, f, px = self.pal, self.fonts, self.px
+        pad = px(22)
+        y = self.text(pad, pad - px(2), self.title, f.heading(12))
+        self.create_window(w - pad, pad - px(6), window=self.button, anchor="ne")
+        y = max(y, pad - px(6) + self.button.winfo_reqheight() - px(4))
+        from tkinter import font as tkfont
+
+        measure = tkfont.Font(font=f.small(10)).measure
+        label_w = max((measure(name) for name, _ in self.rows), default=0) + px(18)
+        for name, value in self.rows:
+            top = y + px(10)
+            self.text(pad, top + px(1), name, f.small(10), fill=p.muted)
+            y = self.text(pad + label_w, top, value, f.body(10), width=w - 2 * pad - label_w)
+        return y
+
+
 class FindingBox(Box):
     """Находка: цвет, заголовок, объяснение; по щелчку — шаги «что сделать»."""
 
@@ -1516,6 +1540,11 @@ class App:
                         lambda on: settings.put("weekly", bool(on))))  # fmt: skip
         work.pack(fill="x", pady=(0, px(14)))
 
+        self.pc_card = PcCard(body, p, f, self.s, t("app.pc.title"), self._pc_rows(), None)
+        self.pc_card.button = Button(self.pc_card, p, f, self.s, t("app.pc.copy"),
+                                     self._copy_pc, bg=p.surface)  # fmt: skip
+        self.pc_card.pack(fill="x", pady=(0, px(14)))
+
         about = SettingsCard(body, p, f, self.s, t("app.settings.about"))
         self.check_now_btn = Button(about, p, f, self.s, t("app.settings.check_now"),
                                     self._check_now, bg=p.surface)  # fmt: skip
@@ -1526,6 +1555,34 @@ class App:
             self.check_now_btn,
         )
         about.pack(fill="x", pady=(0, px(16)))
+
+    def _pc_rows(self) -> list[tuple[str, str]]:
+        from pulsr import pcinfo
+
+        t, info = self.t, pcinfo.read()
+        gpus = [name + (f" · {t('app.pc.vram', gb=num(vram, 0))}" if vram else "")
+                for name, vram in info.gpus]  # fmt: skip
+        rows = [
+            (t("app.pc.cpu"), pcinfo.short_cpu(info.cpu) or "—"),
+            (t("app.pc.gpu"), "\n".join(gpus) or t("app.pc.no_gpu")),
+            (t("app.pc.ram"), t("app.pc.gb", gb=num(info.ram_gb, 0)) if info.ram_gb else "—"),
+            (t("app.pc.system"), info.windows or "—"),
+        ]
+        return [(t.safe(a), t.safe(b)) for a, b in rows]
+
+    def _copy_pc(self) -> None:
+        from pulsr.clipboard import ClipboardError, copy_text
+
+        text = "\n".join(f"{a}: {b}" for a, b in self._pc_rows()).replace("\ufeff", "")
+        try:
+            copy_text(text)
+        except ClipboardError:
+            return
+        button = self.pc_card.button
+        button.set_text(self.t("app.pc.copied"))
+        self.root.after(
+            2000, lambda: button.winfo_exists() and button.set_text(self.t("app.pc.copy"))
+        )
 
     def _background_hint(self) -> str:
         if self.background_on is None:
@@ -1688,6 +1745,14 @@ class App:
             lines.append((self.t("app.cpu.no_temp"), p.faint))
         if tick.throttled:
             lines.append((self.t("app.cpu.throttled"), p.warn))
+        model = getattr(self, "_cpu_model", None)
+        if model is None:
+            from pulsr import pcinfo
+            from pulsr.runner import cpu_name
+
+            model = self._cpu_model = pcinfo.short_cpu(cpu_name())
+        if model:
+            lines.append((model, p.faint))
         self.card_cpu.set(
             f"{num(tick.cpu)} %",
             self.t("app.cpu.caption"),

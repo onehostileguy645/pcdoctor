@@ -60,7 +60,7 @@ Download page: **https://pulsr-delta.vercel.app**
 
 ## Settings
 
-Everything lives on the *Settings* tab, in three cards:
+Everything lives on the *Settings* tab, in four cards:
 
 | Card | Option | What it does |
 |---|---|---|
@@ -70,6 +70,7 @@ Everything lives on the *Settings* tab, in three cards:
 | How the program works | Background watching | Start hidden next to the clock at Windows sign-in (asks first) |
 | | Update automatically | Check the website for a new version and install it |
 | | Weekly summary | Once a week a short message next to the clock |
+| This computer | Processor, graphics card, memory, Windows | Model names in plain view; *Copy* puts them on the clipboard |
 | About | Version · author | *Check now* — look for an update right away |
 
 Settings are stored only on this computer, in `%LOCALAPPDATA%\Pulsr\settings.json`.
